@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6d8dff"/>
+      <stop offset="0.55" stop-color="#9b6bff"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.25" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.75"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#1e293b" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="118" fill="url(#bg)"/>
+  <rect x="26" y="26" width="460" height="460" rx="96" fill="url(#glow)" stroke="#ffffff" stroke-opacity="0.55" stroke-width="5"/>
+  <g filter="url(#shadow)">
+    <circle cx="256" cy="264" r="142" fill="#fff" fill-opacity="0.9"/>
+    <circle cx="256" cy="264" r="118" fill="#ffe4ee"/>
+    <path d="M156 174 C140 120 178 100 214 136 Z" fill="#ffb7cf"/>
+    <path d="M356 174 C372 120 334 100 298 136 Z" fill="#ffb7cf"/>
+    <circle cx="206" cy="246" r="15" fill="#2c2434"/>
+    <circle cx="306" cy="246" r="15" fill="#2c2434"/>
+    <circle cx="211" cy="240" r="5" fill="#ffffff" fill-opacity="0.85"/>
+    <circle cx="311" cy="240" r="5" fill="#ffffff" fill-opacity="0.85"/>
+    <ellipse cx="256" cy="306" rx="58" ry="44" fill="#ff9fbe"/>
+    <ellipse cx="236" cy="306" rx="9" ry="14" fill="#8f3b58"/>
+    <ellipse cx="276" cy="306" rx="9" ry="14" fill="#8f3b58"/>
+    <circle cx="166" cy="294" r="18" fill="#ff9fbe" fill-opacity="0.55"/>
+    <circle cx="346" cy="294" r="18" fill="#ff9fbe" fill-opacity="0.55"/>
+  </g>
+</svg>
