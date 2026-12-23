@@ -1488,7 +1488,7 @@ el.classList.remove('hidden');
     el.classList.add('hidden');el.innerHTML='';
   }
 }
-$('closeRepay').onclick=()=>{$('repayModal').classList.add('hidden');try{scheduleSync(50)}catch(e){}};
+$('closeRepay').onclick=()=>{try{scheduleSync(50)}catch(e){}};
 $('saveRepay').onclick=()=>{
   const acc=window._repayAcc;const v=parseFloat($('repayInput').value);
   if(!acc||!(v>0))return toast('请输入大于 0 的还款金额');
@@ -1686,14 +1686,14 @@ $('smartConfirmBtn').onclick=()=>{
     amount:currentSmart.amount,
     category:$('smartCategorySel').value||currentSmart.category,
     note:$('smartNoteEdit').value.trim()||currentSmart.note,
-    account:accounts()[0]||'默认',
+    account: ($('account') && $('account').value) || accounts()[0] || '默认',
 date:todayStr()
   };
   bookData().records.push(r);
   const rc=bookData().recentCats;bookData().recentCats=[r.category,...rc.filter(c=>c!==r.category)].slice(0,6);
   if($('month').value!==r.date.slice(0,7))$('month').value=r.date.slice(0,7);
   selectedCalDate=r.date;saveDB();$('smartModal').classList.add('hidden');
-  renderAll();toast('已智能记一笔 '+fmtMask(r.amount));vibrate();
+  renderAll();updateCreditTip();toast('已智能记一笔 '+fmtMask(r.amount));vibrate();
 };
 $('smartFillBtn').onclick=()=>{
   if(!currentSmart||!(currentSmart.amount>0))return toast('没有识别到有效金额');
@@ -2184,6 +2184,7 @@ function renderAll(){renderBackupTip();
   renderSummary();renderList();renderCalendar();renderDueRecurring();
   if(activeTab==='stats')renderStats();
   renderQuickTemplates();renderCatBudgetInputs();renderMeInfo();
+updateCreditTip();
 }
 
 (function init(){
