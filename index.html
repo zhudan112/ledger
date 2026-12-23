@@ -1445,7 +1445,7 @@ refreshInstallUI();
     <div class="modal confirm-modal" style="text-align:center">
       <div style="font-size:34px;margin-bottom:6px">🐷</div>
       <h3>要退出猪蛋记账吗？</h3>
-      <p>账目已保存在本机，下次打开继续记账。</p>
+      <p>账目保存在本机。PWA 窗口可直接关闭；浏览器请关闭标签页退出。</p>
       <div class="confirm-actions">
         <button class="btn-ghost" id="exitCancel">继续记账</button>
         <button class="btn-primary" id="exitOk">退出到桌面</button>
@@ -1478,8 +1478,9 @@ refreshInstallUI();
   }
 
   function pushRootGuard(){
-    try { history.pushState({ appDepth: 0, rootSentinel: true }, ''); } catch(e) {}
-  }
+  try { history.replaceState({ appDepth: 0, rootSentinel: true }, ''); } catch(e) {}
+}
+
 
   function scheduleSync(delay){
     if (syncTimer) clearTimeout(syncTimer);
@@ -1598,22 +1599,29 @@ refreshInstallUI();
     }
   }, true);
 
-  /* 退出确认按钮 */
+      /* 退出确认按钮 */
   exitModal.querySelector('#exitOk').addEventListener('click', () => {
-  if (window.__exitTrying) return;
-  window.__exitTrying = true;
-  allowExit = true;
-  try { obs.disconnect(); } catch(e) {}
-  exitModal.classList.add('hidden');
-  exitModal.classList.remove('closing');
+    if (window.__exitTrying) return;
+    window.__exitTrying = true;
+    allowExit = true;
+    try { obs.disconnect(); } catch(e) {}
+    exitModal.classList.add('hidden');
+    exitModal.classList.remove('closing');
 
-  [0, 50, 120, 220, 350, 520, 750].forEach(t => {
-    setTimeout(() => {
+    const standalone = window.matchMedia('(display-mode: standalone)').matches
+      || window.navigator.standalone === true;
+
+    if (standalone) {
       try { window.close(); } catch(e) {}
+    } else {
       try { history.back(); } catch(e) {}
-    }, t);
+      setTimeout(() => {
+        try { toast('请再按一次返回，或直接关闭标签页'); } catch(e) {}
+      }, 300);
+    }
   });
-});
+
+
 
   /* 观察 class 变化，保持子页缩放与历史同步 */
   const obs = new MutationObserver(() => {
