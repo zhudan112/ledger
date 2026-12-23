@@ -1112,20 +1112,6 @@ $('confirmOk').onclick=()=>{const cb=confirmCb;confirmCb=null;$('confirmModal').
 document.querySelectorAll('[data-close-modal]').forEach(b=>b.onclick=()=>$(b.dataset.closeModal).classList.add('hidden'));
 
 /* 设置与主题 */
-function applySettings(){
-  const s=settings();
-  document.documentElement.dataset.theme=s.theme||'liquid';
-  document.documentElement.dataset.round=s.round||'std';
-  let accent=s.accent,accent2='';
-  if(!accent){const meta=THEMES.find(t=>t.id===s.theme)||THEMES[0];accent=meta.colors[1];accent2=meta.colors[2]||accent}else accent2=accent;
-  document.documentElement.style.setProperty('--accent',accent);
-  document.documentElement.style.setProperty('--accent2',accent2);
-  document.documentElement.style.setProperty('--accent-soft',hexToRgba(accent,.18));
-  $('accentPicker').value=to6Hex(accent);
-bindSkinFilter();renderFavList();renderThemeGrid();renderUI();
-}
-function currentTheme(){return THEMES.find(t=>t.id===settings().theme)||THEMES[0]}
-function seriesOfTheme(id){return SERIES.find(sr=>sr.themes.some(t=>t.id===id))||SERIES[0]}
 function isFav(id){return (settings().favs||[]).includes(id)}
 function toggleFav(id,sid){
   const s=settings();if(!Array.isArray(s.favs))s.favs=[];
@@ -1142,9 +1128,9 @@ function renderFavList(){
   const box=$('favList');if(!box)return;
   const s=settings();
   const favs=(s.favs||[]).filter(id=>THEMES.some(t=>t.id===id));
-  if($('favCount'))$('favCount').textContent=favs.length?`${favs.length} 款`:'';
+  if($('favCount'))$('favCount').textContent=favs.length?favs.length+' 款':'';
   if(!favs.length){
-    box.innerHTML='<div class="fav-empty">还没有收藏。进任意皮肤系列，点卡片右上角 ☆ 即可收藏，之后在这里一键切换。</div>';
+    box.innerHTML='<div class="fav-empty">还没有收藏。进任意皮肤系列，点卡片右上角 ☆ 即可收藏。</div>';
     return;
   }
   box.innerHTML='';
@@ -1152,7 +1138,7 @@ function renderFavList(){
     const t=THEMES.find(x=>x.id===id);if(!t)return;
     const chip=document.createElement('div');
     chip.className='fav-chip'+(s.theme===id?' active':'');
-    chip.innerHTML=`<span class="fc-dots">${t.colors.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span>${esc(t.name)}</span><span class="fc-x" role="button" aria-label="取消收藏">×</span>`;
+    chip.innerHTML='<span class="fc-dots">'+t.colors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><span>'+esc(t.name)+'</span><span class="fc-x">×</span>';
     chip.onclick=e=>{
       if(e.target.closest('.fc-x')){toggleFav(id);return;}
       s.theme=id;s.accent='';saveDB();applySettings();toast('已切换：'+t.name);vibrate();
@@ -1160,9 +1146,7 @@ function renderFavList(){
     box.appendChild(chip);
   });
 }
-let skinFilter='all', skinQuery='';
-const PATTERN_IDS=new Set(['dots','plaid','stripes','checker','herringbone','seigaiha','lattice','halftone','snowflake','camouflage','circuit','rain','zebra','leopard','tiedye','kaleido','aztec','chevron','starfield','neongrid','memphis','vapor']);
-const MATERIAL_IDS=new Set(['brushed','walnut','marble','terrazzo','terracotta','linen','denim','xuan','tracing','crt','pixel','neon','eink','obsidian','stardust','ice','lava','mossstone']);
+let skinFilter='all',skinQuery='';
 function isDarkHex(hex){
   const h=to6Hex(hex).slice(1);
   const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
@@ -1176,11 +1160,11 @@ function matchSkin(t,seriesObj,filter,q){
   if(!filter||filter==='all')return true;
   if(filter==='dark')return isDarkHex(t.colors[0]);
   if(filter==='light')return !isDarkHex(t.colors[0]);
-  if(filter==='pattern')return t.series==='pattern'||t.series==='exotic'||PATTERN_IDS.has(t.id);
-  if(filter==='material')return ['material','fabric','naturemat'].includes(t.series)||MATERIAL_IDS.has(t.id);
-  if(filter==='minimal')return t.series==='minimal'||['mono','carbon','mist','eink','titanium','frost','light','liquid'].includes(t.id);
-  if(filter==='guofeng')return t.series==='guofeng'||['xuan','lattice','seigaiha','inkbamboo','cinnabar','celadon','inkstone','dunhuang','newsprint'].includes(t.id);
   if(filter==='fav')return isFav(t.id);
+  if(filter==='pattern')return ['pattern','exotic'].includes(t.series);
+  if(filter==='material')return ['material','fabric','naturemat'].includes(t.series);
+  if(filter==='minimal')return t.series==='minimal';
+  if(filter==='guofeng')return t.series==='guofeng';
   return true;
 }
 function bindSkinFilter(){
@@ -1199,23 +1183,37 @@ function bindSkinFilter(){
     });
   }
 }
+function applySettings(){
+  const s=settings();
+  document.documentElement.dataset.theme=s.theme||'liquid';
+  document.documentElement.dataset.round=s.round||'std';
+  let accent=s.accent,accent2='';
+  if(!accent){const meta=THEMES.find(t=>t.id===s.theme)||THEMES[0];accent=meta.colors[1];accent2=meta.colors[2]||accent}else accent2=accent;
+  document.documentElement.style.setProperty('--accent',accent);
+  document.documentElement.style.setProperty('--accent2',accent2);
+  document.documentElement.style.setProperty('--accent-soft',hexToRgba(accent,.18));
+  if($('accentPicker'))$('accentPicker').value=to6Hex(accent);
+  bindSkinFilter();renderFavList();renderThemeGrid();renderUI();
+}
+function currentTheme(){return THEMES.find(t=>t.id===settings().theme)||THEMES[0]}
+function seriesOfTheme(id){return SERIES.find(sr=>sr.themes.some(t=>t.id===id))||SERIES[0]}
 function renderThemeGrid(){
   const box=$('seriesList');if(!box)return;box.innerHTML='';const s=settings();
   const hasFilter=skinFilter!=='all'||!!skinQuery.trim();
   const matchedSkins=THEMES.filter(t=>matchSkin(t,SERIES.find(sr=>sr.id===t.series),skinFilter,skinQuery));
-  if($('seriesCount'))$('seriesCount').textContent=hasFilter?`匹配 ${matchedSkins.length} / ${THEMES.length} 款`:`共 ${SERIES.length} 个系列 · ${THEMES.length} 款`;
+  if($('seriesCount'))$('seriesCount').textContent=hasFilter?('匹配 '+matchedSkins.length+' / '+THEMES.length+' 款'):('共 '+SERIES.length+' 个系列 · '+THEMES.length+' 款');
   if(hasFilter){
     if(!matchedSkins.length){
-      box.innerHTML='<div class="fav-empty">没有找到匹配的皮肤，换个关键词或点“全部”试试。</div>';
+      box.innerHTML='<div class="fav-empty">没有找到匹配的皮肤。</div>';
       return;
     }
     const wrap=document.createElement('div');wrap.className='filter-skins';
-    wrap.innerHTML='<div class="filter-hint">匹配的皮肤（点一下直接切换）</div>';
+    wrap.innerHTML='<div class="filter-hint">匹配的皮肤</div>';
     matchedSkins.forEach(t=>{
       const chip=document.createElement('div');
       chip.className='fav-chip'+(s.theme===t.id?' active':'');
       const fav=isFav(t.id);
-      chip.innerHTML=`<span class="fc-dots">${t.colors.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span>${esc(t.name)}</span><span class="fc-x" role="button" aria-label="收藏">${fav?'★':'☆'}</span>`;
+      chip.innerHTML='<span class="fc-dots">'+t.colors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><span>'+esc(t.name)+'</span><span class="fc-x">'+(fav?'★':'☆')+'</span>';
       chip.onclick=e=>{
         if(e.target.closest('.fc-x')){e.stopPropagation();toggleFav(t.id);return;}
         s.theme=t.id;s.accent='';saveDB();applySettings();toast('已切换：'+t.name);vibrate();
@@ -1230,9 +1228,9 @@ function renderThemeGrid(){
     const using=sr.themes.some(t=>t.id===s.theme);
     const row=document.createElement('button');row.type='button';
     row.className='series-row'+(using?' using':'');
-    const dots=sr.themes[0].colors.map(c=>`<i style="background:${c}"></i>`).join('');
-    const matchTxt=hasFilter?`<div class="sr-match">匹配：${matched.slice(0,3).map(t=>esc(t.name)).join('、')}${matched.length>3?` 等 ${matched.length} 款`:''}</div>`:'';
-    row.innerHTML=`<div class="sr-dots">${dots}</div><div class="sr-main"><div class="sr-name">${esc(sr.name)}${using?'<span class="sr-cur">使用中</span>':''}</div><div class="sr-desc">${esc(sr.desc)}</div>${matchTxt}</div><span class="sr-count">${matched.length}${hasFilter?'/'+sr.themes.length:''} 款</span><span class="sr-arrow">›</span>`;
+    const dots=sr.themes[0].colors.map(c=>'<i style="background:'+c+'"></i>').join('');
+    const matchTxt=hasFilter?('<div class="sr-match">匹配：'+matched.slice(0,3).map(t=>esc(t.name)).join('、')+(matched.length>3?(' 等 '+matched.length+' 款'):'')+'</div>'):'';
+    row.innerHTML='<div class="sr-dots">'+dots+'</div><div class="sr-main"><div class="sr-name">'+esc(sr.name)+(using?'<span class="sr-cur">使用中</span>':'')+'</div><div class="sr-desc">'+esc(sr.desc)+'</div>'+matchTxt+'</div><span class="sr-count">'+matched.length+(hasFilter?'/'+sr.themes.length:'')+' 款</span><span class="sr-arrow">›</span>';
     row.onclick=()=>openSeries(sr.id);
     box.appendChild(row);
   });
@@ -1242,47 +1240,15 @@ function renderSeriesGrid(sid){
   const sr=SERIES.find(x=>x.id===sid)||SERIES[0];
   const hasFilter=skinFilter!=='all'||!!skinQuery.trim();
   const list=hasFilter?sr.themes.filter(t=>matchSkin({...t,series:sr.id},sr,skinFilter,skinQuery)):sr.themes;
-  if(hasFilter){
-    const tip=document.createElement('div');
-    tip.style.cssText='grid-column:1/-1;font-size:11.5px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 6px';
-    tip.innerHTML=`<span>筛选：仅显示匹配的 ${list.length} / ${sr.themes.length} 款</span><button type="button" class="chip-btn" id="clearSeriesFilter">显示全部</button>`;
-    box.appendChild(tip);
-    tip.querySelector('#clearSeriesFilter').onclick=()=>{
-      skinFilter='all';skinQuery='';const si=$('skinSearch');if(si)si.value='';
-      document.querySelectorAll('#skinFilterChips .sf-chip').forEach(b=>b.classList.toggle('active',b.dataset.sf==='all'));
-      renderSeriesGrid(sid);renderThemeGrid();
-    };
-  }
   list.forEach(t=>{
     const fav=isFav(t.id);
     const b=document.createElement('div');
     b.className='skin-card'+(s.theme===t.id?' active':'');
-    b.setAttribute('role','button');b.tabIndex=0;
-    b.innerHTML=`<div class="sk-name"><span>${esc(t.name)}</span>${s.theme===t.id?'<span class="sk-tick">已用</span>':''}</div><div class="swatches">${t.colors.map(c=>`<i style="background:${c}"></i>`).join('')}</div><span class="sk-fav${fav?' on':''}" role="button" aria-label="收藏">${fav?'★':'☆'}</span>`;
+    b.innerHTML='<div class="sk-name"><span>'+esc(t.name)+'</span>'+(s.theme===t.id?'<span class="sk-tick">已用</span>':'')+'</div><div class="swatches">'+t.colors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</div><span class="sk-fav'+(fav?' on':'')+'">'+(fav?'★':'☆')+'</span>';
     b.onclick=e=>{
       if(e.target.closest('.sk-fav')){e.stopPropagation();toggleFav(t.id,sid);return;}
       s.theme=t.id;s.accent='';saveDB();applySettings();renderSeriesGrid(sid);toast('已切换：'+t.name);vibrate();
     };
-    b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick(e)}};
-    box.appendChild(b);
-  });
-}
-  const box=$('seriesGrid');if(!box)return;box.innerHTML='';const s=settings();
-  const sr=SERIES.find(x=>x.id===sid)||SERIES[0];
-  sr.themes.forEach(t=>{
-    const fav=isFav(t.id);
-    const b=document.createElement('div');
-    b.className='skin-card'+(s.theme===t.id?' active':'');
-    b.setAttribute('role','button');
-    b.tabIndex=0;
-    b.innerHTML=`<div class="sk-name"><span>${esc(t.name)}</span>${s.theme===t.id?'<span class="sk-tick">已用</span>':''}</div><div class="swatches">${t.colors.map(c=>`<i style="background:${c}"></i>`).join('')}</div><span class="sk-fav${fav?' on':''}" role="button" aria-label="收藏">${fav?'★':'☆'}</span>`;
-    b.onclick=e=>{
-      if(e.target.closest('.sk-fav')){e.stopPropagation();toggleFav(t.id,sid);return;}
-      s.theme=t.id;s.accent='';saveDB();applySettings();
-      renderSeriesGrid(sid);
-      toast('已切换：'+t.name);vibrate();
-    };
-    b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick(e)}};
     box.appendChild(b);
   });
 }
@@ -1290,9 +1256,9 @@ function openSeries(sid){
   const sr=SERIES.find(x=>x.id===sid);if(!sr)return;
   $('seriesTitle').textContent=sr.name;
   $('seriesName').textContent=sr.name;
-  $('seriesDesc').textContent=`${sr.desc} · ${sr.themes.length} 款皮肤`;
+  $('seriesDesc').textContent=sr.desc+' · '+sr.themes.length+' 款皮肤';
   renderSeriesGrid(sid);
-$('subSeries').classList.add('open');
+  $('subSeries').classList.add('open');
   try{scheduleSync(60)}catch(e){}
 }
 function renderUI(){
