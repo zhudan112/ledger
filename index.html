@@ -356,7 +356,7 @@ let settings=loadJSON('ledger_settings',{theme:'liquid',accent:'',round:'std',pr
 if(!settings.customCats)settings.customCats={expense:[],income:[]};
 let accounts=loadJSON('ledger_accounts',['默认','现金','微信','支付宝','银行卡']),templates=loadJSON('ledger_templates',[]);
 let type='expense',category='餐饮',activeTab='home',statType='expense',catMgrType='expense',tplType='expense',editId=null,editType='expense',editCategory='餐饮';
-let selectedCalDate=todayStr();
+let selectedCalDate='';
 const pad=n=>String(n).padStart(2,'0');
 const todayStr=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 const fmt=n=>(Number(n)<0?'-¥':'¥')+Math.abs(Number(n||0)).toFixed(2);
