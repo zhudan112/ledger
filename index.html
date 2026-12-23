@@ -1616,15 +1616,26 @@ popstate 里看到 allowExit 就继续 back，一直退到离开本页为止 */
     exitTries = 0;
     try { history.back(); } catch(e) {}
 
-    /* 退不动（前面没有历史了）就恢复现场，别把返回功能搞死 */
+    /* 退不动（前面没有历史了）：浏览器不允许网页自己关标签页。
+       这时千万别再 re-arm 哨兵，否则用户再按返回又会弹确认框，永远退不出去。
+       保持放行状态，用户再按一次系统返回键就能走；如果用户摸了一下页面（继续记账），
+       才把哨兵挂回去。 */
     setTimeout(() => {
       if (!allowExit) return;
-      allowExit = false;
       window.__exitTrying = false;
       exitTries = 0;
-      pushGuard();
-      toast(standalone ? '这个窗口不让自动关闭，请手动关闭' : '浏览器不让网页自己退到桌面，请直接关掉标签页');
-    }, 1000);
+      toast('再按一次返回键即可退回桌面');
+      setTimeout(() => {
+        const disarm = () => {
+          document.removeEventListener('pointerdown', disarm, true);
+          if (!allowExit) return;
+          allowExit = false;
+          window.__exitTrying = false;
+          pushGuard();
+        };
+        if (allowExit) document.addEventListener('pointerdown', disarm, true);
+      }, 60);
+    }, 900);
   });
 
   /* 观察 class 变化，同步层数与历史 */
@@ -1633,8 +1644,7 @@ popstate 里看到 allowExit 就继续 back，一直退到离开本页为止 */
     scheduleSync();
   });
   obs.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
-
-  /* 系统返回 / 侧滑 */
+/* 系统返回 / 侧滑 */
   window.addEventListener('popstate', () => {
     /* 正在退出：继续往回退 */
     if (allowExit) {
@@ -1648,7 +1658,7 @@ popstate 里看到 allowExit 就继续 back，一直退到离开本页为止 */
     /* 退出确认框开着：返回 = 关闭确认框，并重新挂哨兵 */
     if (!exitModal.classList.contains('hidden') && !exitModal.classList.contains('closing')) {
       closeModalAnimated(exitModal);
-pushGuard();
+      pushGuard();
       return;
     }
 
