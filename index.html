@@ -192,6 +192,12 @@ button{cursor:pointer;border:0;background:transparent}
 .cat-budget-row:last-child{border-bottom:0}
 .cat-budget-row .inp-wrap{display:flex;align-items:center;gap:4px;color:var(--muted)}
 .cat-budget-row input{width:92px;padding:7px 8px;text-align:right;border-radius:10px;border:1px solid var(--border);background:var(--surface2);outline:none;font-weight:750}
+.rec-item,.due-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-soft)}
+.rec-item:last-child,.due-row:last-child{border-bottom:0}
+.rec-item .item-main,.due-row .item-main{flex:1;min-width:0}
+.rec-item .name,.due-row .name{font-size:14px;font-weight:800;display:flex;align-items:center;gap:6px}
+.rec-item .meta,.due-row .meta{font-size:12px;color:var(--muted);margin-top:2px}
+.rec-badge{font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:var(--surface2);color:var(--muted)}
 </style>
 </head>
 <body>
@@ -203,6 +209,11 @@ button{cursor:pointer;border:0;background:transparent}
   </div></div>
 
   <div id="view-home">
+    <div class="card hidden" id="dueRecurringCard">
+      <div class="section-head" style="margin:0 0 8px"><h2>到期周期账单</h2><span id="dueRecurringCount"></span></div>
+      <div id="dueRecurringList"></div>
+    </div>
+
     <div class="card">
       <div class="hero-top"><span class="hero-label">本月结余</span><span class="hero-label" id="heroMonthLabel"></span></div>
       <div class="hero-row"><div class="hero-balance" id="sumBalance">¥0.00</div><button class="eye-btn" id="privacyBtn"></button></div>
@@ -307,6 +318,16 @@ button{cursor:pointer;border:0;background:transparent}
       <div class="desc" style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5">留空表示该分类不设预算；只影响当前月份。</div>
     </div>
     <div class="card">
+      <div class="section-head" style="margin:0 0 10px"><h2>周期账单</h2><span>固定房租 / 工资 / 会员</span></div>
+      <div class="type-switch"><button id="recExpenseBtn" class="active exp">支出</button><button id="recIncomeBtn">收入</button></div>
+      <div class="grid-2"><input type="text" id="recName" class="input" placeholder="名称，如房租" maxlength="20"><input type="text" id="recAmount" class="input" placeholder="金额，如 2000" inputmode="decimal"></div>
+      <div class="grid-2"><select id="recCategory" class="input"></select><select id="recAccount" class="input"></select></div>
+      <div class="grid-2"><select id="recCycle" class="input"><option value="monthly">每月</option><option value="weekly">每周</option></select><select id="recDay" class="input"></select></div>
+      <input type="text" id="recNote" class="input" placeholder="默认备注（可选）" style="margin-bottom:12px" maxlength="40">
+      <button class="btn-primary" id="saveRecBtn">保存周期账单</button>
+      <div id="recList" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
       <div class="section-head" style="margin:0 0 4px"><h2>自定义分类</h2><span>删除只影响自定义项</span></div>
       <div class="seg"><button id="catMgrExpense" class="active">支出分类</button><button id="catMgrIncome">收入分类</button></div>
       <div class="cat-tags" id="catTags"></div>
@@ -355,11 +376,11 @@ const THEMES=[
 const $=id=>document.getElementById(id);
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let records=loadJSON('ledger_records',[]),budget=loadJSON('ledger_budget',{}),catBudgets=loadJSON('ledger_cat_budgets',{}),recentCats=loadJSON('ledger_recent',[]);
+let records=loadJSON('ledger_records',[]),budget=loadJSON('ledger_budget',{}),catBudgets=loadJSON('ledger_cat_budgets',{}),recurring=loadJSON('ledger_recurring',[]),recentCats=loadJSON('ledger_recent',[]);
 let settings=loadJSON('ledger_settings',{theme:'liquid',accent:'',round:'std',privacy:false,customCats:{expense:[],income:[]}});
 if(!settings.customCats)settings.customCats={expense:[],income:[]};
 let accounts=loadJSON('ledger_accounts',['默认','现金','微信','支付宝','银行卡']),templates=loadJSON('ledger_templates',[]);
-let type='expense',category='餐饮',activeTab='home',statType='expense',catMgrType='expense',tplType='expense',editId=null,editType='expense',editCategory='餐饮';
+let type='expense',category='餐饮',activeTab='home',statType='expense',catMgrType='expense',tplType='expense',recType='expense',editId=null,editType='expense',editCategory='餐饮';
 let selectedCalDate='';
 const pad=n=>String(n).padStart(2,'0');
 const todayStr=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
@@ -392,7 +413,7 @@ function renderUI(){
   $('privacyBtn').innerHTML=settings.privacy?'<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 8.5 4.2 9.5 7-.4 1.1-1.2 2.4-2.3 3.5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M2.5 12c1-2.8 4.5-7 9.5-7s8.5 4.2 9.5 7c-1 2.8-4.5 7-9.5 7s-8.5-4.2-9.5-7z"/><circle cx="12" cy="12" r="2.6"/></svg>';
 }
 function renderAccountSelects(){
-  ['account','editAccount','tplAccount'].forEach(id=>{const el=$(id);if(!el)return;const cur=el.value;el.innerHTML='';accounts.forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;el.appendChild(o)});if(accounts.includes(cur))el.value=cur});
+  ['account','editAccount','tplAccount','recAccount'].forEach(id=>{const el=$(id);if(!el)return;const cur=el.value;el.innerHTML='';accounts.forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;el.appendChild(o)});if(accounts.includes(cur))el.value=cur});
   const chips=$('accountChips');if(!chips)return;chips.innerHTML='';accounts.forEach(a=>{const t=document.createElement('span');t.className='cat-tag';t.innerHTML=`${esc(a)} <b>×</b>`;t.querySelector('b').onclick=()=>{if(accounts.length<=1)return toast('至少保留一个账户');if(!confirm(`删除账户「${a}」？`))return;accounts=accounts.filter(x=>x!==a);saveJSON('ledger_accounts',accounts);renderAccountSelects()};chips.appendChild(t)});
 }
 function setType(t){type=t;const list=getCats(t);category=recentCats.find(c=>list.includes(c))||list[0]||'其他';$('btnExpense').className=t==='expense'?'active exp':'';$('btnIncome').className=t==='income'?'active inc':'';renderCats()}
@@ -551,6 +572,85 @@ function renderTplList(){
 $('tplExpense').onclick=()=>setTplType('expense');$('tplIncome').onclick=()=>setTplType('income');
 $('saveTplBtn').onclick=()=>{const name=$('tplName').value.trim(),amount=calcAmount($('tplAmount').value);if(!name)return toast('请输入模板名称');if(!(amount>0))return toast('请输入正确金额');templates.push({id:Date.now(),name,type:tplType,amount,category:$('tplCategory').value||'其他',account:$('tplAccount').value||'默认',note:$('tplNote').value.trim()});saveJSON('ledger_templates',templates);$('tplName').value='';$('tplAmount').value='';$('tplNote').value='';renderTplList();renderQuickTemplates();toast('模板已保存')};
 
+/* 周期账单 */
+function setRecType(t){
+  recType=t;
+  $('recExpenseBtn').className=t==='expense'?'active exp':'';
+  $('recIncomeBtn').className=t==='income'?'active inc':'';
+  const sel=$('recCategory');sel.innerHTML='';
+  getCats(t).forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o)});
+}
+function renderRecDayOptions(){
+  const cycle=$('recCycle').value,sel=$('recDay');sel.innerHTML='';
+  if(cycle==='monthly'){
+    for(let d=1;d<=31;d++){const o=document.createElement('option');o.value=d;o.textContent=`每月 ${d} 号`;sel.appendChild(o)}
+  }else{
+    ['周日','周一','周二','周三','周四','周五','周六'].forEach((w,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`每${w}`;sel.appendChild(o)});
+  }
+}
+function recDueText(r){
+  return r.cycle==='monthly'?`每月${r.day}号`:`每${['周日','周一','周二','周三','周四','周五','周六'][Number(r.day)||0]}`;
+}
+function isRecDue(r,today){
+  if(!r.enabled)return false;
+  const d=new Date(today+'T00:00:00');
+  const ym=today.slice(0,7);
+  if(r.cycle==='monthly'){
+    if((r.lastDone||'').startsWith(ym))return false;
+    const daysInMonth=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    const target=Math.min(Number(r.day)||1,daysInMonth);
+    return d.getDate()>=target;
+  }
+  if(r.cycle==='weekly'){
+    if(r.lastDone===today)return false;
+    return d.getDay()===Number(r.day);
+  }
+  return false;
+}
+function renderDueRecurring(){
+  const card=$('dueRecurringCard'),box=$('dueRecurringList');
+  const today=todayStr();
+  const due=recurring.filter(r=>isRecDue(r,today));
+  if(!due.length){card.classList.add('hidden');return}
+  card.classList.remove('hidden');
+  $('dueRecurringCount').textContent=`${due.length} 项待入账`;
+  box.innerHTML='';
+  due.forEach(r=>{
+    const row=document.createElement('div');row.className='due-row';
+    row.innerHTML=`<div class="item-icon">${getIcon(r.category)}</div><div class="item-main"><div class="name">${esc(r.name)} <span class="rec-badge">${recDueText(r)}</span></div><div class="meta">${r.type==='income'?'收入':'支出'} · ${fmtMask(r.amount)} · ${esc(r.category)}</div></div><button class="cal-add-btn" data-due="${r.id}">记入</button>`;
+    row.querySelector('[data-due]').onclick=()=>{
+      records.push({id:Date.now()*1000+Math.floor(Math.random()*1000),type:r.type,amount:r.amount,category:r.category,note:r.note||r.name,account:r.account||accounts[0]||'默认',date:today});
+      r.lastDone=today;
+      saveJSON('ledger_records',records);saveJSON('ledger_recurring',recurring);
+      renderAll();toast('已入账：'+r.name);vibrate();
+    };
+    box.appendChild(row);
+  });
+}
+function renderRecList(){
+  const box=$('recList');if(!box)return;box.innerHTML='';
+  if(!recurring.length){box.innerHTML='<div class="empty" style="padding:14px 0">还没有周期账单</div>';return}
+  recurring.forEach(r=>{
+    const row=document.createElement('div');row.className='rec-item';
+    row.innerHTML=`<div class="item-icon">${getIcon(r.category)}</div><div class="item-main"><div class="name">${esc(r.name)} <span class="rec-badge">${recDueText(r)}</span></div><div class="meta">${r.type==='income'?'收入':'支出'} · ${fmt(r.amount)} · ${esc(r.category)}${r.note?' · '+esc(r.note):''}</div></div><div class="mini-btns"><button class="mini-btn" data-toggle>${r.enabled?'停用':'启用'}</button><button class="mini-btn danger" data-del>删除</button></div>`;
+    row.querySelector('[data-toggle]').onclick=()=>{r.enabled=!r.enabled;saveJSON('ledger_recurring',recurring);renderRecList();renderAll();toast(r.enabled?'已启用':'已停用')};
+    row.querySelector('[data-del]').onclick=()=>{if(!confirm(`删除周期账单「${r.name}」？`))return;recurring=recurring.filter(x=>x.id!==r.id);saveJSON('ledger_recurring',recurring);renderRecList();renderAll();toast('已删除')};
+    box.appendChild(row);
+  });
+}
+$('recExpenseBtn').onclick=()=>setRecType('expense');
+$('recIncomeBtn').onclick=()=>setRecType('income');
+$('recCycle').onchange=renderRecDayOptions;
+$('saveRecBtn').onclick=()=>{
+  const name=$('recName').value.trim(),amount=calcAmount($('recAmount').value);
+  if(!name)return toast('请输入名称');
+  if(!(amount>0))return toast('请输入正确金额');
+  recurring.push({id:Date.now(),name,type:recType,amount,category:$('recCategory').value||'其他',account:$('recAccount').value||'默认',cycle:$('recCycle').value,day:Number($('recDay').value),note:$('recNote').value.trim(),enabled:true,lastDone:''});
+  saveJSON('ledger_recurring',recurring);
+  $('recName').value='';$('recAmount').value='';$('recNote').value='';
+  renderRecList();renderAll();toast('周期账单已保存');
+};
+
 $('addBtn').onclick=()=>{const amount=calcAmount($('amount').value);if(!(amount>0)){$('amount').focus();return toast('请输入有效金额，如 12.5 或 10+5')}const date=$('date').value||todayStr();records.push({id:Date.now()*1000+Math.floor(Math.random()*1000),type,amount,category,note:$('note').value.trim(),account:$('account').value||accounts[0]||'默认',date});saveJSON('ledger_records',records);recentCats=[category,...recentCats.filter(c=>c!==category)].slice(0,6);saveJSON('ledger_recent',recentCats);$('amount').value='';$('note').value='';if($('month').value!==date.slice(0,7))$('month').value=date.slice(0,7);selectedCalDate=date;renderAll();renderCats();toast('已记一笔 '+fmtMask(amount))};
 $('btnExpense').onclick=()=>setType('expense');$('btnIncome').onclick=()=>setType('income');
 $('month').onchange=()=>{if($('month').value===todayStr().slice(0,7))selectedCalDate=todayStr();else selectedCalDate=$('month').value+'-01';renderAll()};
@@ -564,7 +664,6 @@ $('closeBudget').onclick=()=>$('budgetModal').classList.add('hidden');
 $('saveBudget').onclick=()=>{const m=$('month').value||todayStr().slice(0,7),v=parseFloat($('budgetInput').value);if(!(v>0))return toast('请输入大于 0 的预算');budget[m]=Math.round(v*100)/100;saveJSON('ledger_budget',budget);$('budgetModal').classList.add('hidden');renderAll();toast('预算已保存')};
 $('clearBudget').onclick=()=>{const m=$('month').value||todayStr().slice(0,7);delete budget[m];saveJSON('ledger_budget',budget);$('budgetModal').classList.add('hidden');renderAll();toast('预算已清除')};
 
-/* 分类预算 */
 function renderCatBudgetInputs(){
   const m=$('month').value||todayStr().slice(0,7);
   $('catBudgetMonth').textContent=m.replace('-','年')+'月';
@@ -579,10 +678,7 @@ function renderCatBudgetInputs(){
 $('saveCatBudgetBtn').onclick=()=>{
   const m=$('month').value||todayStr().slice(0,7);
   const obj={};
-  document.querySelectorAll('.cat-budget-input').forEach(inp=>{
-    const v=parseFloat(inp.value);
-    if(v>0)obj[inp.dataset.cat]=Math.round(v*100)/100;
-  });
+  document.querySelectorAll('.cat-budget-input').forEach(inp=>{const v=parseFloat(inp.value);if(v>0)obj[inp.dataset.cat]=Math.round(v*100)/100});
   if(Object.keys(obj).length)catBudgets[m]=obj;else delete catBudgets[m];
   saveJSON('ledger_cat_budgets',catBudgets);
   toast('分类预算已保存');renderAll();
@@ -603,15 +699,15 @@ document.querySelectorAll('#privacyGroup button').forEach(b=>b.onclick=()=>{sett
 function setCatMgrType(t){catMgrType=t;$('catMgrExpense').classList.toggle('active',t==='expense');$('catMgrIncome').classList.toggle('active',t==='income');renderCatTags()}
 function renderCatTags(){const box=$('catTags');if(!box)return;box.innerHTML='';const custom=settings.customCats[catMgrType]||[];getCats(catMgrType).forEach(c=>{const isC=custom.includes(c);const tag=document.createElement('span');tag.className='cat-tag';tag.innerHTML=`${getIcon(c)} ${esc(c)}${isC?' <b>×</b>':''}`;if(isC)tag.querySelector('b').onclick=()=>{settings.customCats[catMgrType]=custom.filter(x=>x!==c);saveJSON('ledger_settings',settings);renderCatTags();renderAll();renderCats();renderCatBudgetInputs()};box.appendChild(tag)})}
 $('catMgrExpense').onclick=()=>setCatMgrType('expense');$('catMgrIncome').onclick=()=>setCatMgrType('income');
-$('addCatBtn').onclick=()=>{const name=$('newCatName').value.trim();if(!name)return toast('请输入分类名');if(getCats(catMgrType).includes(name))return toast('分类已存在');settings.customCats[catMgrType].push(name);saveJSON('ledger_settings',settings);$('newCatName').value='';renderCatTags();renderAll();renderCats();setTplType(tplType);renderCatBudgetInputs();toast('分类已添加')};
+$('addCatBtn').onclick=()=>{const name=$('newCatName').value.trim();if(!name)return toast('请输入分类名');if(getCats(catMgrType).includes(name))return toast('分类已存在');settings.customCats[catMgrType].push(name);saveJSON('ledger_settings',settings);$('newCatName').value='';renderCatTags();renderAll();renderCats();setTplType(tplType);renderCatBudgetInputs();if(catMgrType==='expense')setRecType(recType);toast('分类已添加')};
 $('addAccountBtn').onclick=()=>{const name=$('newAccount').value.trim();if(!name)return toast('请输入账户名');if(accounts.includes(name))return toast('账户已存在');accounts.push(name);saveJSON('ledger_accounts',accounts);$('newAccount').value='';renderAccountSelects();toast('账户已添加')};
 function downloadFile(name,content,mime){const blob=new Blob([content],{type:mime});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-$('exportBtn').onclick=()=>{if(!records.length)return toast('还没有记录可导出');downloadFile(`猪蛋记账备份-${todayStr()}.json`,JSON.stringify({app:'猪蛋记账',version:6,records,budget,catBudgets,accounts,templates,settings},null,2),'application/json');toast('已导出 JSON')};
+$('exportBtn').onclick=()=>{if(!records.length)return toast('还没有记录可导出');downloadFile(`猪蛋记账备份-${todayStr()}.json`,JSON.stringify({app:'猪蛋记账',version:7,records,budget,catBudgets,recurring,accounts,templates,settings},null,2),'application/json');toast('已导出 JSON')};
 $('exportCsvBtn').onclick=()=>{if(!records.length)return toast('还没有记录可导出');const head=['日期','类型','金额','分类','账户','备注'];const lines=[head.join(',')].concat(records.map(r=>[r.date,r.type==='income'?'收入':'支出',r.amount,r.category,r.account||'默认',r.note||''].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));downloadFile(`猪蛋记账-${todayStr()}.csv`,'\ufeff'+lines.join('\n'),'text/csv;charset=utf-8');toast('已导出 CSV')};
 $('importBtn').onclick=()=>$('importFile').click();
-$('importFile').onchange=e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const raw=JSON.parse(reader.result);const recs=Array.isArray(raw)?raw:raw.records;if(!Array.isArray(recs))throw new Error('bad');if(!confirm(`将导入 ${recs.length} 条记录并覆盖当前数据，确定？`))return;records=recs.map(r=>({id:r.id||Date.now()*1000+Math.floor(Math.random()*1000),type:r.type==='income'?'income':'expense',amount:Math.abs(Number(r.amount)||0),category:r.category||'其他',note:r.note||'',account:r.account||'默认',date:r.date||todayStr()}));if(!Array.isArray(raw)){if(raw.budget)budget=raw.budget;if(raw.catBudgets)catBudgets=raw.catBudgets;if(Array.isArray(raw.accounts)&&raw.accounts.length)accounts=raw.accounts;if(Array.isArray(raw.templates))templates=raw.templates;if(raw.settings)settings=Object.assign(settings,raw.settings)}saveJSON('ledger_records',records);saveJSON('ledger_budget',budget);saveJSON('ledger_cat_budgets',catBudgets);saveJSON('ledger_accounts',accounts);saveJSON('ledger_templates',templates);saveJSON('ledger_settings',settings);applySettings();renderAccountSelects();renderAll();renderCatBudgetInputs();toast('导入成功')}catch(err){toast('导入失败：格式不正确')}};reader.readAsText(file);e.target.value=''};
-$('copyBackupBtn').onclick=async()=>{const text=JSON.stringify({records,budget,catBudgets,accounts,templates,settings},null,2);try{await navigator.clipboard.writeText(text);toast('备份已复制')}catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('备份已复制')}catch(_){toast('复制失败，请用导出 JSON')}ta.remove()}};
-$('clearBtn').onclick=()=>{if(!records.length)return toast('当前没有数据');if(!confirm('确定清空全部账目、预算和模板？'))return;records=[];budget={};catBudgets={};recentCats=[];templates=[];saveJSON('ledger_records',records);saveJSON('ledger_budget',budget);saveJSON('ledger_cat_budgets',catBudgets);saveJSON('ledger_recent',recentCats);saveJSON('ledger_templates',templates);renderAll();renderCats();renderTplList();renderQuickTemplates();renderCatBudgetInputs();toast('已清空')};
+$('importFile').onchange=e=>{const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const raw=JSON.parse(reader.result);const recs=Array.isArray(raw)?raw:raw.records;if(!Array.isArray(recs))throw new Error('bad');if(!confirm(`将导入 ${recs.length} 条记录并覆盖当前数据，确定？`))return;records=recs.map(r=>({id:r.id||Date.now()*1000+Math.floor(Math.random()*1000),type:r.type==='income'?'income':'expense',amount:Math.abs(Number(r.amount)||0),category:r.category||'其他',note:r.note||'',account:r.account||'默认',date:r.date||todayStr()}));if(!Array.isArray(raw)){if(raw.budget)budget=raw.budget;if(raw.catBudgets)catBudgets=raw.catBudgets;if(Array.isArray(raw.recurring))recurring=raw.recurring;if(Array.isArray(raw.accounts)&&raw.accounts.length)accounts=raw.accounts;if(Array.isArray(raw.templates))templates=raw.templates;if(raw.settings)settings=Object.assign(settings,raw.settings)}saveJSON('ledger_records',records);saveJSON('ledger_budget',budget);saveJSON('ledger_cat_budgets',catBudgets);saveJSON('ledger_recurring',recurring);saveJSON('ledger_accounts',accounts);saveJSON('ledger_templates',templates);saveJSON('ledger_settings',settings);applySettings();renderAccountSelects();renderAll();renderCatBudgetInputs();renderRecList();toast('导入成功')}catch(err){toast('导入失败：格式不正确')}};reader.readAsText(file);e.target.value=''};
+$('copyBackupBtn').onclick=async()=>{const text=JSON.stringify({records,budget,catBudgets,recurring,accounts,templates,settings},null,2);try{await navigator.clipboard.writeText(text);toast('备份已复制')}catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('备份已复制')}catch(_){toast('复制失败，请用导出 JSON')}ta.remove()}};
+$('clearBtn').onclick=()=>{if(!records.length)return toast('当前没有数据');if(!confirm('确定清空全部账目、预算、模板和周期账单？'))return;records=[];budget={};catBudgets={};recurring=[];recentCats=[];templates=[];saveJSON('ledger_records',records);saveJSON('ledger_budget',budget);saveJSON('ledger_cat_budgets',catBudgets);saveJSON('ledger_recurring',recurring);saveJSON('ledger_recent',recentCats);saveJSON('ledger_templates',templates);renderAll();renderCats();renderTplList();renderQuickTemplates();renderCatBudgetInputs();renderRecList();toast('已清空')};
 
 function switchTab(tab){
   activeTab=tab;
@@ -620,14 +716,14 @@ function switchTab(tab){
   if(tab==='cal')renderCalendar();
   if(tab==='stats')renderStats();
   if(tab==='tpl')renderTplList();
-  if(tab==='theme'){renderCatTags();renderAccountSelects();renderCatBudgetInputs()}
+  if(tab==='theme'){renderCatTags();renderAccountSelects();renderCatBudgetInputs();renderRecList()}
   window.scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 $('statExpenseBtn').onclick=()=>{statType='expense';$('statExpenseBtn').classList.add('active');$('statIncomeBtn').classList.remove('active');renderStats()};
 $('statIncomeBtn').onclick=()=>{statType='income';$('statIncomeBtn').classList.add('active');$('statExpenseBtn').classList.remove('active');renderStats()};
 
-function renderAll(){renderSummary();renderList();renderCalendar();if(activeTab==='stats')renderStats();renderQuickTemplates();renderCatBudgetInputs();$('dataSummary').textContent=`${records.length} 条记录`}
+function renderAll(){renderSummary();renderList();renderCalendar();renderDueRecurring();if(activeTab==='stats')renderStats();renderQuickTemplates();renderCatBudgetInputs();$('dataSummary').textContent=`${records.length} 条记录`}
 
 (function init(){
   $('month').value=todayStr().slice(0,7);
@@ -637,8 +733,11 @@ function renderAll(){renderSummary();renderList();renderCalendar();if(activeTab=
   renderAccountSelects();
   setType('expense');
   setTplType('expense');
+  setRecType('expense');
+  renderRecDayOptions();
   renderCatTags();
   renderTplList();
+  renderRecList();
   renderAll();
 })();
 
