@@ -5,12 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#eef2ff">
 <title>猪蛋记账 · 液态玻璃</title>
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./icon.svg">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="猪蛋记账">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{
   --bg:#eef2ff;
@@ -108,6 +102,8 @@ html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--te
 body{padding-bottom:calc(98px + env(safe-area-inset-bottom));overflow-x:hidden}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:transparent}
+
+/* 动态极光背景 */
 .ambient{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none;background:var(--bg)}
 .orb{position:absolute;border-radius:50%;opacity:.72;animation:float 16s ease-in-out infinite alternate;will-change:transform}
 .orb.o1{width:62vw;height:62vw;left:-16vw;top:-12vw;background:radial-gradient(circle at 35% 35%, rgba(99,102,241,.55), rgba(99,102,241,0) 68%)}
@@ -115,15 +111,36 @@ button{cursor:pointer;border:0;background:transparent}
 .orb.o3{width:68vw;height:68vw;left:-20vw;bottom:-14vh;background:radial-gradient(circle at 50% 50%, rgba(244,114,182,.42), rgba(244,114,182,0) 68%);animation-delay:-9s}
 .orb.o4{width:52vw;height:52vw;right:-12vw;bottom:4vh;background:radial-gradient(circle at 50% 50%, rgba(52,211,153,.4), rgba(52,211,153,0) 68%);animation-delay:-12s}
 html[data-theme="ocean"] .orb,html[data-theme="dark"] .orb{opacity:.34}
-@keyframes float{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(4vw,-3vh,0) scale(1.12)}}
+@keyframes float{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  100%{transform:translate3d(4vw,-3vh,0) scale(1.12)}
+}
 .ambient-noise{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.22;background-image:radial-gradient(rgba(255,255,255,.55) .6px, transparent .6px);background-size:14px 14px;mix-blend-mode:overlay}
+
 .app{max-width:520px;margin:0 auto;padding:0 14px 30px;position:relative;z-index:1}
-.glass{background:linear-gradient(145deg, var(--surface-strong, var(--surface)), var(--surface));backdrop-filter:blur(var(--blur)) saturate(185%);-webkit-backdrop-filter:blur(var(--blur)) saturate(185%);border:1px solid var(--border);box-shadow:var(--shadow), var(--glass-edge)}
-@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))){.glass{background:var(--surface-strong, var(--surface))}}
+
+/* 液态玻璃基础 */
+.glass{
+  background:linear-gradient(145deg, var(--surface-strong, var(--surface)), var(--surface));
+  backdrop-filter:blur(var(--blur)) saturate(185%);
+  -webkit-backdrop-filter:blur(var(--blur)) saturate(185%);
+  border:1px solid var(--border);
+  box-shadow:var(--shadow), var(--glass-edge);
+}
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))){
+  .glass{background:var(--surface-strong, var(--surface))}
+}
+
+/* 顶栏 */
 .topbar{position:sticky;top:8px;z-index:40;padding:0;margin:8px 0 12px}
 .topbar-glass{border-radius:22px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;overflow:hidden}
-.topbar-glass::before,.card::before,.tabbar-glass::before,.modal::before{content:"";position:absolute;left:8px;right:8px;top:0;height:42%;background:linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0));border-radius:inherit;pointer-events:none;opacity:.55}
-html[data-theme="ocean"] .topbar-glass::before,html[data-theme="dark"] .topbar-glass::before,html[data-theme="ocean"] .card::before,html[data-theme="dark"] .card::before{opacity:.12}
+.topbar-glass::before,.card::before,.tabbar-glass::before,.modal::before{
+  content:"";position:absolute;left:8px;right:8px;top:0;height:42%;
+  background:linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,0));
+  border-radius:inherit;pointer-events:none;opacity:.55;
+}
+html[data-theme="ocean"] .topbar-glass::before,html[data-theme="dark"] .topbar-glass::before,
+html[data-theme="ocean"] .card::before,html[data-theme="dark"] .card::before{opacity:.12}
 .brand{display:flex;align-items:center;gap:9px;min-width:0;position:relative;z-index:1}
 .brand-badge{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;font-size:19px;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 18px var(--accent-soft), inset 0 1px 0 rgba(255,255,255,.6);flex-shrink:0}
 .brand h1{margin:0;font-size:16px;font-weight:850;letter-spacing:.2px;white-space:nowrap}
@@ -131,10 +148,14 @@ html[data-theme="ocean"] .topbar-glass::before,html[data-theme="dark"] .topbar-g
 .month-wrap{display:flex;align-items:center;gap:2px;background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5);flex-shrink:0;position:relative;z-index:1}
 .month-wrap button{width:27px;height:27px;border-radius:9px;background:var(--surface);color:var(--text);display:grid;place-items:center;font-size:16px;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.06)}
 .month-wrap input{border:0;background:transparent;outline:none;font-size:11px;font-weight:750;width:99px;text-align:center}
+
+/* 卡片 */
 .card{position:relative;overflow:hidden;border-radius:var(--radius);padding:16px;margin-bottom:12px;background:linear-gradient(145deg, var(--surface-strong, var(--surface)), var(--surface));backdrop-filter:blur(var(--blur)) saturate(185%);-webkit-backdrop-filter:blur(var(--blur)) saturate(185%);border:1px solid var(--border);box-shadow:var(--shadow), var(--glass-edge);transition:background .25s,border-color .25s,transform .18s}
 html[data-round="soft"]{--radius:30px;--radius-sm:20px;--radius-xs:14px}
 html[data-round="sharp"]{--radius:16px;--radius-sm:11px;--radius-xs:8px}
 html[data-shadow="off"] .card,html[data-shadow="off"] .topbar-glass,html[data-shadow="off"] .tabbar-glass,html[data-shadow="off"] .month-wrap{box-shadow:var(--glass-edge)}
+
+/* 总览 */
 .hero{padding-bottom:15px}
 .hero-top{display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;z-index:1}
 .hero-label{font-size:12px;color:var(--muted);font-weight:650}
@@ -148,6 +169,7 @@ html[data-theme="ocean"] .hero-balance,html[data-theme="dark"] .hero-balance{tex
 .mini-stat .k{font-size:11px;color:var(--muted);font-weight:650;margin-bottom:4px}
 .mini-stat .v{font-size:17px;font-weight:850;font-variant-numeric:tabular-nums}
 .income{color:var(--income)} .expense{color:var(--expense)}
+
 .budget-block{margin-top:14px;padding-top:12px;border-top:1px dashed var(--border-soft);position:relative;z-index:1}
 .budget-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:7px;font-weight:650}
 .budget-head button{background:var(--accent-soft);color:var(--accent);padding:5px 11px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid var(--border)}
@@ -155,6 +177,8 @@ html[data-theme="ocean"] .hero-balance,html[data-theme="dark"] .hero-balance{tex
 .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px;transition:width .4s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 10px var(--accent-soft)}
 .progress-fill.over{background:linear-gradient(90deg,#fb7185,#e5484d)}
 .budget-note{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px;font-weight:650}
+
+/* 快捷模板 & 记账表单 */
 .quick-templates{display:flex;gap:8px;overflow-x:auto;padding:0 0 10px;margin:0 -2px 2px;position:relative;z-index:1}
 .quick-templates::-webkit-scrollbar{display:none}
 .tpl-chip{flex:0 0 auto;border:1px solid var(--border);background:linear-gradient(160deg,var(--surface2),var(--surface3));border-radius:999px;padding:7px 12px;font-size:12px;font-weight:750;display:flex;align-items:center;gap:5px;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 6px rgba(0,0,0,.04);position:relative;z-index:1}
@@ -171,6 +195,7 @@ html[data-theme="ocean"] .hero-balance,html[data-theme="dark"] .hero-balance{tex
 .amount-box input{width:100%;border:0;background:transparent;outline:none;font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}
 .amount-box input::placeholder{color:var(--muted);opacity:.45;font-weight:700;font-size:20px}
 .amount-tip{font-size:10px;color:var(--muted);margin-top:4px;margin-left:28px;font-weight:600}
+
 .field-label{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);font-weight:650;margin:0 2px 8px;position:relative;z-index:1}
 .field-label .hint{color:var(--accent);font-size:11px}
 .cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:13px;position:relative;z-index:1}
@@ -187,6 +212,8 @@ html[data-theme="ocean"] .hero-balance,html[data-theme="dark"] .hero-balance{tex
 @keyframes sheen{0%,55%{left:-60%}80%,100%{left:140%}}
 .btn-primary:active{transform:scale(.985);filter:brightness(1.04)}
 .btn-ghost{border:1px solid var(--border);background:linear-gradient(160deg,var(--surface2),var(--surface3));color:var(--text);padding:10px 12px;border-radius:var(--radius-sm);font-size:13px;font-weight:750;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 8px rgba(0,0,0,.04)}
+
+/* 列表 */
 .section-head{display:flex;justify-content:space-between;align-items:center;margin:18px 4px 10px}
 .section-head h2{margin:0;font-size:15px;font-weight:850}
 .section-head span{font-size:12px;color:var(--muted);font-weight:650}
@@ -206,6 +233,8 @@ html[data-theme="ocean"] .hero-balance,html[data-theme="dark"] .hero-balance{tex
 .item-meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
 .item-amt{font-weight:850;font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:34px 16px;line-height:1.7}
+
+/* 统计 */
 .seg{display:flex;background:var(--surface2);border-radius:var(--radius-sm);padding:3px;margin-bottom:12px;border:1px solid var(--border-soft)}
 .seg button{flex:1;padding:8px;border-radius:calc(var(--radius-sm) - 3px);font-size:13px;font-weight:800;color:var(--muted)}
 .seg button.active{background:linear-gradient(160deg,var(--surface-strong,var(--surface)),var(--surface2));color:var(--text);box-shadow:0 3px 10px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.7)}
@@ -238,6 +267,8 @@ html[data-theme="ocean"] .hero-balance,html[data-theme="dark"] .hero-balance{tex
 .mom-badge{font-size:11px;font-weight:750;padding:4px 9px;border-radius:999px;background:var(--surface2);border:1px solid var(--border-soft);color:var(--muted)}
 .mom-badge.up{color:var(--expense);background:rgba(229,72,98,.12)}
 .mom-badge.down{color:var(--income);background:rgba(14,159,122,.12)}
+
+/* 模板 */
 .tpl-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border-soft)}
 .tpl-item:last-child{border-bottom:0}
 .tpl-item .item-main{cursor:pointer}
@@ -246,6 +277,8 @@ html[data-theme="ocean"] .hero-balance,html[data-theme="dark"] .hero-balance{tex
 .mini-btns{display:flex;gap:6px;flex-shrink:0}
 .mini-btn{padding:6px 10px;border-radius:999px;font-size:11px;font-weight:750;border:1px solid var(--border);background:linear-gradient(160deg,var(--surface2),var(--surface3));box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
 .mini-btn.danger{color:var(--expense)}
+
+/* 设置与皮肤 */
 .theme-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .theme-card{border:2px solid var(--border);background:linear-gradient(160deg,var(--surface2),var(--surface3));border-radius:var(--radius-sm);padding:12px;text-align:left;position:relative;transition:all .18s;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
 .theme-card.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),inset 0 1px 0 rgba(255,255,255,.65)}
@@ -264,11 +297,15 @@ input[type="color"]{width:42px;height:32px;border:0;background:transparent;paddi
 .cat-tag{display:inline-flex;align-items:center;gap:5px;background:linear-gradient(160deg,var(--surface2),var(--surface3));border:1px solid var(--border);padding:6px 9px;border-radius:999px;font-size:12px;font-weight:650;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
 .cat-tag b{color:var(--expense);margin-left:2px;font-size:13px}
 .add-inline{display:flex;gap:8px}
+
+/* 底部悬浮液态玻璃导航 */
 .tabbar{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:50;padding:0 14px;pointer-events:none}
 .tabbar-glass{pointer-events:auto;max-width:492px;margin:0 auto;border-radius:26px;padding:7px 8px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:relative;overflow:hidden}
 .tab{padding:7px 2px;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:10px;font-weight:750;transition:all .2s;position:relative;z-index:1}
 .tab svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 .tab.active{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 6px 16px var(--accent-soft),inset 0 1px 0 rgba(255,255,255,.55)}
+
+/* 弹窗 */
 .modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.34);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;z-index:100;padding:12px}
 .modal{background:linear-gradient(150deg,var(--surface-strong,var(--surface)),var(--surface));backdrop-filter:blur(28px) saturate(190%);-webkit-backdrop-filter:blur(28px) saturate(190%);border:1px solid var(--border);border-radius:28px;padding:18px;width:100%;max-width:520px;max-height:86vh;overflow:auto;box-shadow:0 24px 60px rgba(15,23,42,.24),var(--glass-edge);position:relative;overflow-x:hidden}
 .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;position:relative;z-index:1}
@@ -306,6 +343,7 @@ input[type="color"]{width:42px;height:32px;border:0;background:transparent;paddi
     </div>
   </div>
 
+  <!-- 记账 -->
   <div id="view-home">
     <div class="card hero">
       <div class="hero-top">
@@ -317,13 +355,25 @@ input[type="color"]{width:42px;height:32px;border:0;background:transparent;paddi
         <button class="eye-btn" id="privacyBtn" aria-label="隐藏金额"></button>
       </div>
       <div class="hero-split">
-        <div class="mini-stat"><div class="k">收入</div><div class="v income" id="sumIncome">¥0.00</div></div>
-        <div class="mini-stat"><div class="k">支出</div><div class="v expense" id="sumExpense">¥0.00</div></div>
+        <div class="mini-stat">
+          <div class="k">收入</div>
+          <div class="v income" id="sumIncome">¥0.00</div>
+        </div>
+        <div class="mini-stat">
+          <div class="k">支出</div>
+          <div class="v expense" id="sumExpense">¥0.00</div>
+        </div>
       </div>
       <div class="budget-block">
-        <div class="budget-head"><span>本月预算</span><button id="openBudgetBtn">设置</button></div>
+        <div class="budget-head">
+          <span>本月预算</span>
+          <button id="openBudgetBtn">设置</button>
+        </div>
         <div class="progress"><div class="progress-fill" id="budgetFill" style="width:0%"></div></div>
-        <div class="budget-note"><span id="budgetLeft">未设置预算</span><span id="budgetRight"></span></div>
+        <div class="budget-note">
+          <span id="budgetLeft">未设置预算</span>
+          <span id="budgetRight"></span>
+        </div>
       </div>
     </div>
 
@@ -340,7 +390,10 @@ input[type="color"]{width:42px;height:32px;border:0;background:transparent;paddi
         </div>
         <div class="amount-tip">支持简单计算，如 12+5.5</div>
       </div>
-      <div class="field-label"><span>选择分类</span><span class="hint" id="recentHint"></span></div>
+      <div class="field-label">
+        <span>选择分类</span>
+        <span class="hint" id="recentHint"></span>
+      </div>
       <div class="cat-grid" id="cats"></div>
       <div class="grid-2">
         <select id="account" class="input"></select>
@@ -350,7 +403,10 @@ input[type="color"]{width:42px;height:32px;border:0;background:transparent;paddi
       <button class="btn-primary" id="addBtn">记一笔</button>
     </div>
 
-    <div class="section-head"><h2>账目明细</h2><span id="count"></span></div>
+    <div class="section-head">
+      <h2>账目明细</h2>
+      <span id="count"></span>
+    </div>
     <div class="toolbar">
       <input type="text" id="searchInput" class="input" placeholder="搜索分类 / 备注 / 账户…">
       <select id="filterType" class="input">
@@ -362,6 +418,7 @@ input[type="color"]{width:42px;height:32px;border:0;background:transparent;paddi
     <div id="list"></div>
   </div>
 
+  <!-- 统计 -->
   <div id="view-stats" class="hidden">
     <div class="card">
       <div class="seg">
@@ -373,7 +430,10 @@ input[type="color"]{width:42px;height:32px;border:0;background:transparent;paddi
           <svg viewBox="0 0 120 120" id="donutSvg">
             <circle cx="60" cy="60" r="46" fill="none" stroke="var(--surface2)" stroke-width="15"></circle>
           </svg>
-          <div class="donut-center"><div class="t" id="donutLabel">本月支出</div><div class="v" id="donutTotal">¥0.00</div></div>
+          <div class="donut-center">
+            <div class="t" id="donutLabel">本月支出</div>
+            <div class="v" id="donutTotal">¥0.00</div>
+          </div>
         </div>
       </div>
       <div class="metric-grid">
@@ -383,8 +443,12 @@ input[type="color"]{width:42px;height:32px;border:0;background:transparent;paddi
       </div>
       <div id="statsList"></div>
     </div>
+
     <div class="card">
-      <div class="section-head" style="margin:0 0 4px"><h2>近 6 个月趋势</h2><span class="mom-badge" id="momBadge">—</span></div>
+      <div class="section-head" style="margin:0 0 4px">
+        <h2>近 6 个月趋势</h2>
+        <span class="mom-badge" id="momBadge">—</span>
+      </div>
       <div class="trend-legend" style="margin-bottom:2px">
         <span><i class="legend-dot" style="background:var(--income)"></i>收入</span>
         <span><i class="legend-dot" style="background:var(--expense)"></i>支出</span>
@@ -393,6 +457,7 @@ input[type="color"]{width:42px;height:32px;border:0;background:transparent;paddi
     </div>
   </div>
 
+  <!-- 模板 -->
   <div id="view-tpl" class="hidden">
     <div class="card">
       <div class="section-head" style="margin:0 0 10px"><h2>新增常用模板</h2><span>点模板可填入表单</span></div>
@@ -417,17 +482,8 @@ input[type="color"]{width:42px;height:32px;border:0;background:transparent;paddi
     </div>
   </div>
 
+  <!-- 设置/皮肤 -->
   <div id="view-theme" class="hidden">
-    <div class="card" id="installCard">
-      <div class="setting-row" style="border-bottom:0;padding:0">
-        <div>
-          <div>安装到手机桌面</div>
-          <div class="desc" id="installDesc">装成独立 App，全屏运行、离线也能记账</div>
-        </div>
-        <button class="btn-ghost" id="installBtn">安装 App</button>
-      </div>
-    </div>
-
     <div class="card">
       <div class="section-head" style="margin:0 0 10px"><h2>液态玻璃皮肤</h2><span>实时预览</span></div>
       <div class="theme-grid" id="themeGrid"></div>
@@ -497,23 +553,42 @@ input[type="color"]{width:42px;height:32px;border:0;background:transparent;paddi
         <button class="btn-ghost" id="clearBtn" style="color:var(--expense);grid-column:span 2">清空全部数据</button>
       </div>
       <input type="file" id="importFile" accept=".json,application/json" class="hidden">
-      <div class="desc" style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.6">数据保存在当前浏览器本地。换设备或清理浏览器前，请先导出备份。</div>
+      <div class="desc" style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.6">
+        数据保存在当前浏览器本地。换设备或清理浏览器前，请先导出备份。
+      </div>
     </div>
   </div>
 </div>
 
+<!-- 底部悬浮液态玻璃导航 -->
 <div class="tabbar">
   <div class="tabbar-glass glass">
-    <button class="tab active" data-tab="home"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M12 8v8M8 12h8"/></svg>记账</button>
-    <button class="tab" data-tab="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>统计</button>
-    <button class="tab" data-tab="tpl"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h10M5 18h7"/><circle cx="18" cy="17" r="3"/></svg>模板</button>
-    <button class="tab" data-tab="theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/></svg>设置</button>
+    <button class="tab active" data-tab="home">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M12 8v8M8 12h8"/></svg>
+      记账
+    </button>
+    <button class="tab" data-tab="stats">
+      <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      统计
+    </button>
+    <button class="tab" data-tab="tpl">
+      <svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h10M5 18h7"/><circle cx="18" cy="17" r="3"/></svg>
+      模板
+    </button>
+    <button class="tab" data-tab="theme">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/></svg>
+      设置
+    </button>
   </div>
 </div>
 
+<!-- 预算弹窗 -->
 <div class="modal-mask hidden" id="budgetModal">
   <div class="modal">
-    <div class="modal-head"><h3>设置本月预算</h3><button class="modal-close" id="closeBudget">×</button></div>
+    <div class="modal-head">
+      <h3>设置本月预算</h3>
+      <button class="modal-close" id="closeBudget">×</button>
+    </div>
     <div class="input" style="display:flex;align-items:center;margin-bottom:12px">
       <span style="color:var(--muted);margin-right:6px;font-weight:700">¥</span>
       <input type="number" id="budgetInput" placeholder="例如 3000" inputmode="decimal" style="border:0;background:transparent;outline:none;width:100%;font-size:22px;font-weight:800">
@@ -523,14 +598,23 @@ input[type="color"]{width:42px;height:32px;border:0;background:transparent;paddi
   </div>
 </div>
 
+<!-- 编辑弹窗 -->
 <div class="modal-mask hidden" id="editModal">
   <div class="modal">
-    <div class="modal-head"><h3>编辑记录</h3><button class="modal-close" id="closeEdit">×</button></div>
+    <div class="modal-head">
+      <h3>编辑记录</h3>
+      <button class="modal-close" id="closeEdit">×</button>
+    </div>
     <div class="type-switch">
       <button id="editExpense" class="active exp">支出</button>
       <button id="editIncome">收入</button>
     </div>
-    <div class="amount-box"><div class="amount-inner"><span class="amount-prefix">¥</span><input type="number" id="editAmount" inputmode="decimal" step="0.01" min="0"></div></div>
+    <div class="amount-box">
+      <div class="amount-inner">
+        <span class="amount-prefix">¥</span>
+        <input type="number" id="editAmount" inputmode="decimal" step="0.01" min="0">
+      </div>
+    </div>
     <div class="field-label"><span>分类</span></div>
     <div class="cat-grid" id="editCats" style="margin-bottom:12px"></div>
     <div class="grid-2">
@@ -578,6 +662,7 @@ let budget = loadJSON('ledger_budget', {});
 let recentCats = loadJSON('ledger_recent', []);
 let settings = loadJSON('ledger_settings', { theme:'liquid', accent:'', round:'std', shadow:'on', privacy:false, customCats:{ expense:[], income:[] } });
 if (!settings.theme || settings.theme === 'light') {
+  // 如果之前没改过皮肤，默认展示液态极光；用户仍可在设置里切回任意皮肤
   if (!localStorage.getItem('ledger_glass_migrated')) {
     settings.theme = 'liquid';
     localStorage.setItem('ledger_glass_migrated', '1');
@@ -862,6 +947,7 @@ function friendlyDate(d) {
   return `${d.slice(5)} 周${week}`;
 }
 
+/* 统计 */
 function renderStats() {
   const rows = monthRows();
   const cur = rows.filter(r => r.type === statType);
@@ -963,6 +1049,7 @@ function renderTrend() {
   }
 }
 
+/* 快捷模板 */
 function renderQuickTemplates() {
   const box = $('quickTemplates'); box.innerHTML = '';
   const add = document.createElement('button');
@@ -1050,6 +1137,7 @@ $('saveTplBtn').onclick = () => {
   toast('模板已保存'); vibrate();
 };
 
+/* 新增记录 */
 $('addBtn').onclick = () => {
   const amount = calcAmount($('amount').value);
   if (!(amount > 0)) { $('amount').focus(); return toast('请输入有效金额，如 12.5 或 10+5'); }
@@ -1085,6 +1173,7 @@ $('privacyBtn').onclick = () => {
   vibrate();
 };
 
+/* 预算 */
 $('openBudgetBtn').onclick = () => {
   const m = $('month').value || todayStr().slice(0, 7);
   $('budgetInput').value = budget[m] || '';
@@ -1108,6 +1197,7 @@ $('clearBudget').onclick = () => {
   renderAll(); toast('预算已清除');
 };
 
+/* 编辑 */
 function openEdit(id) {
   const r = records.find(x => x.id === id); if (!r) return;
   editId = id; editType = r.type; editCategory = r.category;
@@ -1162,6 +1252,7 @@ $('deleteEdit').onclick = () => {
   renderAll(); toast('已删除');
 };
 
+/* 皮肤与隐私设置 */
 $('accentPicker').oninput = e => {
   settings.accent = e.target.value;
   saveJSON('ledger_settings', settings);
@@ -1187,6 +1278,7 @@ document.querySelectorAll('#privacyGroup button').forEach(b => {
   };
 });
 
+/* 自定义分类管理 */
 function setCatMgrType(t) {
   catMgrType = t;
   $('catMgrExpense').classList.toggle('active', t === 'expense');
@@ -1226,6 +1318,7 @@ $('addCatBtn').onclick = () => {
   toast('分类已添加'); vibrate();
 };
 
+/* 账户管理 */
 $('addAccountBtn').onclick = () => {
   const name = $('newAccount').value.trim();
   if (!name) return toast('请输入账户名');
@@ -1236,6 +1329,7 @@ $('addAccountBtn').onclick = () => {
   renderAccountSelects(); toast('账户已添加');
 };
 
+/* 导入导出 */
 function downloadFile(name, content, mime) {
   const blob = new Blob([content], { type: mime });
   const a = document.createElement('a');
@@ -1331,6 +1425,7 @@ $('clearBtn').onclick = () => {
   toast('已清空');
 };
 
+/* 底部导航 */
 function switchTab(tab) {
   activeTab = tab;
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
@@ -1373,39 +1468,6 @@ function renderAll() {
   renderTplList();
   renderAll();
 })();
-
-/* PWA 安装提示与 Service Worker */
-let deferredPrompt = null;
-const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-function refreshInstallCard() {
-  const card = $('installCard');
-  if (!card) return;
-  if (isStandalone()) {
-    $('installDesc').textContent = '已作为独立 App 运行 · 支持离线使用';
-    $('installBtn').textContent = '已安装';
-    $('installBtn').disabled = true;
-  } else {
-    $('installDesc').textContent = '装成独立 App，全屏运行、离线也能记账';
-    $('installBtn').textContent = '安装 App';
-    $('installBtn').disabled = false;
-  }
-}
-window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  deferredPrompt = e;
-  refreshInstallCard();
-});
-window.addEventListener('appinstalled', () => {
-  deferredPrompt = null;
-  toast('已安装到手机桌面');
-  refreshInstallCard();
-});
-$('installBtn').onclick = async () => {
-  if (isStandalone()) return toast('已经是独立 App 模式');
-  if (!deferredPrompt) {
-    toast('请用 Chrome / Edge 打开，再从浏览器菜单选“安装应用”');
-    return;
-  }
-  deferredPrompt.prompt();
-  try {
-    const choice = await deferredPrompt
+</script>
+</body>
+</html>
