@@ -325,6 +325,82 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
 .toast{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(14px);background:rgba(17,24,39,.86);color:#fff;backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:650;opacity:0;pointer-events:none;transition:all .24s var(--ease);z-index:200;max-width:86vw;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.22)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .hidden{display:none!important}
+
+/* ===== 简化布局 v2：更紧凑、更清晰的视觉层级 ===== */
+.card{border-radius:22px;padding:15px;margin-bottom:10px}
+.section-head{margin:16px 4px 9px}
+.section-head h2{font-size:14.5px;letter-spacing:-.2px}
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+
+/* 顶栏瘦身 */
+.topbar{padding-top:6px}
+.brand h1{font-size:16.5px;letter-spacing:-.3px}
+.brand-badge{width:38px;height:38px;font-size:18px}
+.book-pill{font-size:11px;padding:2px 9px}
+.month-wrap{border-radius:12px;padding:3px}
+.month-wrap button{width:24px;height:24px;font-size:13px}
+.month-wrap input{font-size:12.5px;min-width:0}
+
+/* 汇总卡：金额当主角，其余弱化 */
+.hero-top #heroMonthLabel{display:none}
+.hero-row{margin:2px 0 8px}
+.hero-balance{font-size:31px}
+.hero-flow-row{gap:8px;margin-bottom:2px}
+.flow-pill{padding:7px 10px;border-radius:12px}
+.flow-pill b{font-size:14.5px}
+.budget-row{margin-top:10px;gap:8px}
+.budget-row.no-budget .progress{display:none}
+.budget-row.no-budget{justify-content:flex-start}
+.budget-note{margin-top:5px;font-size:11px}
+.budget-note span:empty{display:none}
+
+/* 记一笔：分类改横向胶囊，高度砍掉一半 */
+.type-switch{margin-bottom:10px;padding:3px}
+.type-switch button{padding:7px;font-size:12.5px}
+.amount-box{padding:10px 13px;margin-bottom:10px}
+.amount-box input{font-size:26px}
+.amount-prefix{font-size:18px}
+.amount-tip{font-size:9.5px;margin-top:2px;margin-left:26px;opacity:.85}
+.field-label{margin:2px 2px 7px}
+.field-label>span:first-child{font-size:11.5px}
+.field-label .hint{color:var(--muted)!important;font-size:10px!important;opacity:.85;margin-left:6px}
+.cat-grid{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 4px;margin:0 -2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cat-grid::-webkit-scrollbar{display:none}
+.cat-btn{flex:0 0 auto;flex-direction:row;gap:5px;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:750}
+.cat-btn .ico{font-size:15px}
+.cat-btn.active{box-shadow:0 6px 14px var(--accent-soft),inset 0 1px 0 rgba(255,255,255,.55)}
+.grid-2{margin-bottom:9px}
+.input{padding:10px 12px;font-size:13.5px}
+.btn-primary{padding:13px;font-size:14.5px;border-radius:15px}
+.quick-foot{display:flex;align-items:center;gap:8px;margin-top:10px}
+.quick-foot .quick-templates{flex:1;min-width:0;padding:0;margin:0;display:flex;gap:7px;overflow-x:auto;scrollbar-width:none}
+.quick-foot .quick-templates::-webkit-scrollbar{display:none}
+.smart-mini{flex:none;display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;border:1px dashed var(--border);background:transparent;color:var(--muted);font-size:11px;font-weight:750;white-space:nowrap;box-shadow:none}
+.tpl-chip{padding:5px 10px;font-size:11.5px}
+
+/* 待还卡压成一条 */
+.credit-home{padding:12px 14px}
+.ch-head{margin-bottom:7px;align-items:center}
+.ch-title{font-size:12.5px}
+.ch-sub{display:none}
+.ch-total{font-size:17px}
+.ch-list{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:0 14px 2px;scrollbar-width:none}
+.ch-list::-webkit-scrollbar{display:none}
+.ch-item{flex:0 0 auto;padding:6px 11px;font-size:11.5px}
+#note{padding:9px 12px;font-size:13px}
+.cat-grid{-webkit-mask-image:linear-gradient(90deg,#000 90%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(90deg,#000 90%,rgba(0,0,0,0) 100%)}
+
+/* 明细列表更紧凑 */
+.toolbar{margin-bottom:8px;gap:7px}
+.item{padding:10px 12px;gap:10px}
+.item-icon{width:36px;height:36px;border-radius:12px;font-size:17px}
+.item-cat{font-size:13.5px}
+.item-meta{font-size:11.5px;margin-top:2px}
+.item-amt{font-size:14.5px}
+.item-list{border-radius:20px}
+.day-head{font-size:11px;margin:0 4px 6px}
+.credit-tip{margin:-1px 0 9px;font-size:11px;padding:7px 10px}
+.backup-tip{padding:10px 12px;font-size:11.5px}
 </style>
 </head>
 <body>
@@ -336,7 +412,7 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
       <div style="min-width:0">
         <h1>猪蛋记账</h1>
         <button class="book-pill" id="bookSwitcher" type="button"><span id="bookPillName">日常账本</span> ▾</button>
-      </div>
+</div>
     </div>
     <div class="month-wrap"><button id="prevMonth">‹</button><input type="month" id="month"><button id="nextMonth">›</button></div>
   </div></div>
@@ -349,14 +425,14 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
     </div>
 
     <div class="card">
-<div class="hero-top"><span class="hero-label">本月结余</span><span class="hero-label" id="heroMonthLabel"></span></div>
+      <div class="hero-top"><span class="hero-label">本月结余</span><span class="hero-label" id="heroMonthLabel"></span></div>
       <div class="hero-row"><div class="hero-balance" id="sumBalance">¥0.00</div><button class="eye-btn" id="privacyBtn"></button></div>
       <div class="hero-flow-row">
         <div class="flow-pill"><span class="k">收入</span><b class="income" id="sumIncome">¥0.00</b></div>
         <div class="flow-pill"><span class="k">支出</span><b class="expense" id="sumExpense">¥0.00</b></div>
       </div>
-      <div class="budget-row">
-        <div class="progress"><div class="progress-fill" id="budgetFill"></div></div>
+      <div class="budget-row" id="budgetRow">
+<div class="progress"><div class="progress-fill" id="budgetFill"></div></div>
         <button id="openBudgetBtn">设置预算</button>
       </div>
       <div class="budget-note"><span id="budgetLeft">未设置预算</span><span id="budgetRight"></span></div>
@@ -364,21 +440,21 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
 
     <div class="card credit-home hidden" id="creditHome">
       <div class="ch-head"><div><span class="ch-title">💳 下月待还</span><span class="ch-sub">点账户可记录已还款</span></div><b class="ch-total" id="creditHomeTotal">¥0.00</b></div>
-<div class="ch-list" id="creditHomeList"></div>
+      <div class="ch-list" id="creditHomeList"></div>
     </div>
 
     <div class="card" id="quickCard">
       <div class="type-switch"><button id="btnExpense" class="active exp">支出</button><button id="btnIncome">收入</button></div>
-      <div class="amount-box"><div class="amount-inner"><span class="amount-prefix">¥</span><input type="text" id="amount" placeholder="0.00" inputmode="decimal"></div><div class="amount-tip">支持简单计算，如 12+5.5</div></div>
+      <div class="amount-box"><div class="amount-inner"><span class="amount-prefix">¥</span><input type="text" id="amount" placeholder="0.00" inputmode="decimal"></div><div class="amount-tip">可算 12+5.5</div></div>
       <div class="field-label"><span>选择分类</span><span class="hint" id="recentHint"></span></div>
-      <div class="cat-grid" id="cats"></div>
+<div class="cat-grid" id="cats"></div>
       <div class="grid-2"><select id="account" class="input"></select><input type="date" id="date" class="input"></div>
       <div class="credit-tip hidden" id="creditTip"></div>
       <input type="text" id="note" class="input" placeholder="备注（可选）" maxlength="40" style="margin-bottom:12px">
       <button class="btn-primary" id="addBtn">记一笔</button>
-      <div class="quick-templates" id="quickTemplates"></div>
-<div class="smart-bar" id="smartBtn" title="智能识别记账">
-        <span class="ico">✦</span><span class="t">智能识别记账</span>
+      <div class="quick-foot">
+        <div class="quick-templates" id="quickTemplates"></div>
+        <button class="smart-mini" id="smartBtn" type="button" title="智能识别记账"><span>✦</span> 智能识别</button>
       </div>
     </div>
 
@@ -390,7 +466,7 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
 
     <div class="section-head"><h2>账目明细</h2><span id="count"></span></div>
     <div class="toolbar"><input type="text" id="searchInput" class="input" placeholder="搜索分类 / 备注 / 账户…"><select id="filterType" class="input"><option value="all">全部</option><option value="expense">支出</option><option value="income">收入</option></select></div>
-    <div id="list"></div>
+<div id="list"></div>
   </div>
 
   <!-- 日历 -->
@@ -400,7 +476,7 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
         <div class="cal-title" id="calTitle">2026年12月</div>
         <div class="cal-nav"><button id="calPrev">‹</button><button id="calNext">›</button></div>
       </div>
-<div class="cal-summary">
+      <div class="cal-summary">
         <div class="cal-sum-item"><div class="k">本月支出</div><div class="v expense" id="calMonthExp">¥0.00</div></div>
         <div class="cal-sum-item"><div class="k">记账天数</div><div class="v" id="calActiveDays">0 天</div></div>
         <div class="cal-sum-item"><div class="k">日均支出</div><div class="v" id="calDailyAvg">¥0.00</div></div>
@@ -410,14 +486,14 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
       <div class="cal-legend">
         <span><i style="background:var(--accent)"></i>今天 / 选中</span>
         <span><i style="background:var(--expense);opacity:.75"></i>超日均预算</span>
-        <span><i style="background:var(--income)"></i>当天有收入</span>
+<span><i style="background:var(--income)"></i>当天有收入</span>
       </div>
     </div>
     <div class="card" id="calDayCard">
       <div class="cal-selected-head">
         <div><h2 id="calDayTitle">今天</h2><span id="calDaySummary"></span></div>
         <button class="cal-add-btn" id="calAddOnDay">这天记一笔</button>
-</div>
+      </div>
       <div id="calDayList"></div>
     </div>
   </div>
@@ -428,11 +504,11 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
       <div class="seg"><button id="statExpenseBtn" class="active">支出统计</button><button id="statIncomeBtn">收入统计</button></div>
       <div class="donut-wrap"><div class="donut"><svg viewBox="0 0 120 120" id="donutSvg"><circle cx="60" cy="60" r="46" fill="none" stroke="var(--surface2)" stroke-width="15"/></svg><div class="donut-center"><div class="t" id="donutLabel">本月支出</div><div class="v" id="donutTotal">¥0.00</div></div></div></div>
       <div class="metric-grid"><div class="metric"><div class="k">笔数</div><div class="v" id="metricCount">0</div></div><div class="metric"><div class="k">日均</div><div class="v" id="metricAvg">¥0</div></div><div class="metric"><div class="k">最大单笔</div><div class="v" id="metricMax">¥0</div></div></div>
-      <div id="statsList"></div>
+<div id="statsList"></div>
     </div>
     <div class="card">
       <div class="section-head" style="margin:0 0 4px"><h2>近 6 个月趋势</h2><span class="mom-badge" id="momBadge">—</span></div>
-<div class="trend-legend"><span><i class="legend-dot" style="background:var(--income)"></i>收入</span><span><i class="legend-dot" style="background:var(--expense)"></i>支出</span></div>
+      <div class="trend-legend"><span><i class="legend-dot" style="background:var(--income)"></i>收入</span><span><i class="legend-dot" style="background:var(--expense)"></i>支出</span></div>
       <div class="trend" id="trendChart"></div>
     </div>
   </div>
@@ -448,8 +524,8 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
       <div id="planRecPanel">
         <div class="type-switch"><button id="recExpenseBtn" class="active exp">支出</button><button id="recIncomeBtn">收入</button></div>
         <div class="grid-2"><input type="text" id="recName" class="input" placeholder="名称，如房租" maxlength="20"><input type="text" id="recAmount" class="input" placeholder="金额，如 2000" inputmode="decimal"></div>
-        <div class="grid-2"><select id="recCategory" class="input"></select><select id="recAccount" class="input"></select></div>
-<div class="grid-2"><select id="recCycle" class="input"><option value="monthly">每月</option><option value="weekly">每周</option></select><select id="recDay" class="input"></select></div>
+<div class="grid-2"><select id="recCategory" class="input"></select><select id="recAccount" class="input"></select></div>
+        <div class="grid-2"><select id="recCycle" class="input"><option value="monthly">每月</option><option value="weekly">每周</option></select><select id="recDay" class="input"></select></div>
         <input type="text" id="recNote" class="input" placeholder="默认备注（可选）" style="margin-bottom:12px" maxlength="40">
         <button class="btn-primary" id="saveRecBtn">保存周期账单</button>
         <div class="section-head" style="margin:16px 0 4px"><h2>已有周期</h2><span id="recCount"></span></div>
@@ -458,8 +534,8 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
       <div id="planTplPanel" class="hidden">
         <div class="type-switch"><button id="tplExpense" class="active exp">支出</button><button id="tplIncome">收入</button></div>
         <div class="grid-2"><input type="text" id="tplName" class="input" placeholder="名称，如早餐" maxlength="20"><input type="text" id="tplAmount" class="input" placeholder="金额，如 15" inputmode="decimal"></div>
-        <div class="grid-2"><select id="tplCategory" class="input"></select><select id="tplAccount" class="input"></select></div>
-<input type="text" id="tplNote" class="input" placeholder="默认备注（可选）" style="margin-bottom:12px" maxlength="40">
+<div class="grid-2"><select id="tplCategory" class="input"></select><select id="tplAccount" class="input"></select></div>
+        <input type="text" id="tplNote" class="input" placeholder="默认备注（可选）" style="margin-bottom:12px" maxlength="40">
         <button class="btn-primary" id="saveTplBtn">保存模板</button>
         <div class="section-head" style="margin:16px 0 4px"><h2>已有模板</h2><span id="tplCount"></span></div>
         <div id="tplList"></div>
@@ -477,9 +553,9 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
   <div id="view-me" class="hidden">
     <div class="card profile-card">
       <div class="profile-avatar" id="profileAvatar">🐷</div>
-      <div style="flex:1;min-width:0">
+<div style="flex:1;min-width:0">
         <div class="profile-title" id="profileBookName">日常账本</div>
-<div class="profile-sub" id="profileSub">本地账本 · 数据只保存在本机</div>
+        <div class="profile-sub" id="profileSub">本地账本 · 数据只保存在本机</div>
       </div>
     </div>
     <div class="menu-list">
@@ -500,8 +576,8 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
       </button>
       <button class="sub-row" id="openData">
         <div class="ico">💾</div>
-        <div class="txt"><div class="t">数据与备份</div><div class="d" id="dataDesc">导出 JSON / CSV · 导入恢复</div></div>
-<div class="arrow">›</div>
+<div class="txt"><div class="t">数据与备份</div><div class="d" id="dataDesc">导出 JSON / CSV · 导入恢复</div></div>
+        <div class="arrow">›</div>
       </button>
       <button class="sub-row" id="installRow">
         <div class="ico">📲</div>
@@ -1196,7 +1272,8 @@ function renderSummary(){
   const b=$('sumBalance');b.textContent=fmtMask(bal);b.className='hero-balance '+(bal>0?'income':bal<0?'expense':'');
   $('heroMonthLabel').textContent=m.replace('-','年')+'月';
 const bg=bookData().budget[m],fill=$('budgetFill');
-  if(!bg){fill.style.width='0%';fill.className='progress-fill';$('budgetLeft').textContent='未设置预算';$('budgetRight').textContent=''}
+  const brow=$('budgetRow');if(brow)brow.classList.toggle('no-budget',!bg);
+  if(!bg){fill.style.width='0%';fill.className='progress-fill';$('budgetLeft').textContent='本月预算未设置';$('budgetRight').textContent=''}
   else{const pct=Math.min(exp/bg*100,100);fill.style.width=pct+'%';fill.className='progress-fill'+(exp>bg?' over':'');const left=bg-exp;$('budgetLeft').textContent=exp>bg?`已超支 ${fmtMask(-left)}`:`剩余 ${fmtMask(left)}`;$('budgetRight').textContent=`已用 ${Math.round(exp/bg*100)}% / ${fmtMask(bg)}`}
 }
 function renderCalendar(){
@@ -1208,8 +1285,8 @@ function renderCalendar(){
   const rows=monthRows(m);
   const byDay={};
   rows.forEach(r=>{const d=r.date;if(!byDay[d])byDay[d]={exp:0,inc:0,list:[]};if(r.type==='expense')byDay[d].exp+=Number(r.amount||0);else byDay[d].inc+=Number(r.amount||0);byDay[d].list.push(r)});
-  const monthExp=rows.filter(r=>r.type==='expense').reduce((s,r)=>s+Number(r.amount||0),0);
-const activeDays=Object.keys(byDay).length;
+const monthExp=rows.filter(r=>r.type==='expense').reduce((s,r)=>s+Number(r.amount||0),0);
+  const activeDays=Object.keys(byDay).length;
   $('calMonthExp').textContent=fmtMask(monthExp);
   $('calActiveDays').textContent=`${activeDays} 天`;
   $('calDailyAvg').textContent=fmtMask(monthExp/(activeDays||1));
