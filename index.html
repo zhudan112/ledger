@@ -483,6 +483,18 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .day-head{font-size:11px;margin:0 4px 6px}
 .credit-tip{margin:-1px 0 9px;font-size:11px;padding:7px 10px}
 .backup-tip{padding:10px 12px;font-size:11.5px}
+/* 皮肤收藏 */
+.fav-list{display:flex;flex-wrap:wrap;gap:8px}
+.fav-chip{display:flex;align-items:center;gap:7px;padding:7px 8px 7px 11px;border-radius:999px;border:1px solid var(--border);background:linear-gradient(160deg,var(--surface2),var(--surface3));font-size:12px;font-weight:750;color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.45);cursor:pointer;transition:transform .16s var(--ease),border-color .2s}
+.fav-chip:active{transform:scale(.97)}
+.fav-chip.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.fav-chip .fc-dots{display:flex;gap:3px}
+.fav-chip .fc-dots i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.fav-chip .fc-x{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:12px;line-height:1;color:var(--muted);background:var(--surface2);border:1px solid var(--border-soft)}
+.fav-empty{font-size:12px;color:var(--muted);line-height:1.7}
+.skin-card .sk-name{padding-right:34px}
+.skin-card .sk-fav{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;line-height:1;color:var(--muted);background:var(--surface2);border:1px solid var(--border-soft);cursor:pointer;z-index:2;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.skin-card .sk-fav.on{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;box-shadow:0 4px 10px var(--accent-soft)}
 </style>
 </head>
 <body>
@@ -702,6 +714,10 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 <div class="sub-page-bar"><button class="sub-back" data-close-sub>‹</button><div class="sub-page-title">外观与皮肤</div></div>
   <div class="sub-page-body">
     <div class="card"><div class="section-head" style="margin:0 0 10px"><h2>皮肤系列</h2><span id="seriesCount">共 6 个系列</span></div><div class="series-list" id="seriesList"></div></div>
+    <div class="card" id="favCard">
+  <div class="section-head" style="margin:0 0 10px"><h2>我的收藏</h2><span id="favCount"></span></div>
+  <div class="fav-list" id="favList"></div>
+</div>
     <div class="card">
       <div class="setting-row"><div><div>自定义主色</div><div class="desc">覆盖当前皮肤强调色</div></div><div style="display:flex;align-items:center;gap:8px"><input type="color" id="accentPicker" value="#4f7cff"><button class="chip-btn" id="resetAccent">恢复</button></div></div>
       <div class="setting-row"><div><div>卡片圆角</div><div class="desc">直角 / 标准 / 大圆角</div></div><div class="chip-group" id="roundGroup"><button class="chip-btn" data-round="sharp">直角</button><button class="chip-btn" data-round="std">标准</button><button class="chip-btn" data-round="soft">大圆角</button></div></div>
@@ -945,6 +961,7 @@ function normalizeDB(db){
   if(!Array.isArray(db.creditRepays))db.creditRepays=[];
   if(!db.settings)db.settings={theme:'liquid',accent:'',round:'std',privacy:false,customCats:{expense:[],income:[]}};
 if(!db.settings.customCats)db.settings.customCats={expense:[],income:[]};
+if(!Array.isArray(db.settings.favs))db.settings.favs=[];
   db.creditAccounts=db.creditAccounts.filter(a=>db.accounts.includes(a));
   return db;
 }
@@ -1019,10 +1036,44 @@ function applySettings(){
   document.documentElement.style.setProperty('--accent2',accent2);
   document.documentElement.style.setProperty('--accent-soft',hexToRgba(accent,.18));
   $('accentPicker').value=to6Hex(accent);
-renderThemeGrid();renderUI();
+renderFavList();renderThemeGrid();renderUI();
 }
 function currentTheme(){return THEMES.find(t=>t.id===settings().theme)||THEMES[0]}
 function seriesOfTheme(id){return SERIES.find(sr=>sr.themes.some(t=>t.id===id))||SERIES[0]}
+function isFav(id){return (settings().favs||[]).includes(id)}
+function toggleFav(id,sid){
+  const s=settings();if(!Array.isArray(s.favs))s.favs=[];
+  const i=s.favs.indexOf(id);const adding=i<0;
+  if(adding)s.favs.push(id);else s.favs.splice(i,1);
+  saveDB();
+  renderFavList();
+  if(sid)renderSeriesGrid(sid);
+  renderThemeGrid();
+  vibrate();
+  toast(adding?'已收藏':'已取消收藏');
+}
+function renderFavList(){
+  const box=$('favList');if(!box)return;
+  const s=settings();
+  const favs=(s.favs||[]).filter(id=>THEMES.some(t=>t.id===id));
+  if($('favCount'))$('favCount').textContent=favs.length?`${favs.length} 款`:'';
+  if(!favs.length){
+    box.innerHTML='<div class="fav-empty">还没有收藏。进任意皮肤系列，点卡片右上角 ☆ 即可收藏，之后在这里一键切换。</div>';
+    return;
+  }
+  box.innerHTML='';
+  favs.forEach(id=>{
+    const t=THEMES.find(x=>x.id===id);if(!t)return;
+    const chip=document.createElement('div');
+    chip.className='fav-chip'+(s.theme===id?' active':'');
+    chip.innerHTML=`<span class="fc-dots">${t.colors.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span>${esc(t.name)}</span><span class="fc-x" role="button" aria-label="取消收藏">×</span>`;
+    chip.onclick=e=>{
+      if(e.target.closest('.fc-x')){toggleFav(id);return;}
+      s.theme=id;s.accent='';saveDB();applySettings();toast('已切换：'+t.name);vibrate();
+    };
+    box.appendChild(chip);
+  });
+}
 function renderThemeGrid(){
   const box=$('seriesList');if(!box)return;box.innerHTML='';const s=settings();
   if($('seriesCount'))$('seriesCount').textContent=`共 ${SERIES.length} 个系列 · ${THEMES.length} 款`;
@@ -1040,14 +1091,19 @@ function renderSeriesGrid(sid){
   const box=$('seriesGrid');if(!box)return;box.innerHTML='';const s=settings();
   const sr=SERIES.find(x=>x.id===sid)||SERIES[0];
   sr.themes.forEach(t=>{
-    const b=document.createElement('button');b.type='button';
+    const fav=isFav(t.id);
+    const b=document.createElement('div');
     b.className='skin-card'+(s.theme===t.id?' active':'');
-    b.innerHTML=`<div class="sk-name"><span>${esc(t.name)}</span>${s.theme===t.id?'<span class="sk-tick">已用</span>':''}</div><div class="swatches">${t.colors.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`;
-    b.onclick=()=>{
+    b.setAttribute('role','button');
+    b.tabIndex=0;
+    b.innerHTML=`<div class="sk-name"><span>${esc(t.name)}</span>${s.theme===t.id?'<span class="sk-tick">已用</span>':''}</div><div class="swatches">${t.colors.map(c=>`<i style="background:${c}"></i>`).join('')}</div><span class="sk-fav${fav?' on':''}" role="button" aria-label="收藏">${fav?'★':'☆'}</span>`;
+    b.onclick=e=>{
+      if(e.target.closest('.sk-fav')){e.stopPropagation();toggleFav(t.id,sid);return;}
       s.theme=t.id;s.accent='';saveDB();applySettings();
-      renderSeriesGrid(sid);renderThemeGrid();renderUI();
+      renderSeriesGrid(sid);
       toast('已切换：'+t.name);vibrate();
     };
+    b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.onclick(e)}};
     box.appendChild(b);
   });
 }
