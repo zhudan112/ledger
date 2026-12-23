@@ -1398,15 +1398,64 @@ refreshInstallUI();
 </script>
 <script>
 (function(){
+  /* 注入平滑过渡样式 */
+  const style = document.createElement('style');
+  style.id = 'smooth-nav-style';
+  style.textContent = `
+    #view-home,#view-cal,#view-stats,#view-plan,#view-me{will-change:transform,opacity}
+    @keyframes viewInRight{from{opacity:0;transform:translate3d(20px,0,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+    @keyframes viewInLeft{from{opacity:0;transform:translate3d(-20px,0,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+    @keyframes viewInSoft{from{opacity:0;transform:translate3d(0,10px,0) scale(.992)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+    .view-enter-right{animation:viewInRight .32s cubic-bezier(.22,1,.36,1) both}
+    .view-enter-left{animation:viewInLeft .32s cubic-bezier(.22,1,.36,1) both}
+    .view-enter-soft{animation:viewInSoft .26s cubic-bezier(.22,1,.36,1) both}
+
+    .app{transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .3s ease;transform-origin:center top}
+    body.sub-open .app{transform:scale(.975);opacity:.82}
+    .sub-page{
+      transform:translate3d(100%,0,0);
+      opacity:.94;
+      transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .28s ease;
+      box-shadow:-22px 0 48px rgba(15,23,42,.16);
+    }
+    .sub-page.open{transform:translate3d(0,0,0);opacity:1}
+
+    .modal-mask{transition:opacity .22s ease}
+    .modal-mask.closing{animation:fadeOutMask .22s ease forwards;pointer-events:none}
+    .modal-mask.closing .modal{animation:sheetDown .24s cubic-bezier(.4,0,1,1) forwards}
+    @keyframes fadeOutMask{to{opacity:0}}
+    @keyframes sheetDown{from{transform:translateY(0) scale(1);opacity:1}to{transform:translateY(34px) scale(.97);opacity:0}}
+  `;
+  document.head.appendChild(style);
+
+  /* 动态创建退出确认弹窗 */
+  const exitModal = document.createElement('div');
+  exitModal.className = 'modal-mask hidden';
+  exitModal.id = 'exitModal';
+  exitModal.innerHTML = `
+    <div class="modal confirm-modal" style="text-align:center">
+      <div style="font-size:34px;margin-bottom:6px">🐷</div>
+      <h3>要退出猪蛋记账吗？</h3>
+      <p>账目已保存在本机，下次打开继续记账。</p>
+      <div class="confirm-actions">
+        <button class="btn-ghost" id="exitCancel">继续记账</button>
+        <button class="btn-primary" id="exitOk">退出到桌面</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(exitModal);
+
   let ignorePop = false;
+  let allowExit = false;
   let syncTimer = null;
+  let historyLockUntil = 0;
 
   function getDepth(){
     let d = 0;
     const homeTab = document.querySelector('.tab[data-tab="home"]');
     if (!homeTab || !homeTab.classList.contains('active')) d++;
     d += document.querySelectorAll('.sub-page.open').length;
-    d += document.querySelectorAll('.modal-mask:not(.hidden)').length;
+    d += document.querySelectorAll('.modal-mask:not(.hidden):not(.closing):not(#exitModal)').length;
     return d;
   }
 
@@ -1414,10 +1463,25 @@ refreshInstallUI();
     return (history.state && typeof history.state.appDepth === 'number') ? history.state.appDepth : 0;
   }
 
-  function syncHistory(){
+  function updateSubOpenClass(){
+    const hasOpen = !!document.querySelector('.sub-page.open');
+    document.body.classList.toggle('sub-open', hasOpen);
+  }
+
+  function pushRootGuard(){
+    try { history.pushState({ appDepth: 0, rootSentinel: true }, ''); } catch(e) {}
+  }
+
+  function scheduleSync(delay){
     if (syncTimer) clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
       syncTimer = null;
+      updateSubOpenClass();
+      const now = Date.now();
+      if (now < historyLockUntil) {
+        scheduleSync(historyLockUntil - now + 20);
+        return;
+      }
       const target = getDepth();
       const cur = getHistDepth();
       if (target > cur) {
@@ -1426,48 +1490,191 @@ refreshInstallUI();
         }
       } else if (target < cur) {
         ignorePop = true;
+        historyLockUntil = Date.now() + 380;
         try { history.go(target - cur); } catch(e) {}
-        setTimeout(() => { ignorePop = false; }, 350);
+        setTimeout(() => { ignorePop = false; }, 360);
       }
-    }, 0);
+    }, delay || 0);
   }
 
-  try {
-    if (!history.state || typeof history.state.appDepth !== 'number') {
-      history.replaceState({ appDepth: 0 }, '');
+  function closeModalAnimated(mask, cb){
+    if (!mask || mask.classList.contains('hidden') || mask.classList.contains('closing')) {
+      if (typeof cb === 'function') cb();
+      return;
     }
+    mask.classList.add('closing');
+    setTimeout(() => {
+      mask.classList.add('hidden');
+      mask.classList.remove('closing');
+      if (typeof cb === 'function') cb();
+      scheduleSync();
+    }, 225);
+  }
+
+  function showExitModal(){
+    exitModal.classList.remove('hidden','closing');
+  }
+
+  /* 初始历史：放一个根哨兵，避免第一次侧滑直接退桌面 */
+  try {
+    history.replaceState({ appDepth: 0 }, '');
+    history.pushState({ appDepth: 0, rootSentinel: true }, '');
   } catch(e) {}
 
-  const obs = new MutationObserver(syncHistory);
+  /* 覆盖 switchTab，加入方向动画 */
+  const TAB_ORDER = ['home','cal','stats','plan','me'];
+  window.switchTab = function(tab){
+    const oldTab = (typeof activeTab !== 'undefined') ? activeTab : 'home';
+    const oldIdx = TAB_ORDER.indexOf(oldTab);
+    const newIdx = TAB_ORDER.indexOf(tab);
+    try { activeTab = tab; } catch(e) {}
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    ['home','cal','stats','plan','me'].forEach(v => {
+      const el = $('view-' + v);
+      if (!el) return;
+      if (v !== tab) {
+        el.classList.add('hidden');
+        el.classList.remove('view-enter-left','view-enter-right','view-enter-soft');
+      } else {
+        el.classList.remove('hidden');
+      }
+    });
+    if (tab === 'cal' && typeof renderCalendar === 'function') renderCalendar();
+    if (tab === 'stats' && typeof renderStats === 'function') renderStats();
+    if (tab === 'plan' && typeof setPlanTab === 'function') setPlanTab(planTab);
+    if (tab === 'me' && typeof renderMeInfo === 'function') renderMeInfo();
+
+    const target = $('view-' + tab);
+    if (target) {
+      target.classList.remove('view-enter-left','view-enter-right','view-enter-soft');
+      void target.offsetWidth;
+      if (oldIdx !== -1 && newIdx !== -1 && oldIdx !== newIdx) {
+        target.classList.add(newIdx < oldIdx ? 'view-enter-left' : 'view-enter-right');
+      } else {
+        target.classList.add('view-enter-soft');
+      }
+      setTimeout(() => {
+        target.classList.remove('view-enter-left','view-enter-right','view-enter-soft');
+      }, 360);
+    }
+    window.scrollTo({ top: 0, behavior: oldIdx === newIdx ? 'smooth' : 'auto' });
+    try { vibrate(); } catch(e) {}
+    scheduleSync();
+  };
+
+  /* 点击关闭：二级页和弹窗也走收起动效 */
+  document.addEventListener('click', e => {
+    const subBtn = e.target.closest('[data-close-sub]');
+    if (subBtn) {
+      const page = subBtn.closest('.sub-page');
+      if (page) {
+        e.preventDefault();
+        e.stopPropagation();
+        page.classList.remove('open');
+        historyLockUntil = Date.now() + 420;
+        scheduleSync(260);
+        return;
+      }
+    }
+    const closeBtn = e.target.closest('.modal-close,#closeBudget,#closeEdit,#confirmCancel,[data-close-modal],#exitCancel');
+    if (closeBtn) {
+      const mask = closeBtn.closest('.modal-mask');
+      if (mask) {
+        e.preventDefault();
+        e.stopPropagation();
+        try { if (mask.id === 'confirmModal') confirmCb = null; } catch(_) {}
+        closeModalAnimated(mask);
+        scheduleSync(240);
+      }
+    }
+  }, true);
+
+  /* 退出确认按钮 */
+  exitModal.querySelector('#exitCancel').addEventListener('click', () => {
+    closeModalAnimated(exitModal);
+    historyLockUntil = Date.now() + 420;
+    pushRootGuard();
+  });
+
+  exitModal.querySelector('#exitOk').addEventListener('click', () => {
+    closeModalAnimated(exitModal);
+    allowExit = true;
+    setTimeout(() => {
+      try { window.close(); } catch(e) {}
+      setTimeout(() => {
+        if (!window.closed) {
+          try { history.go(-2); } catch(e) {}
+          setTimeout(() => {
+            if (!window.closed) {
+              try { history.back(); } catch(e) {}
+            }
+          }, 120);
+        }
+      }, 90);
+    }, 120);
+  });
+
+  /* 观察 class 变化，保持子页缩放与历史同步 */
+  const obs = new MutationObserver(() => {
+    updateSubOpenClass();
+    scheduleSync();
+  });
   obs.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
 
+  /* 系统侧滑返回 */
   window.addEventListener('popstate', () => {
+    if (allowExit) return;
     if (ignorePop) {
       ignorePop = false;
       return;
     }
 
-    const modals = document.querySelectorAll('.modal-mask:not(.hidden)');
-    if (modals.length) {
-      modals[modals.length - 1].classList.add('hidden');
+    historyLockUntil = Date.now() + 420;
+
+    /* 退出确认框开着：返回先关闭它 */
+    if (!exitModal.classList.contains('hidden') && !exitModal.classList.contains('closing')) {
+      closeModalAnimated(exitModal);
+      pushRootGuard();
       return;
     }
 
+    /* 其他弹窗 */
+    const modals = document.querySelectorAll('.modal-mask:not(.hidden):not(.closing):not(#exitModal)');
+    if (modals.length) {
+      const last = modals[modals.length - 1];
+      try { if (last.id === 'confirmModal') confirmCb = null; } catch(_) {}
+      closeModalAnimated(last);
+      return;
+    }
+
+    /* 二级页 */
     const subs = document.querySelectorAll('.sub-page.open');
     if (subs.length) {
       subs[subs.length - 1].classList.remove('open');
+      scheduleSync(260);
       return;
     }
 
-    const activeTab = document.querySelector('.tab.active');
-    if (activeTab && activeTab.dataset.tab !== 'home') {
-      const homeTab = document.querySelector('.tab[data-tab="home"]');
-      if (homeTab) homeTab.click();
+    /* 非首页标签 */
+    const activeTabEl = document.querySelector('.tab.active');
+    if (activeTabEl && activeTabEl.dataset.tab !== 'home') {
+      window.switchTab('home');
       return;
     }
+
+    /* 已在首页：恢复哨兵，弹二次确认 */
+    pushRootGuard();
+    showExitModal();
+    try { vibrate(); } catch(e) {}
   });
 
-  window.addEventListener('pageshow', syncHistory);
+  window.addEventListener('pageshow', () => {
+    updateSubOpenClass();
+    scheduleSync();
+  });
+
+  updateSubOpenClass();
+  scheduleSync();
 })();
 </script>
 </body>
