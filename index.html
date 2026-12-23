@@ -1493,6 +1493,10 @@ if (d > lastDepth) {
       }
     }
     lastDepth = d;
+    try {
+      const sub = document.querySelector('.sub-page.open');
+      sessionStorage.setItem('zhudan_last_sub', sub ? sub.id : '');
+    } catch(e) {}
   }
 
   function scheduleSync(delay){
@@ -1520,13 +1524,13 @@ if (d > lastDepth) {
 
   function showExitModal(){
     exitModal.classList.remove('hidden','closing');
-  }
+}
 
   /* 初始历史：一条本页基线 + 一条哨兵 */
   try {
     history.replaceState({ appDepth: 0 }, '');
     history.pushState({ appDepth: 0, rootGuard: true }, '');
-} catch(e) {}
+  } catch(e) {}
   lastDepth = getDepth();
 
   /* 覆盖 switchTab，加入方向动画 */
@@ -1548,9 +1552,9 @@ if (d > lastDepth) {
       }
     });
     if (tab === 'cal' && typeof renderCalendar === 'function') renderCalendar();
-    if (tab === 'stats' && typeof renderStats === 'function') renderStats();
+if (tab === 'stats' && typeof renderStats === 'function') renderStats();
     if (tab === 'plan' && typeof setPlanTab === 'function') setPlanTab(planTab);
-if (tab === 'me' && typeof renderMeInfo === 'function') renderMeInfo();
+    if (tab === 'me' && typeof renderMeInfo === 'function') renderMeInfo();
 
     const target = $('view-' + tab);
     if (target) {
@@ -1567,18 +1571,19 @@ if (tab === 'me' && typeof renderMeInfo === 'function') renderMeInfo();
     }
     window.scrollTo({ top: 0, behavior: oldIdx === newIdx ? 'smooth' : 'auto' });
     try { vibrate(); } catch(e) {}
+    try { sessionStorage.setItem('zhudan_last_tab', tab); } catch(e) {}
     scheduleSync();
   };
 
   /* 点击关闭：二级页和弹窗也走收起动效 */
-  document.addEventListener('click', e => {
+document.addEventListener('click', e => {
     const subBtn = e.target.closest('[data-close-sub]');
     if (subBtn) {
       const page = subBtn.closest('.sub-page');
       if (page) {
         e.preventDefault();
         e.stopPropagation();
-page.classList.remove('open');
+        page.classList.remove('open');
         scheduleSync(120);
         return;
       }
@@ -1602,8 +1607,7 @@ page.classList.remove('open');
     window.__exitTrying = true;
     exitModal.classList.add('hidden');
     exitModal.classList.remove('closing');
-
-    const standalone = window.matchMedia('(display-mode: standalone)').matches
+const standalone = window.matchMedia('(display-mode: standalone)').matches
       || window.navigator.standalone === true;
 
     if (standalone) {
@@ -1611,7 +1615,7 @@ page.classList.remove('open');
     }
 
     /* 浏览器里 JS 关不了标签页，只能沿历史一路回退。
-popstate 里看到 allowExit 就继续 back，一直退到离开本页为止 */
+       popstate 里看到 allowExit 就继续 back，一直退到离开本页为止 */
     allowExit = true;
     exitTries = 0;
     try { history.back(); } catch(e) {}
@@ -1635,7 +1639,7 @@ popstate 里看到 allowExit 就继续 back，一直退到离开本页为止 */
         };
         if (allowExit) document.addEventListener('pointerdown', disarm, true);
       }, 60);
-    }, 900);
+}, 900);
   });
 
   /* 观察 class 变化，同步层数与历史 */
@@ -1644,7 +1648,8 @@ popstate 里看到 allowExit 就继续 back，一直退到离开本页为止 */
     scheduleSync();
   });
   obs.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
-/* 系统返回 / 侧滑 */
+
+  /* 系统返回 / 侧滑 */
   window.addEventListener('popstate', () => {
     /* 正在退出：继续往回退 */
     if (allowExit) {
@@ -1672,7 +1677,7 @@ popstate 里看到 allowExit 就继续 back，一直退到离开本页为止 */
     }
 
     /* 二级页 */
-    const subs = document.querySelectorAll('.sub-page.open');
+const subs = document.querySelectorAll('.sub-page.open');
     if (subs.length) {
       subs[subs.length - 1].classList.remove('open');
       return;
@@ -1706,6 +1711,19 @@ popstate 里看到 allowExit 就继续 back，一直退到离开本页为止 */
     lastDepth = getDepth();
     scheduleSync();
   });
+
+  /* 刷新后恢复上次停留的 tab 和二级页 */
+  try {
+    const savedTab = sessionStorage.getItem('zhudan_last_tab');
+    if (savedTab && savedTab !== 'home' && TAB_ORDER.includes(savedTab)) {
+      window.switchTab(savedTab);
+    }
+    const savedSub = sessionStorage.getItem('zhudan_last_sub');
+    if (savedSub) {
+      const subEl = document.getElementById(savedSub);
+      if (subEl && subEl.classList.contains('sub-page')) subEl.classList.add('open');
+    }
+  } catch(e) {}
 
   updateSubOpenClass();
   scheduleSync();
