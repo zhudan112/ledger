@@ -1,14 +1,19 @@
 {
+  "id": "/ledger/",
   "name": "猪蛋记账",
   "short_name": "猪蛋记账",
-  "description": "液态玻璃质感的本地记账本",
+  "description": "无广告、纯本地的记账本：多账本、月预算、分类预算、周期账单、日历与统计，离线可用。",
   "lang": "zh-CN",
-  "start_url": "./index.html",
+  "dir": "ltr",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#eef2ff",
   "theme_color": "#eef2ff",
+  "categories": ["finance", "productivity"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./icon-192.png",
@@ -33,6 +38,22 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "记一笔",
+      "short_name": "记一笔",
+      "description": "直接跳到首页输入框",
+      "url": "./?action=add",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "日历",
+      "short_name": "日历",
+      "description": "看这个月哪天花得多",
+      "url": "./?tab=cal",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
