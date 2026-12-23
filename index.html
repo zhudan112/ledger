@@ -1396,5 +1396,79 @@ $('installBtn').onclick=async e=>{
 $('installRow').onclick=()=>$('installBtn').click();
 refreshInstallUI();
 </script>
+<script>
+(function(){
+  let ignorePop = false;
+  let syncTimer = null;
+
+  function getDepth(){
+    let d = 0;
+    const homeTab = document.querySelector('.tab[data-tab="home"]');
+    if (!homeTab || !homeTab.classList.contains('active')) d++;
+    d += document.querySelectorAll('.sub-page.open').length;
+    d += document.querySelectorAll('.modal-mask:not(.hidden)').length;
+    return d;
+  }
+
+  function getHistDepth(){
+    return (history.state && typeof history.state.appDepth === 'number') ? history.state.appDepth : 0;
+  }
+
+  function syncHistory(){
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      syncTimer = null;
+      const target = getDepth();
+      const cur = getHistDepth();
+      if (target > cur) {
+        for (let i = cur + 1; i <= target; i++) {
+          try { history.pushState({ appDepth: i }, ''); } catch(e) {}
+        }
+      } else if (target < cur) {
+        ignorePop = true;
+        try { history.go(target - cur); } catch(e) {}
+        setTimeout(() => { ignorePop = false; }, 350);
+      }
+    }, 0);
+  }
+
+  try {
+    if (!history.state || typeof history.state.appDepth !== 'number') {
+      history.replaceState({ appDepth: 0 }, '');
+    }
+  } catch(e) {}
+
+  const obs = new MutationObserver(syncHistory);
+  obs.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+
+  window.addEventListener('popstate', () => {
+    if (ignorePop) {
+      ignorePop = false;
+      return;
+    }
+
+    const modals = document.querySelectorAll('.modal-mask:not(.hidden)');
+    if (modals.length) {
+      modals[modals.length - 1].classList.add('hidden');
+      return;
+    }
+
+    const subs = document.querySelectorAll('.sub-page.open');
+    if (subs.length) {
+      subs[subs.length - 1].classList.remove('open');
+      return;
+    }
+
+    const activeTab = document.querySelector('.tab.active');
+    if (activeTab && activeTab.dataset.tab !== 'home') {
+      const homeTab = document.querySelector('.tab[data-tab="home"]');
+      if (homeTab) homeTab.click();
+      return;
+    }
+  });
+
+  window.addEventListener('pageshow', syncHistory);
+})();
+</script>
 </body>
 </html>
