@@ -1413,12 +1413,21 @@ refreshInstallUI();
     .app{transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .3s ease;transform-origin:center top}
     body.sub-open .app{transform:scale(.975);opacity:.82}
     .sub-page{
-      transform:translate3d(100%,0,0);
-      opacity:.94;
-      transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .28s ease;
-      box-shadow:-22px 0 48px rgba(15,23,42,.16);
-    }
-    .sub-page.open{transform:translate3d(0,0,0);opacity:1}
+  transform:translate3d(100%,0,0);
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  box-shadow:none;
+  transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .28s ease,visibility 0s linear .38s;
+}
+.sub-page.open{
+  transform:translate3d(0,0,0);
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  box-shadow:-22px 0 48px rgba(15,23,42,.16);
+  transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .28s ease,visibility 0s;
+}
 
     .modal-mask{transition:opacity .22s ease}
     .modal-mask.closing{animation:fadeOutMask .22s ease forwards;pointer-events:none}
@@ -1590,29 +1599,21 @@ refreshInstallUI();
   }, true);
 
   /* 退出确认按钮 */
-  exitModal.querySelector('#exitCancel').addEventListener('click', () => {
-    closeModalAnimated(exitModal);
-    historyLockUntil = Date.now() + 420;
-    pushRootGuard();
-  });
-
   exitModal.querySelector('#exitOk').addEventListener('click', () => {
-    closeModalAnimated(exitModal);
-    allowExit = true;
+  if (window.__exitTrying) return;
+  window.__exitTrying = true;
+  allowExit = true;
+  try { obs.disconnect(); } catch(e) {}
+  exitModal.classList.add('hidden');
+  exitModal.classList.remove('closing');
+
+  [0, 50, 120, 220, 350, 520, 750].forEach(t => {
     setTimeout(() => {
       try { window.close(); } catch(e) {}
-      setTimeout(() => {
-        if (!window.closed) {
-          try { history.go(-2); } catch(e) {}
-          setTimeout(() => {
-            if (!window.closed) {
-              try { history.back(); } catch(e) {}
-            }
-          }, 120);
-        }
-      }, 90);
-    }, 120);
+      try { history.back(); } catch(e) {}
+    }, t);
   });
+});
 
   /* 观察 class 变化，保持子页缩放与历史同步 */
   const obs = new MutationObserver(() => {
