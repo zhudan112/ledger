@@ -87,6 +87,50 @@ html[data-theme="cassette"]{--bg:#efe6d6;--surface:rgba(255,252,246,.72);--surfa
 
 /* 新增深色主题降低玻璃高光 */
 :is(html[data-theme="carbon"],html[data-theme="christmas"],html[data-theme="halloween"],html[data-theme="vintage"],html[data-theme="arcade"],html[data-theme="midnight"],html[data-theme="plum"],html[data-theme="aurora"]) :is(.topbar-glass,.card)::before{opacity:.12}
+/* ===== 材质创新扩展：5 个系列 · 20 款 ===== */
+:is(html[data-theme="brushed"],html[data-theme="walnut"],html[data-theme="marble"],html[data-theme="terrazzo"],html[data-theme="terracotta"],html[data-theme="linen"],html[data-theme="denim"],html[data-theme="xuan"],html[data-theme="tracing"],html[data-theme="crt"],html[data-theme="pixel"],html[data-theme="neon"],html[data-theme="eink"],html[data-theme="obsidian"],html[data-theme="stardust"],html[data-theme="ice"],html[data-theme="lava"],html[data-theme="mossstone"],html[data-theme="memphis"],html[data-theme="vapor"]) :is(.glass,.card,.topbar-glass,.tabbar-glass,.modal,.sub-page-bar){
+  background-image:var(--mat-img,none),linear-gradient(145deg,var(--surface-strong,var(--surface)),var(--surface));
+  background-size:var(--mat-size,auto),100% 100%;
+  background-repeat:repeat;
+  background-position:0 0;
+}
+:is(html[data-theme="brushed"],html[data-theme="walnut"],html[data-theme="marble"],html[data-theme="terrazzo"],html[data-theme="terracotta"],html[data-theme="linen"],html[data-theme="denim"],html[data-theme="xuan"],html[data-theme="tracing"],html[data-theme="crt"],html[data-theme="pixel"],html[data-theme="neon"],html[data-theme="eink"],html[data-theme="obsidian"],html[data-theme="stardust"],html[data-theme="ice"],html[data-theme="lava"],html[data-theme="mossstone"],html[data-theme="memphis"],html[data-theme="vapor"]) .ambient{
+  background-image:var(--page-mat,none);
+  background-size:var(--page-mat-size,auto);
+  background-repeat:repeat;
+}
+:is(html[data-theme="brushed"],html[data-theme="walnut"],html[data-theme="marble"],html[data-theme="terrazzo"],html[data-theme="terracotta"],html[data-theme="linen"],html[data-theme="denim"],html[data-theme="xuan"],html[data-theme="tracing"],html[data-theme="crt"],html[data-theme="pixel"],html[data-theme="neon"],html[data-theme="eink"],html[data-theme="obsidian"],html[data-theme="stardust"],html[data-theme="ice"],html[data-theme="lava"],html[data-theme="mossstone"],html[data-theme="memphis"],html[data-theme="vapor"]) .orb{opacity:var(--orb-opacity,.72)}
+:is(html[data-theme="brushed"],html[data-theme="walnut"],html[data-theme="marble"],html[data-theme="terrazzo"],html[data-theme="terracotta"],html[data-theme="linen"],html[data-theme="denim"],html[data-theme="xuan"],html[data-theme="tracing"],html[data-theme="crt"],html[data-theme="pixel"],html[data-theme="neon"],html[data-theme="eink"],html[data-theme="obsidian"],html[data-theme="stardust"],html[data-theme="ice"],html[data-theme="lava"],html[data-theme="mossstone"],html[data-theme="memphis"],html[data-theme="vapor"]) :is(.topbar-glass,.card,.tabbar-glass,.modal)::before{opacity:var(--mat-highlight,.25)}
+
+/* 材质工坊 */
+html[data-theme="brushed"]{--bg:#dfe4e9;--surface:rgba(246,248,251,.76);--surface-strong:rgba(255,255,255,.92);--surface2:rgba(255,255,255,.44);--surface3:rgba(255,255,255,.22);--text:#1a2028;--muted:#5d6672;--border:rgba(255,255,255,.9);--accent:#5b6b7c;--accent2:#9aa7b8;--accent-soft:rgba(91,107,124,.16);--income:#2f7d6a;--expense:#c14b52;--blur:16px;--mat-img:repeating-linear-gradient(90deg,rgba(255,255,255,.38) 0 1px,rgba(90,105,125,.12) 1px 2px,transparent 2px 5px);--mat-highlight:.42;--orb-opacity:.12;--shadow:0 16px 36px rgba(55,65,80,.18),0 2px 8px rgba(55,65,80,.08);--glass-edge:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1.5px 0 rgba(40,50,65,.12)}
+html[data-theme="walnut"]{--bg:#e9dfd2;--surface:rgba(255,248,240,.72);--surface-strong:rgba(255,251,245,.9);--surface2:rgba(255,248,238,.5);--surface3:rgba(255,255,255,.26);--text:#2e2116;--muted:#7d6853;--border:rgba(255,248,238,.8);--accent:#8b5a2b;--accent2:#c08552;--accent-soft:rgba(139,90,43,.16);--income:#4d7c4a;--expense:#b4472f;--mat-img:repeating-linear-gradient(90deg,rgba(110,65,28,.08) 0 2px,transparent 2px 7px),repeating-linear-gradient(0deg,rgba(255,240,220,.16) 0 1px,transparent 1px 4px);--mat-size:auto,auto;--mat-highlight:.22;--orb-opacity:.12}
+html[data-theme="marble"]{--bg:#e8e9ec;--surface:rgba(255,255,255,.72);--surface-strong:rgba(255,255,255,.9);--surface2:rgba(255,255,255,.48);--surface3:rgba(255,255,255,.26);--text:#1e2228;--muted:#66707d;--border:rgba(255,255,255,.86);--accent:#5b6d82;--accent2:#a8b4c4;--accent-soft:rgba(91,109,130,.16);--income:#3f7d6a;--expense:#b84b55;--mat-img:radial-gradient(120% 90% at 12% 8%,rgba(160,175,195,.34),transparent 45%),radial-gradient(100% 80% at 88% 92%,rgba(140,155,175,.24),transparent 50%),repeating-linear-gradient(115deg,rgba(120,130,145,.05) 0 2px,transparent 2px 18px);--mat-size:auto,auto,auto;--mat-highlight:.48;--orb-opacity:.14}
+html[data-theme="terrazzo"]{--bg:#f1ede6;--surface:rgba(255,253,249,.74);--surface-strong:rgba(255,255,252,.92);--surface2:rgba(255,252,246,.5);--surface3:rgba(255,255,255,.28);--text:#2b2822;--muted:#786f63;--border:rgba(255,255,255,.84);--accent:#c26a4a;--accent2:#4f8a8b;--accent-soft:rgba(194,106,74,.16);--income:#3f8a6a;--expense:#c24f44;--mat-img:radial-gradient(circle at 20% 25%,rgba(220,90,70,.25) 0 2px,transparent 3px),radial-gradient(circle at 70% 15%,rgba(80,150,150,.22) 0 2.5px,transparent 3.5px),radial-gradient(circle at 45% 70%,rgba(220,170,60,.22) 0 2px,transparent 3px),repeating-linear-gradient(115deg,rgba(255,255,255,.04) 0 2px,transparent 2px 18px);--mat-size:34px 34px,34px 34px,34px 34px,auto;--mat-highlight:.3;--orb-opacity:.14}
+html[data-theme="terracotta"]{--bg:#efe2d6;--surface:rgba(255,247,238,.74);--surface-strong:rgba(255,252,246,.92);--surface2:rgba(255,248,240,.5);--surface3:rgba(255,255,255,.26);--text:#3a2418;--muted:#8a6a57;--border:rgba(255,248,240,.8);--accent:#b5532f;--accent2:#d98a63;--accent-soft:rgba(181,83,47,.16);--income:#4f7d52;--expense:#b33a2c;--mat-img:radial-gradient(rgba(120,60,35,.10) 1px,transparent 1.5px),radial-gradient(rgba(255,220,190,.12) 1px,transparent 1.5px);--mat-size:7px 7px,11px 11px;--mat-highlight:.18;--orb-opacity:.1}
+
+/* 织物肌理 */
+html[data-theme="linen"]{--bg:#f1ece2;--surface:rgba(255,252,245,.72);--surface-strong:rgba(255,254,250,.9);--surface2:rgba(255,252,244,.5);--surface3:rgba(255,255,255,.26);--text:#2b261d;--muted:#7d7463;--border:rgba(255,252,244,.8);--accent:#a88452;--accent2:#c9aa7a;--accent-soft:rgba(168,132,82,.16);--income:#4f7c5a;--expense:#b8503c;--mat-img:repeating-linear-gradient(0deg,rgba(120,100,70,.07) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(120,100,70,.06) 0 1px,transparent 1px 3px);--mat-size:auto,auto;--mat-highlight:.24;--orb-opacity:.1}
+html[data-theme="denim"]{--bg:#0e1826;--surface:rgba(24,38,58,.72);--surface-strong:rgba(30,46,70,.9);--surface2:rgba(255,255,255,.06);--surface3:rgba(255,255,255,.035);--text:#eaf1ff;--muted:#9db0cc;--border:rgba(255,255,255,.15);--accent:#5b8fd9;--accent2:#8fb8e8;--accent-soft:rgba(91,143,217,.2);--income:#34d399;--expense:#fb7185;--mat-img:repeating-linear-gradient(45deg,rgba(255,255,255,.08) 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,rgba(0,0,0,.08) 0 1px,transparent 1px 4px);--mat-size:auto,auto;--mat-highlight:.1;--orb-opacity:.08}
+html[data-theme="xuan"]{--bg:#f4efe4;--surface:rgba(255,252,246,.72);--surface-strong:rgba(255,254,250,.9);--surface2:rgba(255,252,244,.5);--surface3:rgba(255,255,255,.26);--text:#2c261c;--muted:#857a68;--border:rgba(255,252,244,.8);--accent:#8a6b45;--accent2:#b79a70;--accent-soft:rgba(138,107,69,.16);--income:#4f7c5a;--expense:#b4473a;--mat-img:repeating-linear-gradient(85deg,rgba(120,100,70,.06) 0 1px,transparent 1px 12px),radial-gradient(rgba(100,80,50,.07) 1px,transparent 1.5px);--mat-size:auto,6px 6px;--mat-highlight:.28;--orb-opacity:.1}
+html[data-theme="tracing"]{--bg:#eef1f3;--surface:rgba(255,255,255,.58);--surface-strong:rgba(255,255,255,.78);--surface2:rgba(255,255,255,.34);--surface3:rgba(255,255,255,.18);--text:#1e2630;--muted:#64707d;--border:rgba(255,255,255,.7);--accent:#6b7f95;--accent2:#9fb2c6;--accent-soft:rgba(107,127,149,.16);--income:#3f7d6a;--expense:#b84b55;--blur:20px;--mat-img:repeating-linear-gradient(0deg,rgba(120,130,140,.06) 0 1px,transparent 1px 8px),repeating-linear-gradient(90deg,rgba(120,130,140,.06) 0 1px,transparent 1px 8px);--mat-size:auto,auto;--mat-highlight:.5;--orb-opacity:.1}
+
+/* 数字复古 */
+html[data-theme="crt"]{--bg:#06100b;--surface:rgba(12,28,20,.72);--surface-strong:rgba(16,34,24,.9);--surface2:rgba(255,255,255,.05);--surface3:rgba(255,255,255,.03);--text:#d9ffe8;--muted:#7fae93;--border:rgba(120,255,180,.18);--accent:#39ff88;--accent2:#7dffb0;--accent-soft:rgba(57,255,136,.16);--income:#39ff88;--expense:#ff6b7a;--blur:10px;--mat-img:repeating-linear-gradient(0deg,rgba(80,255,180,.06) 0 1px,transparent 1px 3px);--mat-highlight:.06;--orb-opacity:.05}
+html[data-theme="pixel"]{--bg:#0b0b1a;--surface:rgba(20,20,44,.74);--surface-strong:rgba(26,26,56,.92);--surface2:rgba(255,255,255,.06);--surface3:rgba(255,255,255,.035);--text:#f2f2ff;--muted:#9a9ad0;--border:rgba(255,255,255,.16);--accent:#ffd166;--accent2:#4cc9f0;--accent-soft:rgba(255,209,102,.18);--income:#4ade80;--expense:#fb7185;--blur:6px;--mat-img:linear-gradient(90deg,rgba(255,255,255,.05) 50%,transparent 50%),linear-gradient(0deg,rgba(255,255,255,.05) 50%,transparent 50%);--mat-size:8px 8px,8px 8px;--mat-highlight:.08;--orb-opacity:.06}
+html[data-theme="neon"]{--bg:#07060d;--surface:rgba(18,14,28,.72);--surface-strong:rgba(24,18,38,.9);--surface2:rgba(255,255,255,.06);--surface3:rgba(255,255,255,.035);--text:#f8ecff;--muted:#a996c4;--border:rgba(255,255,255,.15);--accent:#ff2ea6;--accent2:#00e5ff;--accent-soft:rgba(255,46,166,.2);--income:#2dd4bf;--expense:#fb7185;--blur:14px;--mat-img:repeating-linear-gradient(115deg,rgba(255,46,166,.08) 0 2px,transparent 2px 14px),radial-gradient(circle at 80% 20%,rgba(0,229,255,.12),transparent 40%);--mat-size:auto,auto;--mat-highlight:.1;--orb-opacity:.08}
+html[data-theme="eink"]{--bg:#e9e9e6;--surface:rgba(255,255,255,.72);--surface-strong:rgba(255,255,255,.9);--surface2:rgba(0,0,0,.035);--surface3:rgba(0,0,0,.02);--text:#1a1a1a;--muted:#666;--border:rgba(0,0,0,.12);--accent:#222;--accent2:#555;--accent-soft:rgba(0,0,0,.08);--income:#222;--expense:#b3261e;--blur:0px;--shadow:0 2px 6px rgba(0,0,0,.08);--mat-img:radial-gradient(rgba(0,0,0,.035) 1px,transparent 1.2px);--mat-size:4px 4px;--mat-highlight:.05;--orb-opacity:0}
+
+/* 自然奇材 */
+html[data-theme="obsidian"]{--bg:#060608;--surface:rgba(18,18,24,.76);--surface-strong:rgba(24,24,32,.92);--surface2:rgba(255,255,255,.06);--surface3:rgba(255,255,255,.035);--text:#f0f2ff;--muted:#9aa3ba;--border:rgba(255,255,255,.14);--accent:#8b9cff;--accent2:#c0c8ff;--accent-soft:rgba(139,156,255,.2);--income:#34d399;--expense:#fb7185;--mat-img:repeating-linear-gradient(125deg,rgba(255,255,255,.04) 0 1px,transparent 1px 10px),radial-gradient(circle at 30% 20%,rgba(120,140,200,.10),transparent 45%);--mat-size:auto,auto;--mat-highlight:.08;--orb-opacity:.05}
+html[data-theme="stardust"]{--bg:#0a0d1c;--surface:rgba(20,26,50,.72);--surface-strong:rgba(26,34,64,.9);--surface2:rgba(255,255,255,.06);--surface3:rgba(255,255,255,.035);--text:#eef2ff;--muted:#9aa8c9;--border:rgba(255,255,255,.15);--accent:#c4b5fd;--accent2:#67e8f9;--accent-soft:rgba(196,181,253,.18);--income:#34d399;--expense:#fb7185;--mat-img:radial-gradient(rgba(255,255,255,.55) .6px,transparent 1px),radial-gradient(rgba(180,200,255,.35) .8px,transparent 1.2px);--mat-size:22px 22px,37px 37px;--mat-highlight:.08;--orb-opacity:.08}
+html[data-theme="ice"]{--bg:#e7f3fb;--surface:rgba(255,255,255,.7);--surface-strong:rgba(255,255,255,.9);--surface2:rgba(240,250,255,.5);--surface3:rgba(255,255,255,.28);--text:#142838;--muted:#5b7a91;--border:rgba(255,255,255,.85);--accent:#5aa9e6;--accent2:#9bd7ff;--accent-soft:rgba(90,169,230,.16);--income:#2f8f7a;--expense:#c14b55;--mat-img:repeating-linear-gradient(60deg,rgba(255,255,255,.55) 0 1px,transparent 1px 10px),repeating-linear-gradient(-30deg,rgba(160,210,255,.18) 0 1px,transparent 1px 16px);--mat-size:auto,auto;--mat-highlight:.42;--orb-opacity:.12}
+html[data-theme="lava"]{--bg:#100706;--surface:rgba(30,14,10,.74);--surface-strong:rgba(38,18,12,.92);--surface2:rgba(255,255,255,.06);--surface3:rgba(255,255,255,.035);--text:#ffe9dd;--muted:#b88f7a;--border:rgba(255,255,255,.14);--accent:#ff6b2c;--accent2:#ffb347;--accent-soft:rgba(255,107,44,.22);--income:#4ade80;--expense:#fb7185;--mat-img:radial-gradient(circle at 20% 30%,rgba(255,90,20,.18),transparent 35%),radial-gradient(circle at 75% 70%,rgba(255,40,0,.14),transparent 40%),repeating-linear-gradient(70deg,rgba(255,100,30,.06) 0 2px,transparent 2px 18px);--mat-size:auto,auto,auto;--mat-highlight:.08;--orb-opacity:.08}
+html[data-theme="mossstone"]{--bg:#e4e8e0;--surface:rgba(252,255,250,.72);--surface-strong:rgba(255,255,255,.9);--surface2:rgba(255,255,255,.48);--surface3:rgba(255,255,255,.26);--text:#1c2a20;--muted:#647564;--border:rgba(255,255,255,.8);--accent:#5b8a4e;--accent2:#8fb07a;--accent-soft:rgba(91,138,78,.16);--income:#3f7d52;--expense:#b8503c;--mat-img:radial-gradient(rgba(40,70,45,.12) 1px,transparent 1.5px),radial-gradient(rgba(80,120,70,.10) 2px,transparent 3px);--mat-size:8px 8px,26px 26px;--mat-highlight:.24;--orb-opacity:.1}
+
+/* 潮流实验 */
+html[data-theme="memphis"]{--bg:#f7f4ef;--surface:rgba(255,255,255,.72);--surface-strong:rgba(255,255,255,.9);--surface2:rgba(255,255,255,.48);--surface3:rgba(255,255,255,.26);--text:#1e1b24;--muted:#6e6878;--border:rgba(255,255,255,.85);--accent:#ff3d8b;--accent2:#00b8d9;--accent-soft:rgba(255,61,139,.16);--income:#16a34a;--expense:#e11d48;--mat-img:radial-gradient(circle at 20% 20%,rgba(255,90,160,.25) 0 3px,transparent 4px),radial-gradient(circle at 70% 70%,rgba(0,180,220,.22) 0 3px,transparent 4px),repeating-linear-gradient(45deg,rgba(255,200,0,.12) 0 2px,transparent 2px 16px);--mat-size:28px 28px,34px 34px,auto;--mat-highlight:.36;--orb-opacity:.12}
+html[data-theme="vapor"]{--bg:#12081f;--surface:rgba(28,16,44,.74);--surface-strong:rgba(36,22,56,.92);--surface2:rgba(255,255,255,.06);--surface3:rgba(255,255,255,.035);--text:#f8e9ff;--muted:#b39ac9;--border:rgba(255,255,255,.15);--accent:#ff71ce;--accent2:#01cdfe;--accent-soft:rgba(255,113,206,.2);--income:#2dd4bf;--expense:#fb7185;--mat-img:linear-gradient(180deg,rgba(255,113,206,.12) 0%,transparent 40%),repeating-linear-gradient(90deg,rgba(1,205,254,.08) 0 1px,transparent 1px 24px),repeating-linear-gradient(0deg,rgba(185,103,255,.08) 0 1px,transparent 1px 24px);--mat-size:auto,auto,auto;--mat-highlight:.1;--orb-opacity:.08}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",Arial,sans-serif;transition:background .3s,color .3s}
@@ -827,8 +871,37 @@ const SERIES=[
     {id:'vintage',name:'老电影',colors:['#1c1814','#d4a574','#8b6f47','#d47a6a']},
     {id:'arcade',name:'街机时代',colors:['#08081a','#ff2ea6','#00e5ff','#fb7185']},
     {id:'cassette',name:'磁带年代',colors:['#efe6d6','#c96f3b','#3e7c8a','#b8503c']}
-  ]}
-];
+  ]},
+{id:'material',name:'材质工坊',desc:'金属、木、石与陶的真实触感',themes:[
+  {id:'brushed',name:'拉丝金属',colors:['#dfe4e9','#5b6b7c','#9aa7b8','#c14b52']},
+  {id:'walnut',name:'胡桃木纹',colors:['#e9dfd2','#8b5a2b','#c08552','#b4472f']},
+  {id:'marble',name:'大理石',colors:['#e8e9ec','#5b6d82','#a8b4c4','#b84b55']},
+  {id:'terrazzo',name:'水磨石',colors:['#f1ede6','#c26a4a','#4f8a8b','#c24f44']},
+  {id:'terracotta',name:'粗陶',colors:['#efe2d6','#b5532f','#d98a63','#b33a2c']}
+]},
+{id:'fabric',name:'织物肌理',desc:'亚麻、牛仔、宣纸与硫酸纸',themes:[
+  {id:'linen',name:'亚麻',colors:['#f1ece2','#a88452','#c9aa7a','#b8503c']},
+  {id:'denim',name:'牛仔',colors:['#0e1826','#5b8fd9','#8fb8e8','#fb7185']},
+  {id:'xuan',name:'宣纸',colors:['#f4efe4','#8a6b45','#b79a70','#b4473a']},
+  {id:'tracing',name:'硫酸纸',colors:['#eef1f3','#6b7f95','#9fb2c6','#b84b55']}
+]},
+{id:'digital',name:'数字复古',desc:'CRT、像素、霓虹与电子墨水',themes:[
+  {id:'crt',name:'CRT扫描线',colors:['#06100b','#39ff88','#7dffb0','#ff6b7a']},
+  {id:'pixel',name:'8-bit像素',colors:['#0b0b1a','#ffd166','#4cc9f0','#fb7185']},
+  {id:'neon',name:'霓虹扫描',colors:['#07060d','#ff2ea6','#00e5ff','#fb7185']},
+  {id:'eink',name:'电子墨水',colors:['#e9e9e6','#222222','#555555','#b3261e']}
+]},
+{id:'naturemat',name:'自然奇材',desc:'黑曜石、星沙、冰晶、熔岩与苔石',themes:[
+  {id:'obsidian',name:'黑曜石',colors:['#060608','#8b9cff','#c0c8ff','#fb7185']},
+  {id:'stardust',name:'星沙',colors:['#0a0d1c','#c4b5fd','#67e8f9','#fb7185']},
+  {id:'ice',name:'冰晶',colors:['#e7f3fb','#5aa9e6','#9bd7ff','#c14b55']},
+  {id:'lava',name:'熔岩',colors:['#100706','#ff6b2c','#ffb347','#fb7185']},
+  {id:'mossstone',name:'苔藓石',colors:['#e4e8e0','#5b8a4e','#8fb07a','#b8503c']}
+]},
+{id:'lab',name:'潮流实验',desc:'孟菲斯与蒸汽波',themes:[
+  {id:'memphis',name:'孟菲斯',colors:['#f7f4ef','#ff3d8b','#00b8d9','#e11d48']},
+  {id:'vapor',name:'蒸汽波',colors:['#12081f','#ff71ce','#01cdfe','#fb7185']}
+]}];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
