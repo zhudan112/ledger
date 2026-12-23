@@ -584,6 +584,36 @@ html[data-theme="claymorph"]{--bg:#ece8f7;--surface:rgba(246,243,255,.78);--surf
 html[data-theme="neumorph"]{--bg:#e4e7ec;--surface:rgba(236,239,244,.86);--surface-strong:rgba(244,246,250,.96);--surface2:rgba(255,255,255,.4);--surface3:rgba(255,255,255,.2);--text:#252b34;--muted:#68717e;--border:rgba(255,255,255,.8);--accent:#4f6ef7;--accent2:#7c93ff;--accent-soft:rgba(79,110,247,.14);--income:#2f7d6a;--expense:#c14b55;--mat-img:none;--mat-size:auto;--mat-highlight:.2;--orb-opacity:.04;--shadow:10px 10px 22px rgba(166,174,186,.48),-10px -10px 22px rgba(255,255,255,.9);--glass-edge:inset 0 1px 0 rgba(255,255,255,.85)}
 html[data-theme="laser"]{--bg:#f0eff5;--surface:rgba(255,255,255,.76);--surface-strong:rgba(255,255,255,.92);--surface2:rgba(255,255,255,.48);--surface3:rgba(255,255,255,.26);--text:#1c1b24;--muted:#666478;--border:rgba(255,255,255,.88);--accent:#ff5ea8;--accent2:#22d3ee;--accent-soft:rgba(255,94,168,.16);--income:#2f8f7a;--expense:#e11d48;--mat-img:repeating-linear-gradient(115deg,rgba(255,94,168,.14) 0 12px,rgba(255,220,90,.14) 12px 24px,rgba(52,211,153,.14) 24px 36px,rgba(56,189,248,.14) 36px 48px,rgba(168,85,247,.14) 48px 60px);--mat-size:auto;--mat-highlight:.42;--orb-opacity:.1}
 html[data-theme="vhs"]{--bg:#100b1a;--surface:rgba(26,18,42,.78);--surface-strong:rgba(34,24,54,.94);--surface2:rgba(255,255,255,.06);--surface3:rgba(255,255,255,.035);--text:#f7e9ff;--muted:#b196cc;--border:rgba(255,255,255,.16);--accent:#ff4fd8;--accent2:#38e8ff;--accent-soft:rgba(255,79,216,.2);--income:#2dd4bf;--expense:#fb7185;--mat-img:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 1px,transparent 1px 4px),linear-gradient(90deg,rgba(255,79,216,.14) 0 2px,transparent 2px 6px,rgba(56,232,255,.14) 6px 8px,transparent 8px 14px);--mat-size:auto,auto;--mat-highlight:.08;--orb-opacity:.08}
+/* ===== 大师画作：8 款艺术肌理 ===== */
+:is(html[data-theme="starrynight"],html[data-theme="scream"],html[data-theme="sunflowers"],html[data-theme="waterlilies"],html[data-theme="klimt"],html[data-theme="greatwave"],html[data-theme="impression"],html[data-theme="poppies"]) :is(.glass,.card,.topbar-glass,.tabbar-glass,.modal,.sub-page-bar){
+  background-image:var(--mat-img,none),linear-gradient(145deg,var(--surface-strong,var(--surface)),var(--surface));
+  background-size:var(--mat-size,auto),100% 100%;
+  background-repeat:repeat;
+  background-position:0 0;
+}
+:is(html[data-theme="starrynight"],html[data-theme="scream"],html[data-theme="sunflowers"],html[data-theme="waterlilies"],html[data-theme="klimt"],html[data-theme="greatwave"],html[data-theme="impression"],html[data-theme="poppies"]) .ambient{
+  background-image:var(--mat-img,none);
+  background-size:var(--mat-size,auto);
+  background-repeat:repeat;
+}
+:is(html[data-theme="starrynight"],html[data-theme="scream"],html[data-theme="sunflowers"],html[data-theme="waterlilies"],html[data-theme="klimt"],html[data-theme="greatwave"],html[data-theme="impression"],html[data-theme="poppies"]) .orb{opacity:var(--orb-opacity,.06)}
+:is(html[data-theme="starrynight"],html[data-theme="scream"],html[data-theme="sunflowers"],html[data-theme="waterlilies"],html[data-theme="klimt"],html[data-theme="greatwave"],html[data-theme="impression"],html[data-theme="poppies"]) :is(.topbar-glass,.card,.tabbar-glass,.modal)::before{opacity:var(--mat-highlight,.12)}
+
+html[data-theme="starrynight"]{--bg:#08142b;--surface:rgba(16,32,60,.78);--surface-strong:rgba(22,42,78,.92);--surface2:rgba(255,255,255,.08);--surface3:rgba(255,255,255,.045);--text:#f2f7ff;--muted:#9fb7dc;--border:rgba(250,204,21,.22);--accent:#facc15;--accent2:#38bdf8;--accent-soft:rgba(250,204,21,.18);--income:#34d399;--expense:#fb7185;--mat-img:radial-gradient(circle at 22% 28%,rgba(253,224,71,.58) 0 3px,rgba(253,224,71,.22) 4px 10px,transparent 19px),radial-gradient(circle at 72% 24%,rgba(253,224,71,.52) 0 2.5px,rgba(125,211,252,.22) 4px 9px,transparent 17px),radial-gradient(circle at 48% 62%,rgba(253,224,71,.46) 0 3px,rgba(56,189,248,.2) 5px 12px,transparent 21px),radial-gradient(circle at 85% 72%,rgba(253,224,71,.42) 0 2px,transparent 13px),conic-gradient(from 40deg at 38% 45%,rgba(56,189,248,.18) 0 30deg,transparent 30deg 70deg,rgba(96,165,250,.15) 70deg 120deg,transparent 120deg 180deg,rgba(250,204,21,.1) 180deg 220deg,transparent 220deg 300deg,rgba(56,189,248,.16) 300deg 360deg),repeating-linear-gradient(115deg,rgba(255,255,255,.06) 0 2px,transparent 2px 7px);--mat-size:120px 120px,150px 150px,180px 180px,100px 100px,240px 240px,auto;--mat-highlight:.08;--orb-opacity:.08}
+
+html[data-theme="scream"]{--bg:#160b0a;--surface:rgba(34,20,18,.78);--surface-strong:rgba(42,24,20,.92);--surface2:rgba(255,255,255,.06);--surface3:rgba(255,255,255,.035);--text:#fff1e6;--muted:#c4a391;--border:rgba(251,146,60,.22);--accent:#f97316;--accent2:#38bdf8;--accent-soft:rgba(249,115,22,.2);--income:#34d399;--expense:#fb7185;--mat-img:conic-gradient(from 120deg at 50% 38%,rgba(239,68,68,.24) 0 30deg,rgba(245,158,11,.22) 30deg 75deg,rgba(127,29,29,.26) 75deg 130deg,transparent 130deg 210deg,rgba(56,189,248,.16) 210deg 270deg,rgba(15,23,42,.32) 270deg 360deg),repeating-linear-gradient(165deg,rgba(251,146,60,.12) 0 5px,transparent 5px 14px),linear-gradient(180deg,transparent 0 55%,rgba(7,15,28,.42) 55% 100%);--mat-size:260px 220px,auto,100% 100%;--mat-highlight:.08;--orb-opacity:.08}
+
+html[data-theme="sunflowers"]{--bg:#f6ecd6;--surface:rgba(255,251,240,.78);--surface-strong:rgba(255,253,247,.94);--surface2:rgba(255,255,255,.5);--surface3:rgba(255,255,255,.28);--text:#2e2210;--muted:#846c4c;--border:rgba(255,250,238,.86);--accent:#d97706;--accent2:#facc15;--accent-soft:rgba(217,119,6,.16);--income:#4d7c4a;--expense:#b4472f;--mat-img:repeating-conic-gradient(from 0deg at 50% 50%,rgba(217,119,6,.14) 0 12deg,transparent 12deg 24deg),radial-gradient(circle at 50% 50%,rgba(120,53,15,.22) 0 8px,transparent 10px),radial-gradient(circle at 20% 25%,rgba(250,204,21,.2),transparent 42%),repeating-linear-gradient(65deg,rgba(180,120,20,.05) 0 2px,transparent 2px 8px);--mat-size:140px 140px,100px 100px,auto,auto;--mat-highlight:.24;--orb-opacity:.1}
+
+html[data-theme="waterlilies"]{--bg:#e6f0ea;--surface:rgba(249,255,252,.74);--surface-strong:rgba(255,255,255,.92);--surface2:rgba(255,255,255,.5);--surface3:rgba(255,255,255,.28);--text:#172e2c;--muted:#5f7d78;--border:rgba(255,255,255,.86);--accent:#4f8f86;--accent2:#c084fc;--accent-soft:rgba(79,143,134,.16);--income:#3f8f72;--expense:#c1564c;--mat-img:radial-gradient(ellipse 42px 20px at 22% 30%,rgba(79,143,134,.2),transparent 70%),radial-gradient(ellipse 48px 22px at 72% 26%,rgba(192,132,252,.18),transparent 70%),radial-gradient(ellipse 36px 18px at 56% 72%,rgba(244,114,182,.16),transparent 70%),radial-gradient(ellipse 44px 20px at 84% 76%,rgba(125,211,252,.18),transparent 70%),repeating-linear-gradient(12deg,rgba(255,255,255,.14) 0 2px,transparent 2px 10px);--mat-size:130px 130px,160px 160px,120px 120px,150px 150px,auto;--mat-highlight:.36;--orb-opacity:.1}
+
+html[data-theme="klimt"]{--bg:#161006;--surface:rgba(34,26,12,.78);--surface-strong:rgba(42,32,14,.92);--surface2:rgba(255,255,255,.06);--surface3:rgba(255,255,255,.035);--text:#fff6db;--muted:#c2ad7c;--border:rgba(234,179,8,.25);--accent:#eab308;--accent2:#f59e0b;--accent-soft:rgba(234,179,8,.2);--income:#34d399;--expense:#fb7185;--mat-img:repeating-conic-gradient(from 45deg,rgba(234,179,8,.18) 0 90deg,transparent 90deg 180deg),repeating-linear-gradient(45deg,rgba(234,179,8,.1) 0 1px,transparent 1px 14px),repeating-linear-gradient(-45deg,rgba(234,179,8,.08) 0 1px,transparent 1px 14px),radial-gradient(circle at 30% 30%,rgba(255,230,120,.2) 0 4px,transparent 5px),radial-gradient(circle at 75% 70%,rgba(255,230,120,.16) 0 5px,transparent 6px);--mat-size:36px 36px,auto,auto,90px 90px,120px 120px;--mat-highlight:.08;--orb-opacity:.06}
+
+html[data-theme="greatwave"]{--bg:#09223b;--surface:rgba(14,42,72,.78);--surface-strong:rgba(18,52,88,.92);--surface2:rgba(224,242,254,.08);--surface3:rgba(255,255,255,.04);--text:#eff8ff;--muted:#9dc0e0;--border:rgba(125,211,252,.24);--accent:#7dd3fc;--accent2:#e0f2fe;--accent-soft:rgba(125,211,252,.2);--income:#34d399;--expense:#fb7185;--mat-img:radial-gradient(circle at 50% 100%,transparent 14px,rgba(224,242,254,.24) 14px 16px,transparent 16px 26px,rgba(125,211,252,.18) 26px 28px,transparent 28px),radial-gradient(circle at 25% 20%,rgba(224,242,254,.22) 0 3px,transparent 8px),radial-gradient(circle at 70% 32%,rgba(125,211,252,.2) 0 2.5px,transparent 7px),repeating-linear-gradient(115deg,rgba(255,255,255,.06) 0 2px,transparent 2px 9px),linear-gradient(180deg,transparent 0 68%,rgba(4,18,34,.4) 68% 100%);--mat-size:48px 22px,120px 120px,140px 140px,auto,100% 100%;--mat-highlight:.08;--orb-opacity:.08}
+
+html[data-theme="impression"]{--bg:#dfe6eb;--surface:rgba(248,251,253,.76);--surface-strong:rgba(255,255,255,.92);--surface2:rgba(255,255,255,.5);--surface3:rgba(255,255,255,.28);--text:#1c2833;--muted:#647585;--border:rgba(255,255,255,.86);--accent:#f97316;--accent2:#64748b;--accent-soft:rgba(249,115,22,.16);--income:#2f8f7a;--expense:#c14b55;--mat-img:radial-gradient(circle at 68% 28%,rgba(249,115,22,.55) 0 9px,rgba(251,146,60,.22) 11px 22px,transparent 30px),repeating-linear-gradient(0deg,rgba(100,116,139,.08) 0 2px,transparent 2px 9px),repeating-linear-gradient(170deg,rgba(255,255,255,.24) 0 3px,transparent 3px 13px);--mat-size:180px 150px,auto,auto;--mat-highlight:.36;--orb-opacity:.1}
+
+html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surface-strong:rgba(255,255,255,.92);--surface2:rgba(255,255,255,.5);--surface3:rgba(255,255,255,.28);--text:#212b18;--muted:#667258;--border:rgba(255,255,255,.86);--accent:#dc2626;--accent2:#65a30d;--accent-soft:rgba(220,38,38,.15);--income:#4caf50;--expense:#dc2626;--mat-img:radial-gradient(circle at 18% 30%,rgba(220,38,38,.42) 0 4px,transparent 6px),radial-gradient(circle at 46% 22%,rgba(239,68,68,.36) 0 3px,transparent 5px),radial-gradient(circle at 74% 36%,rgba(220,38,38,.4) 0 4px,transparent 6px),radial-gradient(circle at 32% 72%,rgba(239,68,68,.34) 0 3.5px,transparent 5.5px),radial-gradient(circle at 84% 74%,rgba(220,38,38,.38) 0 4px,transparent 6px),linear-gradient(180deg,transparent 0 55%,rgba(101,163,13,.14) 55% 100%);--mat-size:110px 110px,130px 130px,120px 120px,140px 140px,110px 110px,100% 100%;--mat-highlight:.28;--orb-opacity:.1}
 </style>
 </head>
 <body>
@@ -1076,6 +1106,16 @@ const SERIES=[
   {id:'neumorph',name:'新拟态灰',colors:['#e4e7ec','#4f6ef7','#7c93ff','#c14b55']},
   {id:'laser',name:'镭射全息',colors:['#f0eff6','#ff5ea8','#22d3ee','#e11d48']},
   {id:'vhs',name:'VHS 故障',colors:['#100b1a','#ff4fd8','#38e8ff','#fb7185']}
+]},
+{id:'painting',name:'大师画作',desc:'星空、呐喊、睡莲、金箔与神奈川浪',themes:[
+  {id:'starrynight',name:'梵高·星空',colors:['#08142b','#facc15','#38bdf8','#fb7185']},
+  {id:'scream',name:'蒙克·呐喊',colors:['#160b0a','#f97316','#38bdf8','#fb7185']},
+  {id:'sunflowers',name:'梵高·向日葵',colors:['#f6ecd6','#d97706','#facc15','#b4472f']},
+  {id:'waterlilies',name:'莫奈·睡莲',colors:['#e6f0ea','#4f8f86','#c084fc','#c1564c']},
+  {id:'klimt',name:'克林姆特·金箔',colors:['#161006','#eab308','#f59e0b','#fb7185']},
+  {id:'greatwave',name:'北斋·神奈川浪',colors:['#09223b','#7dd3fc','#e0f2fe','#fb7185']},
+  {id:'impression',name:'莫奈·日出印象',colors:['#dfe6eb','#f97316','#64748b','#c14b55']},
+  {id:'poppies',name:'莫奈·罂粟花田',colors:['#f4f7ea','#dc2626','#65a30d','#dc2626']}
 ]}
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
@@ -1235,7 +1275,7 @@ function matchSkin(t,seriesObj,filter,q){
   if(filter==='dark')return isDarkHex(t.colors[0]);
   if(filter==='light')return !isDarkHex(t.colors[0]);
   if(filter==='fav')return isFav(t.id);
-if(filter==='pattern')return ['pattern','exotic','art','arch','papercraft','trend'].includes(t.series);
+if(filter==='pattern')return ['pattern','exotic','art','arch','papercraft','trend','painting'].includes(t.series);
 if(filter==='material')return ['material','fabric','naturemat','arch','papercraft','trend'].includes(t.series);
   if(filter==='minimal')return t.series==='minimal';
   if(filter==='guofeng')return t.series==='guofeng';
