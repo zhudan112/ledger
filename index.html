@@ -30,7 +30,7 @@ html[data-theme="ocean"]{--bg:#081120;--surface:rgba(22,36,62,.6);--surface-stro
 html[data-theme="dark"]{--bg:#0c0d11;--surface:rgba(28,30,38,.66);--surface-strong:rgba(34,36,46,.86);--surface2:rgba(255,255,255,.07);--surface3:rgba(255,255,255,.04);--text:#f3f4f6;--muted:#9ca3af;--border:rgba(255,255,255,.16);--accent:#f59e0b;--accent2:#fb7185;--accent-soft:rgba(245,158,11,.18);--income:#34d399;--expense:#f87171}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",Arial,sans-serif;transition:background .3s,color .3s}
-body{padding-bottom:104px;overflow-x:hidden}
+body{padding-bottom:calc(104px + env(safe-area-inset-bottom));overflow-x:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:transparent;transition:transform .14s var(--ease),opacity .18s,background .2s,box-shadow .2s}
 button:active{transform:scale(.965);opacity:.92}
@@ -61,8 +61,18 @@ html[data-round="soft"]{--radius:30px;--radius-sm:20px}
 html[data-round="sharp"]{--radius:16px;--radius-sm:11px}
 .hero-top,.hero-row,.section-head,.budget-head,.budget-note,.day-head,.cal-top,.cal-selected-head{display:flex;justify-content:space-between;align-items:center}
 .hero-label,.field-label,.budget-head,.budget-note,.day-head,.section-head span{font-size:12px;color:var(--muted);font-weight:650}
-.hero-row{margin:4px 0 14px}
-.hero-balance{font-size:36px;font-weight:900;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1.08}
+.hero-row{margin:2px 0 8px}
+.hero-balance{font-size:32px;font-weight:900;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1.08}
+.hero-inline{display:flex;align-items:baseline;gap:18px;margin-bottom:10px}
+.hero-flow{font-size:12px;color:var(--muted);font-weight:650}
+.hero-flow b{font-size:14px;font-weight:850;margin-left:4px;font-variant-numeric:tabular-nums}
+.budget-row{display:flex;align-items:center;gap:10px}
+.budget-row .progress{flex:1}
+.budget-row button{background:var(--accent-soft);color:var(--accent);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid var(--border);white-space:nowrap}
+.backup-tip{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:9px 12px;border-radius:var(--radius-sm);background:var(--surface2);border:1px dashed var(--border);font-size:11px;color:var(--muted)}
+.backup-tip span{flex:1;min-width:0}
+.backup-tip button{border:0;background:none;color:var(--accent);font-size:11px;font-weight:800;padding:2px 4px}
+.backup-tip .bt-close{color:var(--muted);font-size:15px;line-height:1;padding:0 2px}
 .eye-btn{width:38px;height:38px;border-radius:13px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
 .eye-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8}
 .hero-split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -215,7 +225,7 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
 .cat-tag{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:999px;font-size:12px;font-weight:650}
 .cat-tag b{color:var(--expense)}
 .add-inline{display:flex;gap:8px}
-.tabbar{position:fixed;left:0;right:0;bottom:10px;z-index:50;padding:0 10px;pointer-events:none}
+.tabbar{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));z-index:50;padding:0 10px;pointer-events:none}
 .tabbar-glass{pointer-events:auto;max-width:500px;margin:0 auto;border-radius:26px;padding:6px 6px;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;position:relative;overflow:hidden}
 .tab{padding:6px 2px;border-radius:17px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:9.5px;font-weight:750;position:relative;z-index:1}
 .tab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
@@ -235,7 +245,7 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
 .smart-preview .row{display:flex;justify-content:space-between;padding:5px 0;font-size:13px}
 .smart-preview .row .k{color:var(--muted)}
 .smart-preview .row .v{font-weight:800}
-.toast{position:fixed;left:50%;bottom:112px;transform:translateX(-50%) translateY(14px);background:rgba(17,24,39,.86);color:#fff;backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:650;opacity:0;pointer-events:none;transition:all .24s var(--ease);z-index:200;max-width:86vw;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.22)}
+.toast{position:fixed;left:50%;bottom:calc(112px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(14px);background:rgba(17,24,39,.86);color:#fff;backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:650;opacity:0;pointer-events:none;transition:all .24s var(--ease);z-index:200;max-width:86vw;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.22)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .hidden{display:none!important}
 </style>
@@ -246,8 +256,8 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
   <div class="topbar"><div class="topbar-glass">
     <div class="brand">
       <div class="brand-badge" id="bookBadge">🐷</div>
-      <div style="min-width:0">
-<h1>猪蛋记账</h1>
+<div style="min-width:0">
+        <h1>猪蛋记账</h1>
         <button class="book-pill" id="bookSwitcher" type="button"><span id="bookPillName">日常账本</span> ▾</button>
       </div>
     </div>
@@ -264,15 +274,15 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
     <div class="card">
       <div class="hero-top"><span class="hero-label">本月结余</span><span class="hero-label" id="heroMonthLabel"></span></div>
       <div class="hero-row"><div class="hero-balance" id="sumBalance">¥0.00</div><button class="eye-btn" id="privacyBtn"></button></div>
-      <div class="hero-split">
-        <div class="mini-stat"><div class="k">收入</div><div class="v income" id="sumIncome">¥0.00</div></div>
-        <div class="mini-stat"><div class="k">支出</div><div class="v expense" id="sumExpense">¥0.00</div></div>
+      <div class="hero-inline">
+        <span class="hero-flow">收入<b class="income" id="sumIncome">¥0.00</b></span>
+        <span class="hero-flow">支出<b class="expense" id="sumExpense">¥0.00</b></span>
 </div>
-      <div class="budget-block">
-        <div class="budget-head"><span>本月预算</span><button id="openBudgetBtn">设置</button></div>
+      <div class="budget-row">
         <div class="progress"><div class="progress-fill" id="budgetFill"></div></div>
-        <div class="budget-note"><span id="budgetLeft">未设置预算</span><span id="budgetRight"></span></div>
+        <button id="openBudgetBtn">预算设置</button>
       </div>
+      <div class="budget-note"><span id="budgetLeft">未设置预算</span><span id="budgetRight"></span></div>
     </div>
 
     <div class="card" id="quickCard">
@@ -281,12 +291,18 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
       <div class="field-label"><span>选择分类</span><span class="hint" id="recentHint"></span></div>
       <div class="cat-grid" id="cats"></div>
       <div class="grid-2"><select id="account" class="input"></select><input type="date" id="date" class="input"></div>
-<input type="text" id="note" class="input" placeholder="备注（可选）" maxlength="40" style="margin-bottom:12px">
-      <button class="btn-primary" id="addBtn">记一笔</button>
+      <input type="text" id="note" class="input" placeholder="备注（可选）" maxlength="40" style="margin-bottom:12px">
+<button class="btn-primary" id="addBtn">记一笔</button>
       <div class="quick-templates" id="quickTemplates"></div>
       <div class="smart-bar" id="smartBtn" title="智能识别记账">
         <span class="ico">✦</span><span class="t">智能识别记账</span>
       </div>
+    </div>
+
+    <div class="backup-tip hidden" id="backupTip">
+      <span>账目只存在这台设备，建议导出备份</span>
+      <button id="backupTipGo">去备份</button>
+      <button class="bt-close" id="backupTipClose" aria-label="关闭">×</button>
     </div>
 
     <div class="section-head"><h2>账目明细</h2><span id="count"></span></div>
@@ -299,8 +315,8 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
     <div class="card">
       <div class="cal-top">
         <div class="cal-title" id="calTitle">2026年12月</div>
-        <div class="cal-nav"><button id="calPrev">‹</button><button id="calNext">›</button></div>
-</div>
+<div class="cal-nav"><button id="calPrev">‹</button><button id="calNext">›</button></div>
+      </div>
       <div class="cal-summary">
         <div class="cal-sum-item"><div class="k">本月支出</div><div class="v expense" id="calMonthExp">¥0.00</div></div>
         <div class="cal-sum-item"><div class="k">记账天数</div><div class="v" id="calActiveDays">0 天</div></div>
@@ -316,8 +332,8 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
     </div>
     <div class="card" id="calDayCard">
       <div class="cal-selected-head">
-        <div><h2 id="calDayTitle">今天</h2><span id="calDaySummary"></span></div>
-<button class="cal-add-btn" id="calAddOnDay">这天记一笔</button>
+<div><h2 id="calDayTitle">今天</h2><span id="calDaySummary"></span></div>
+        <button class="cal-add-btn" id="calAddOnDay">这天记一笔</button>
       </div>
       <div id="calDayList"></div>
     </div>
@@ -329,10 +345,10 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
       <div class="seg"><button id="statExpenseBtn" class="active">支出统计</button><button id="statIncomeBtn">收入统计</button></div>
       <div class="donut-wrap"><div class="donut"><svg viewBox="0 0 120 120" id="donutSvg"><circle cx="60" cy="60" r="46" fill="none" stroke="var(--surface2)" stroke-width="15"/></svg><div class="donut-center"><div class="t" id="donutLabel">本月支出</div><div class="v" id="donutTotal">¥0.00</div></div></div></div>
       <div class="metric-grid"><div class="metric"><div class="k">笔数</div><div class="v" id="metricCount">0</div></div><div class="metric"><div class="k">日均</div><div class="v" id="metricAvg">¥0</div></div><div class="metric"><div class="k">最大单笔</div><div class="v" id="metricMax">¥0</div></div></div>
-      <div id="statsList"></div>
+<div id="statsList"></div>
     </div>
     <div class="card">
-<div class="section-head" style="margin:0 0 4px"><h2>近 6 个月趋势</h2><span class="mom-badge" id="momBadge">—</span></div>
+      <div class="section-head" style="margin:0 0 4px"><h2>近 6 个月趋势</h2><span class="mom-badge" id="momBadge">—</span></div>
       <div class="trend-legend"><span><i class="legend-dot" style="background:var(--income)"></i>收入</span><span><i class="legend-dot" style="background:var(--expense)"></i>支出</span></div>
       <div class="trend" id="trendChart"></div>
     </div>
@@ -550,7 +566,22 @@ const pad=n=>String(n).padStart(2,'0');
 const todayStr=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const vibrate=()=>{try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}};
-function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1700)}
+function toast(msg, actionLabel, onAction){
+  const t=$('toast');t.innerHTML='';
+  const span=document.createElement('span');span.textContent=msg;t.appendChild(span);
+  clearTimeout(t._t);
+  if(actionLabel && typeof onAction==='function'){
+    const b=document.createElement('button');b.type='button';b.textContent=actionLabel;
+    b.style.cssText='margin-left:10px;padding:2px 10px;border-radius:999px;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:12px;font-weight:800;cursor:pointer';
+b.onclick=e=>{e.stopPropagation();t.classList.remove('show');t.style.pointerEvents='none';clearTimeout(t._t);onAction();};
+    t.appendChild(b);t.style.pointerEvents='auto';
+    t._t=setTimeout(()=>{t.classList.remove('show');t.style.pointerEvents='none';},4200);
+  }else{
+    t.style.pointerEvents='none';
+    t._t=setTimeout(()=>t.classList.remove('show'),1700);
+  }
+  t.classList.add('show');
+}
 
 /* 数据迁移与多账本存储 */
 const DB_KEY='ledger_db_v9';
@@ -565,14 +596,14 @@ function defaultBookData(legacy){
   };
 }
 function loadDB(){
-let db=loadJSON(DB_KEY,null);
+  let db=loadJSON(DB_KEY,null);
   if(db&&db.books&&db.data)return db;
   const legacy={
     records:loadJSON('ledger_records',[]),
     budget:loadJSON('ledger_budget',{}),
     catBudgets:loadJSON('ledger_cat_budgets',{}),
     recurring:loadJSON('ledger_recurring',[]),
-    templates:loadJSON('ledger_templates',[]),
+templates:loadJSON('ledger_templates',[]),
     recentCats:loadJSON('ledger_recent',[])
   };
   db={
@@ -621,6 +652,7 @@ function showConfirm(title,msg,onOk,okText='确定',danger=false){
 $('confirmCancel').onclick=()=>{$('confirmModal').classList.add('hidden');confirmCb=null};
 $('confirmOk').onclick=()=>{const cb=confirmCb;confirmCb=null;$('confirmModal').classList.add('hidden');if(typeof cb==='function')cb()};
 document.querySelectorAll('[data-close-modal]').forEach(b=>b.onclick=()=>$(b.dataset.closeModal).classList.add('hidden'));
+
 /* 设置与主题 */
 function applySettings(){
   const s=settings();
@@ -628,7 +660,7 @@ function applySettings(){
   document.documentElement.dataset.round=s.round||'std';
   let accent=s.accent,accent2='';
   if(!accent){const meta=THEMES.find(t=>t.id===s.theme)||THEMES[0];accent=meta.colors[1];accent2=meta.colors[2]||accent}else accent2=accent;
-  document.documentElement.style.setProperty('--accent',accent);
+document.documentElement.style.setProperty('--accent',accent);
   document.documentElement.style.setProperty('--accent2',accent2);
   document.documentElement.style.setProperty('--accent-soft',hexToRgba(accent,.18));
   $('accentPicker').value=to6Hex(accent);
@@ -639,7 +671,7 @@ function renderThemeGrid(){
   THEMES.forEach(t=>{
     const b=document.createElement('button');b.type='button';b.className='theme-card'+(s.theme===t.id?' active':'');
     b.innerHTML=`<div class="name">${t.name}</div><div class="swatches">${t.colors.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`;
-b.onclick=()=>{s.theme=t.id;s.accent='';saveDB();applySettings();toast('已切换：'+t.name);vibrate()};
+    b.onclick=()=>{s.theme=t.id;s.accent='';saveDB();applySettings();toast('已切换：'+t.name);vibrate()};
     g.appendChild(b);
   });
 }
@@ -647,7 +679,7 @@ function renderUI(){
   const s=settings();
   document.querySelectorAll('#roundGroup button').forEach(b=>b.classList.toggle('active',b.dataset.round===s.round));
   document.querySelectorAll('#privacyGroup button').forEach(b=>b.classList.toggle('active',b.dataset.privacy===(s.privacy?'on':'off')));
-  $('privacyBtn').innerHTML=s.privacy?'<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 8.5 4.2 9.5 7-.4 1.1-1.2 2.4-2.3 3.5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M2.5 12c1-2.8 4.5-7 9.5-7s8.5 4.2 9.5 7c-1 2.8-4.5 7-9.5 7s-8.5-4.2-9.5-7z"/><circle cx="12" cy="12" r="2.6"/></svg>';
+$('privacyBtn').innerHTML=s.privacy?'<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 8.5 4.2 9.5 7-.4 1.1-1.2 2.4-2.3 3.5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M2.5 12c1-2.8 4.5-7 9.5-7s8.5 4.2 9.5 7c-1 2.8-4.5 7-9.5 7s-8.5-4.2-9.5-7z"/><circle cx="12" cy="12" r="2.6"/></svg>';
   const meta=THEMES.find(t=>t.id===s.theme)||THEMES[0];
   const roundMap={sharp:'直角',std:'标准圆角',soft:'大圆角'};
   $('appearanceDesc').textContent=`${meta.name} · ${roundMap[s.round]||'标准圆角'}${s.privacy?' · 隐私':''}`;
@@ -664,17 +696,17 @@ function renderBookHeader(){
 function bookRecordsCount(id){return (DB.data[id]&&DB.data[id].records||[]).length}
 function renderBookList(){
   const box=$('bookList');box.innerHTML='';$('bookCount').textContent=`${DB.books.length} 个`;
-  DB.books.forEach(b=>{
+DB.books.forEach(b=>{
     const isActive=b.id===DB.activeBook;
     const row=document.createElement('div');row.className='book-row';
     row.innerHTML=`<div class="item-icon">${esc(b.icon||'🐷')}</div><div class="item-main"><div class="name">${esc(b.name)} ${isActive?'<span class="rec-badge">当前</span>':''}</div><div class="meta">${bookRecordsCount(b.id)} 笔记录</div></div><div class="mini-btns">${isActive?'':'<button class="mini-btn" data-switch>切换</button>'}<button class="mini-btn" data-rename>改名</button>${DB.books.length>1?'<button class="mini-btn danger" data-del>删除</button>':''}</div>`;
-if(!isActive)row.querySelector('[data-switch]').onclick=()=>{switchBook(b.id);renderBookList()};
+    if(!isActive)row.querySelector('[data-switch]').onclick=()=>{switchBook(b.id);renderBookList()};
     row.querySelector('[data-rename]').onclick=()=>{
       const name=prompt('输入新账本名称',b.name);if(name===null)return;
       const icon=prompt('输入新图标（一个表情或字符）',b.icon||'🐷');if(icon===null)return;
       if(!name.trim())return toast('名称不能为空');
       b.name=name.trim();b.icon=icon.trim().slice(0,2)||'🐷';saveDB();renderBookHeader();renderBookList();renderMeInfo();toast('账本已更新');
-    };
+};
     if(DB.books.length>1)row.querySelector('[data-del]').onclick=()=>{
       showConfirm('删除账本',`确定删除「${b.name}」及其所有记录？此操作不可恢复。`,()=>{
         DB.books=DB.books.filter(x=>x.id!==b.id);delete DB.data[b.id];
@@ -688,11 +720,11 @@ if(!isActive)row.querySelector('[data-switch]').onclick=()=>{switchBook(b.id);re
 function renderBookSwitchModal(){
   const box=$('bookSwitchList');box.innerHTML='';
   DB.books.forEach(b=>{
-const isActive=b.id===DB.activeBook;
+    const isActive=b.id===DB.activeBook;
     const row=document.createElement('div');row.className='book-row';
     row.innerHTML=`<div class="item-icon">${esc(b.icon||'🐷')}</div><div class="item-main"><div class="name">${esc(b.name)} ${isActive?'<span class="rec-badge">当前</span>':''}</div><div class="meta">${bookRecordsCount(b.id)} 笔记录</div></div>${isActive?'':'<button class="mini-btn" data-switch>切换</button>'}`;
     if(!isActive)row.querySelector('[data-switch]').onclick=()=>{switchBook(b.id);$('bookSwitchModal').classList.add('hidden')};
-    else row.onclick=()=>$('bookSwitchModal').classList.add('hidden');
+else row.onclick=()=>$('bookSwitchModal').classList.add('hidden');
     box.appendChild(row);
   });
 }
@@ -716,7 +748,7 @@ $('addBookBtn').onclick=()=>{
 
 /* 账户与分类 */
 function renderAccountSelects(){
-  ['account','editAccount','tplAccount','recAccount'].forEach(id=>{
+['account','editAccount','tplAccount','recAccount'].forEach(id=>{
     const el=$(id);if(!el)return;const cur=el.value;el.innerHTML='';
     accounts().forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;el.appendChild(o)});
     if(accounts().includes(cur))el.value=cur;
@@ -727,7 +759,7 @@ function renderAccountSelects(){
     t.innerHTML=`${esc(a)} <b>×</b>`;
     t.querySelector('b').onclick=()=>{
       if(accounts().length<=1)return toast('至少保留一个账户');
-showConfirm('删除账户',`确定删除账户「${a}」？旧记录仍会保留原账户名。`,()=>{
+      showConfirm('删除账户',`确定删除账户「${a}」？旧记录仍会保留原账户名。`,()=>{
         DB.accounts=DB.accounts.filter(x=>x!==a);saveDB();renderAccountSelects();renderMeInfo();toast('账户已删除');
       },'删除',true);
     };
@@ -738,7 +770,7 @@ function setType(t){
   type=t;const list=getCats(t);
   category=bookData().recentCats.find(c=>list.includes(c))||list[0]||'其他';
   $('btnExpense').className=t==='expense'?'active exp':'';
-  $('btnIncome').className=t==='income'?'active inc':'';
+$('btnIncome').className=t==='income'?'active inc':'';
   renderCats();
 }
 function renderCats(){
@@ -749,7 +781,7 @@ function renderCats(){
     const b=document.createElement('button');b.type='button';b.className='cat-btn'+(c===category?' active':'');
     b.innerHTML=`<span class="ico">${getIcon(c)}</span><span>${esc(c)}</span>`;
     b.onclick=()=>{category=c;renderCats();vibrate()};g.appendChild(b);
-});
+  });
   $('recentHint').textContent=rc.length?'最近使用优先':'';
 }
 
@@ -760,7 +792,7 @@ const CAT_RULES=[
   [/购物|淘宝|天猫|京东|拼多多|超市|商场|唯品会|得物|衣服|鞋|日用品/i,'购物'],
   [/娱乐|电影|游戏|KTV|会员|视频|音乐|Steam|演出/i,'娱乐'],
   [/房租|水费|电费|燃气|物业|宽带|居住/i,'居住'],
-  [/医院|药|挂号|体检|医疗/i,'医疗'],
+[/医院|药|挂号|体检|医疗/i,'医疗'],
   [/书|课程|培训|学费|学习/i,'学习'],
   [/工资|薪资|发薪|工资条/i,'工资'],
   [/奖金|年终奖|红包|奖励/i,'奖金'],
@@ -781,13 +813,13 @@ function parseSmartText(raw){
   let amount=NaN;
   const patterns=[
     /(?:¥|￥|RMB|CNY)\s*([0-9]+(?:\.[0-9]{1,2})?)/i,
-/([0-9]+(?:\.[0-9]{1,2})?)\s*(?:元|块)/,
+    /([0-9]+(?:\.[0-9]{1,2})?)\s*(?:元|块)/,
     /(?:付款|支付|消费|支出|扣款|金额|收入|到账|收款|转账)[^\d]{0,6}([0-9]+(?:\.[0-9]{1,2})?)/,
   ];
   for(const p of patterns){const m=cleaned.match(p);if(m){amount=parseFloat(m[1]);break}}
   if(!isFinite(amount)||!(amount>0)){
     const nums=(cleaned.match(/\d+(?:\.\d{1,2})?/g)||[]).map(Number).filter(n=>n>0&&n<100000000);
-    // 优先带小数的，或最后一个
+// 优先带小数的，或最后一个
     const dec=nums.find(n=>String(n).includes('.'));
     amount=dec??nums[nums.length-1];
   }
@@ -810,7 +842,7 @@ function parseSmartText(raw){
   // 备注清理
   let note=t.replace(/^.*?(?:付款|支付|消费|支出|扣款|收款|到账|收入|退款)[：:\s]*/,'')
     .replace(/(?:¥|￥|RMB|CNY)\s*[0-9]+(?:\.[0-9]{1,2})?/ig,'')
-.replace(/[0-9]+(?:\.[0-9]{1,2})?\s*(?:元|块)/g,'')
+    .replace(/[0-9]+(?:\.[0-9]{1,2})?\s*(?:元|块)/g,'')
     .replace(/\d{4}[-/年]\d{1,2}[-/月]\d{1,2}日?/g,'')
     .replace(/\d{1,2}:\d{2}(:\d{2})?/g,'')
     .replace(/^(支付宝|微信|微信支付|财付通|银行卡|花呗|信用卡)[付款支付消费]*/,'')
@@ -835,7 +867,7 @@ function updateSmartPreview(){
   $('spType').className='v '+(res.type==='income'?'income':'expense');
   $('spAmount').textContent=fmt(res.amount);
   $('spCategory').textContent=res.category;
-$('spNote').textContent=res.note||'（无备注）';
+  $('spNote').textContent=res.note||'（无备注）';
   sel.innerHTML='';
   getCats(res.type).forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o)});
   sel.value=res.category;
@@ -844,7 +876,7 @@ $('spNote').textContent=res.note||'（无备注）';
 async function openSmartModal(){
   $('smartModal').classList.remove('hidden');
   $('clipboardHint').textContent='';
-  $('smartText').value='';currentSmart=null;updateSmartPreview();
+$('smartText').value='';currentSmart=null;updateSmartPreview();
   try{
     if(navigator.clipboard&&navigator.clipboard.readText){
       const txt=await navigator.clipboard.readText();
@@ -881,14 +913,14 @@ $('smartConfirmBtn').onclick=()=>{
   const rc=bookData().recentCats;bookData().recentCats=[r.category,...rc.filter(c=>c!==r.category)].slice(0,6);
   if($('month').value!==r.date.slice(0,7))$('month').value=r.date.slice(0,7);
   selectedCalDate=r.date;saveDB();$('smartModal').classList.add('hidden');
-renderAll();toast('已智能记一笔 '+fmtMask(r.amount));vibrate();
+  renderAll();toast('已智能记一笔 '+fmtMask(r.amount));vibrate();
 };
 $('smartFillBtn').onclick=()=>{
   if(!currentSmart||!(currentSmart.amount>0))return toast('没有识别到有效金额');
   $('smartModal').classList.add('hidden');
   setType(currentSmart.type);
   const cat=$('smartCategorySel').value||currentSmart.category;
-  if(getCats(currentSmart.type).includes(cat)){category=cat;renderCats();}
+if(getCats(currentSmart.type).includes(cat)){category=cat;renderCats();}
   $('amount').value=currentSmart.amount;
   $('note').value=$('smartNoteEdit').value.trim()||currentSmart.note||'';
   $('date').value=todayStr();
@@ -904,13 +936,13 @@ function shiftMonth(d){
   const dt=new Date(y,m-1+d,1);
   $('month').value=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}`;
   selectedCalDate=($('month').value===todayStr().slice(0,7))?todayStr():`${$('month').value}-01`;
-renderAll();
+  renderAll();
 }
 function monthRows(m){m=m||$('month').value||todayStr().slice(0,7);return bookData().records.filter(r=>r.date&&r.date.startsWith(m))}
 function renderSummary(){
   const m=$('month').value||todayStr().slice(0,7),rows=monthRows(m);
   const exp=rows.filter(r=>r.type==='expense').reduce((s,r)=>s+Number(r.amount||0),0);
-  const inc=rows.filter(r=>r.type==='income').reduce((s,r)=>s+Number(r.amount||0),0);
+const inc=rows.filter(r=>r.type==='income').reduce((s,r)=>s+Number(r.amount||0),0);
   const bal=inc-exp;
   $('sumExpense').textContent=fmtMask(exp);$('sumIncome').textContent=fmtMask(inc);
   const b=$('sumBalance');b.textContent=fmtMask(bal);b.className='hero-balance '+(bal>0?'income':bal<0?'expense':'');
@@ -923,7 +955,7 @@ function renderCalendar(){
   const m=$('month').value||todayStr().slice(0,7);
   const [y,mo]=m.split('-').map(Number);
   $('calTitle').textContent=`${y}年${mo}月`;
-  const firstDay=new Date(y,mo-1,1).getDay();
+const firstDay=new Date(y,mo-1,1).getDay();
   const daysInMonth=new Date(y,mo,0).getDate();
   const rows=monthRows(m);
   const byDay={};
@@ -937,11 +969,11 @@ function renderCalendar(){
   const dailyBudget=bg?bg/daysInMonth:0;
   const grid=$('calGrid');grid.innerHTML='';
   for(let i=0;i<firstDay;i++){const c=document.createElement('div');c.className='cal-cell muted';grid.appendChild(c)}
-const today=todayStr();
+  const today=todayStr();
   for(let d=1;d<=daysInMonth;d++){
     const dateStr=`${m}-${pad(d)}`;
     const info=byDay[dateStr]||{exp:0,inc:0,list:[]};
-    const cell=document.createElement('button');cell.type='button';cell.className='cal-cell';
+const cell=document.createElement('button');cell.type='button';cell.className='cal-cell';
     if(dateStr===today)cell.classList.add('today');
     if(dateStr===selectedCalDate)cell.classList.add('selected');
     if(dailyBudget>0&&info.exp>dailyBudget)cell.classList.add('over');
@@ -956,10 +988,10 @@ const today=todayStr();
 function renderCalSelectedDay(){
   const dateStr=selectedCalDate||todayStr();
   const dt=new Date(dateStr+'T00:00:00');
-const week=['日','一','二','三','四','五','六'][dt.getDay()];
+  const week=['日','一','二','三','四','五','六'][dt.getDay()];
   $('calDayTitle').textContent=`${dateStr.slice(5).replace('-','月')}日 · 周${week}`;
   const list=bookData().records.filter(r=>r.date===dateStr).sort((a,b)=>b.id-a.id);
-  const exp=list.filter(r=>r.type==='expense').reduce((s,r)=>s+Number(r.amount||0),0);
+const exp=list.filter(r=>r.type==='expense').reduce((s,r)=>s+Number(r.amount||0),0);
   const inc=list.filter(r=>r.type==='income').reduce((s,r)=>s+Number(r.amount||0),0);
   $('calDaySummary').textContent=list.length?`支出 ${fmtMask(exp)}${inc?' · 收入 '+fmtMask(inc):''} · 共 ${list.length} 笔`:'当天暂无记录';
   const box=$('calDayList');box.innerHTML='';
@@ -1176,11 +1208,16 @@ $('addBtn').onclick=()=>{
   const amount=calcAmount($('amount').value);
   if(!(amount>0)){$('amount').focus();return toast('请输入有效金额，如 12.5 或 10+5')}
   const date=$('date').value||todayStr();
-  bookData().records.push({id:Date.now()*1000+Math.floor(Math.random()*1000),type,amount,category,note:$('note').value.trim(),account:$('account').value||accounts()[0]||'默认',date});
+  const rec={id:Date.now()*1000+Math.floor(Math.random()*1000),type,amount,category,note:$('note').value.trim(),account:$('account').value||accounts()[0]||'默认',date};
+  bookData().records.push(rec);
   const rc=bookData().recentCats;bookData().recentCats=[category,...rc.filter(c=>c!==category)].slice(0,6);
   $('amount').value='';$('note').value='';
   if($('month').value!==date.slice(0,7))$('month').value=date.slice(0,7);
-  selectedCalDate=date;saveDB();renderAll();renderCats();toast('已记一笔 '+fmtMask(amount));vibrate();
+  selectedCalDate=date;saveDB();renderAll();renderCats();vibrate();
+  toast('已记一笔 '+fmtMask(amount),'撤销',()=>{
+    const d=bookData();d.records=d.records.filter(x=>x.id!==rec.id);
+    saveDB();renderAll();renderMeInfo();toast('已撤销');vibrate();
+  });
 };
 $('btnExpense').onclick=()=>setType('expense');$('btnIncome').onclick=()=>setType('income');
 $('month').onchange=()=>{if($('month').value===todayStr().slice(0,7))selectedCalDate=todayStr();else selectedCalDate=$('month').value+'-01';renderAll()};
@@ -1266,16 +1303,28 @@ $('openOrg').onclick=()=>$('subOrg').classList.add('open');
 $('openData').onclick=()=>$('subData').classList.add('open');
 
 /* 数据备份 */
+function markBackup(){try{localStorage.setItem('zhudan_last_backup',String(Date.now()))}catch(e){}renderBackupTip()}
+function renderBackupTip(){
+  const tip=$('backupTip');if(!tip)return;
+  let need=false;
+  try{
+    const hasRec=Object.values(DB.data||{}).some(d=>d&&d.records&&d.records.length);
+    const last=Number(localStorage.getItem('zhudan_last_backup')||0);
+const dismissed=localStorage.getItem('zhudan_backup_dismiss')===todayStr();
+    need=hasRec && (!last || Date.now()-last>7*864e5) && !dismissed;
+  }catch(e){}
+  tip.classList.toggle('hidden',!need);
+}
 function downloadFile(name,content,mime){const blob=new Blob([content],{type:mime});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $('exportBtn').onclick=()=>{
   if(!bookData().records.length)return toast('当前账本还没有记录可导出');
-downloadFile(`猪蛋记账备份-${todayStr()}.json`,JSON.stringify({app:'猪蛋记账',version:9,db:DB},null,2),'application/json');
-  toast('已导出 JSON');
+  downloadFile(`猪蛋记账备份-${todayStr()}.json`,JSON.stringify({app:'猪蛋记账',version:9,db:DB},null,2),'application/json');
+  markBackup();toast('已导出 JSON');
 };
 $('exportCsvBtn').onclick=()=>{
   const recs=bookData().records;if(!recs.length)return toast('当前账本还没有记录可导出');
   const head=['日期','类型','金额','分类','账户','备注'];const lines=[head.join(',')].concat(recs.map(r=>[r.date,r.type==='income'?'收入':'支出',r.amount,r.category,r.account||'默认',r.note||''].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
-  downloadFile(`猪蛋记账-${activeBook().name}-${todayStr()}.csv`,'\ufeff'+lines.join('\n'),'text/csv;charset=utf-8');toast('已导出 CSV');
+downloadFile(`猪蛋记账-${activeBook().name}-${todayStr()}.csv`,'\ufeff'+lines.join('\n'),'text/csv;charset=utf-8');markBackup();toast('已导出 CSV');
 };
 $('importBtn').onclick=()=>$('importFile').click();
 $('importFile').onchange=e=>{
@@ -1287,17 +1336,17 @@ $('importFile').onchange=e=>{
       if(raw&&raw.db&&raw.db.books&&raw.db.data){
         showConfirm('导入全部账本',`将导入 ${raw.db.books.length} 个账本并覆盖当前全部数据，确定继续？`,()=>{
           DB=raw.db;if(!DB.settings.customCats)DB.settings.customCats={expense:[],income:[]};
-if(!DB.books.find(b=>b.id===DB.activeBook))DB.activeBook=DB.books[0].id;
+          if(!DB.books.find(b=>b.id===DB.activeBook))DB.activeBook=DB.books[0].id;
           saveDB();applySettings();renderBookHeader();renderAccountSelects();renderAll();renderCatTags();renderCatBudgetInputs();renderRecList();renderTplList();renderMeInfo();toast('导入成功');
         },'覆盖导入',true);
       }else if(raw&&Array.isArray(raw.records)){
         // 兼容旧备份：导入到当前账本
         showConfirm('导入旧版备份',`将导入 ${raw.records.length} 条记录到当前账本「${activeBook().name}」，覆盖当前账本数据？`,()=>{
-          const d=bookData();
+const d=bookData();
           d.records=raw.records.map(r=>({id:r.id||Date.now()*1000+Math.floor(Math.random()*1000),type:r.type==='income'?'income':'expense',amount:Math.abs(Number(r.amount)||0),category:r.category||'其他',note:r.note||'',account:r.account||'默认',date:r.date||todayStr()}));
           if(raw.budget)d.budget=raw.budget;if(raw.catBudgets)d.catBudgets=raw.catBudgets;if(Array.isArray(raw.recurring))d.recurring=raw.recurring;if(Array.isArray(raw.templates))d.templates=raw.templates;
           if(Array.isArray(raw.accounts)&&raw.accounts.length)DB.accounts=raw.accounts;
-if(raw.settings)DB.settings=Object.assign(settings(),raw.settings);
+          if(raw.settings)DB.settings=Object.assign(settings(),raw.settings);
           saveDB();applySettings();renderAccountSelects();renderAll();renderCatTags();renderCatBudgetInputs();renderRecList();renderTplList();renderMeInfo();toast('导入成功');
         },'覆盖导入',true);
       }else{toast('导入失败：格式不正确');}
@@ -1306,15 +1355,15 @@ if(raw.settings)DB.settings=Object.assign(settings(),raw.settings);
   reader.readAsText(file);e.target.value='';
 };
 $('copyBackupBtn').onclick=async()=>{
-  const text=JSON.stringify({db:DB},null,2);
-  try{await navigator.clipboard.writeText(text);toast('备份已复制')}
-  catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('备份已复制')}catch(_){toast('复制失败，请用导出 JSON')}ta.remove()}
+const text=JSON.stringify({db:DB},null,2);
+  try{await navigator.clipboard.writeText(text);markBackup();toast('备份已复制')}
+  catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');markBackup();toast('备份已复制')}catch(_){toast('复制失败，请用导出 JSON')}ta.remove()}
 };
 $('clearBtn').onclick=()=>{
   if(!bookData().records.length&&!activeBook())return toast('当前没有数据');
   showConfirm('清空当前账本',`确定清空「${activeBook().name}」的账目、预算、模板和周期账单？此操作不可恢复。`,()=>{
     const d=bookData();d.records=[];d.budget={};d.catBudgets={};d.recurring=[];d.templates=[];d.recentCats=[];
-saveDB();renderAll();renderCats();renderTplList();renderQuickTemplates();renderCatBudgetInputs();renderRecList();renderMeInfo();toast('当前账本已清空');
+    saveDB();renderAll();renderCats();renderTplList();renderQuickTemplates();renderCatBudgetInputs();renderRecList();renderMeInfo();toast('当前账本已清空');
   },'清空当前',true);
 };
 
@@ -1323,7 +1372,7 @@ function renderMeInfo(){
   const expCats=getCats('expense').length,incCats=getCats('income').length;
   const d=bookData();
   $('orgDesc').textContent=`支出 ${expCats} 类 · 收入 ${incCats} 类 · 账户 ${accounts().length} 个`;
-  $('dataDesc').textContent=`共 ${d.records.length} 条记录 · 支持 JSON / CSV 备份`;
+$('dataDesc').textContent=`共 ${d.records.length} 条记录 · 支持 JSON / CSV 备份`;
   $('dataSummary').textContent=`${d.records.length} 条记录`;
   $('booksDesc').textContent=`共 ${DB.books.length} 个账本 · 当前「${activeBook().name}」`;
   $('profileSub').textContent=`本地账本 · 模板 ${d.templates.length} 个 · 周期 ${d.recurring.length} 项`;
@@ -1336,7 +1385,7 @@ function renderMeInfo(){
 function switchTab(tab){
   activeTab=tab;
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
-['home','cal','stats','plan','me'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==tab));
+  ['home','cal','stats','plan','me'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==tab));
   if(tab==='cal')renderCalendar();
   if(tab==='stats')renderStats();
   if(tab==='plan')setPlanTab(planTab);
@@ -1347,7 +1396,9 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.t
 $('statExpenseBtn').onclick=()=>{statType='expense';$('statExpenseBtn').classList.add('active');$('statIncomeBtn').classList.remove('active');renderStats()};
 $('statIncomeBtn').onclick=()=>{statType='income';$('statIncomeBtn').classList.add('active');$('statExpenseBtn').classList.remove('active');renderStats()};
 
-function renderAll(){
+$('backupTipGo').onclick=()=>{const el=$('subData');if(el)el.classList.add('open')};
+$('backupTipClose').onclick=()=>{try{localStorage.setItem('zhudan_backup_dismiss',todayStr())}catch(e){}renderBackupTip()};
+function renderAll(){renderBackupTip();
   renderBookHeader();
   renderSummary();renderList();renderCalendar();renderDueRecurring();
   if(activeTab==='stats')renderStats();
@@ -1357,13 +1408,13 @@ function renderAll(){
 (function init(){
   $('month').value=todayStr().slice(0,7);
   $('date').value=todayStr();
-selectedCalDate=todayStr();
+  selectedCalDate=todayStr();
   applySettings();
   renderAccountSelects();
   setType('expense');
   setTplType('expense');
   setRecType('expense');
-  renderRecDayOptions();
+renderRecDayOptions();
   renderCatTags();
   renderTplList();
   renderRecList();
@@ -1384,7 +1435,7 @@ window.addEventListener('appinstalled',()=>{deferredPrompt=null;toast('已安装
 $('installBtn').onclick=async e=>{
   e.stopPropagation();
   if(isStandalone())return toast('已经是独立 App 模式');
-  if(!deferredPrompt)return toast('请从浏览器菜单选择“添加到手机 / 安装应用”');
+if(!deferredPrompt)return toast('请从浏览器菜单选择“添加到手机 / 安装应用”');
   deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(_){}deferredPrompt=null;refreshInstallUI();
 };
 $('installRow').onclick=()=>$('installBtn').click();
@@ -1400,9 +1451,9 @@ refreshInstallUI();
     @keyframes viewInRight{from{opacity:0;transform:translate3d(20px,0,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
     @keyframes viewInLeft{from{opacity:0;transform:translate3d(-20px,0,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
     @keyframes viewInSoft{from{opacity:0;transform:translate3d(0,10px,0) scale(.992)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-.view-enter-right{animation:viewInRight .32s cubic-bezier(.22,1,.36,1) both}
+    .view-enter-right{animation:viewInRight .32s cubic-bezier(.22,1,.36,1) both}
     .view-enter-left{animation:viewInLeft .32s cubic-bezier(.22,1,.36,1) both}
-    .view-enter-soft{animation:viewInSoft .26s cubic-bezier(.22,1,.36,1) both}
+.view-enter-soft{animation:viewInSoft .26s cubic-bezier(.22,1,.36,1) both}
 
     .app{transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .3s ease;transform-origin:center top}
     body.sub-open .app{transform:scale(.975);opacity:.82}
@@ -1425,10 +1476,10 @@ refreshInstallUI();
 
     .modal-mask{transition:opacity .22s ease}
     .modal-mask.closing{animation:fadeOutMask .22s ease forwards;pointer-events:none}
-.modal-mask.closing .modal{animation:sheetDown .24s cubic-bezier(.4,0,1,1) forwards}
+    .modal-mask.closing .modal{animation:sheetDown .24s cubic-bezier(.4,0,1,1) forwards}
     @keyframes fadeOutMask{to{opacity:0}}
     @keyframes sheetDown{from{transform:translateY(0) scale(1);opacity:1}to{transform:translateY(34px) scale(.97);opacity:0}}
-  `;
+`;
   document.head.appendChild(style);
 
   /* 动态创建退出确认弹窗 */
@@ -1452,7 +1503,7 @@ refreshInstallUI();
      规则：
      1. DOM 是唯一真相：现在开着几层（非首页 tab + 二级页 + 弹窗），就看 DOM。
      2. 每多开一层，往历史里 push 一条；用按钮关掉的层，历史里的旧条目不管它。
-3. 每次 popstate 只做一件事：关掉当前最上面那层；
+     3. 每次 popstate 只做一件事：关掉当前最上面那层；
         全关完了再返回，就重新 push 一条哨兵并弹“退出确认”。
         所以不管历史里堆了多少旧条目，返回永远一次只退一层，不会退出页面。
   */
@@ -1460,7 +1511,7 @@ refreshInstallUI();
   let allowExit = false;   // 正在执行退出回退链
   let exitTries = 0;       // 退出回退链走了几条
   let syncTimer = null;
-  let lastDepth = 0;       // 上一次同步时 DOM 的层数
+let lastDepth = 0;       // 上一次同步时 DOM 的层数
 
   function getDepth(){
     let d = 0;
@@ -1484,7 +1535,7 @@ refreshInstallUI();
   /* 只处理“层数变多”：补 push 历史条目；层数变少（按钮关掉）什么都不做 */
   function syncDepth(){
     const d = getDepth();
-if (d > lastDepth) {
+    if (d > lastDepth) {
       for (let i = lastDepth + 1; i <= d; i++) {
         try { history.pushState({ appDepth: i }, ''); } catch(e) {}
       }
@@ -1492,7 +1543,7 @@ if (d > lastDepth) {
     lastDepth = d;
     try {
       const sub = document.querySelector('.sub-page.open');
-      sessionStorage.setItem('zhudan_last_sub', sub ? sub.id : '');
+sessionStorage.setItem('zhudan_last_sub', sub ? sub.id : '');
     } catch(e) {}
   }
 
@@ -1521,7 +1572,7 @@ if (d > lastDepth) {
 
   function showExitModal(){
     exitModal.classList.remove('hidden','closing');
-}
+  }
 
   /* 初始历史：一条本页基线 + 一条哨兵 */
   try {
@@ -1531,7 +1582,7 @@ if (d > lastDepth) {
   lastDepth = getDepth();
 
   /* 覆盖 switchTab，加入方向动画 */
-  const TAB_ORDER = ['home','cal','stats','plan','me'];
+const TAB_ORDER = ['home','cal','stats','plan','me'];
   window.switchTab = function(tab){
     const oldTab = (typeof activeTab !== 'undefined') ? activeTab : 'home';
     const oldIdx = TAB_ORDER.indexOf(oldTab);
@@ -1549,11 +1600,10 @@ if (d > lastDepth) {
       }
     });
     if (tab === 'cal' && typeof renderCalendar === 'function') renderCalendar();
-if (tab === 'stats' && typeof renderStats === 'function') renderStats();
+    if (tab === 'stats' && typeof renderStats === 'function') renderStats();
     if (tab === 'plan' && typeof setPlanTab === 'function') setPlanTab(planTab);
     if (tab === 'me' && typeof renderMeInfo === 'function') renderMeInfo();
-
-    const target = $('view-' + tab);
+const target = $('view-' + tab);
     if (target) {
       target.classList.remove('view-enter-left','view-enter-right','view-enter-soft');
       void target.offsetWidth;
@@ -1573,14 +1623,14 @@ if (tab === 'stats' && typeof renderStats === 'function') renderStats();
   };
 
   /* 点击关闭：二级页和弹窗也走收起动效 */
-document.addEventListener('click', e => {
+  document.addEventListener('click', e => {
     const subBtn = e.target.closest('[data-close-sub]');
     if (subBtn) {
       const page = subBtn.closest('.sub-page');
       if (page) {
         e.preventDefault();
         e.stopPropagation();
-        page.classList.remove('open');
+page.classList.remove('open');
         scheduleSync(120);
         return;
       }
@@ -1604,7 +1654,8 @@ document.addEventListener('click', e => {
     window.__exitTrying = true;
     exitModal.classList.add('hidden');
     exitModal.classList.remove('closing');
-const standalone = window.matchMedia('(display-mode: standalone)').matches
+
+    const standalone = window.matchMedia('(display-mode: standalone)').matches
       || window.navigator.standalone === true;
 
     if (standalone) {
@@ -1612,7 +1663,7 @@ const standalone = window.matchMedia('(display-mode: standalone)').matches
     }
 
     /* 浏览器里 JS 关不了标签页，只能沿历史一路回退。
-       popstate 里看到 allowExit 就继续 back，一直退到离开本页为止 */
+popstate 里看到 allowExit 就继续 back，一直退到离开本页为止 */
     allowExit = true;
     exitTries = 0;
     try { history.back(); } catch(e) {}
@@ -1636,7 +1687,7 @@ const standalone = window.matchMedia('(display-mode: standalone)').matches
         };
         if (allowExit) document.addEventListener('pointerdown', disarm, true);
       }, 60);
-}, 900);
+    }, 900);
   });
 
   /* 观察 class 变化，同步层数与历史 */
@@ -1645,8 +1696,7 @@ const standalone = window.matchMedia('(display-mode: standalone)').matches
     scheduleSync();
   });
   obs.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
-
-  /* 系统返回 / 侧滑 */
+/* 系统返回 / 侧滑 */
   window.addEventListener('popstate', () => {
     /* 正在退出：继续往回退 */
     if (allowExit) {
@@ -1674,7 +1724,7 @@ const standalone = window.matchMedia('(display-mode: standalone)').matches
     }
 
     /* 二级页 */
-const subs = document.querySelectorAll('.sub-page.open');
+    const subs = document.querySelectorAll('.sub-page.open');
     if (subs.length) {
       subs[subs.length - 1].classList.remove('open');
       return;
@@ -1682,7 +1732,7 @@ const subs = document.querySelectorAll('.sub-page.open');
 
     /* 非首页标签：回首页 */
     const activeTabEl = document.querySelector('.tab.active');
-    if (activeTabEl && activeTabEl.dataset.tab !== 'home') {
+if (activeTabEl && activeTabEl.dataset.tab !== 'home') {
       window.switchTab('home');
       return;
     }
