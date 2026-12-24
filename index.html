@@ -2943,5 +2943,193 @@ return;
   }, true);
 })();
 </script>
+<script>
+(function(){
+  if(window.__zhudanPolish) return;
+  window.__zhudanPolish = true;
+
+  /* ===== 自动清理缓存 ===== */
+  function cleanupCache(){
+    try{
+      const rawDB = localStorage.getItem('ledger_db_v9');
+      if(rawDB){
+        const parsed = JSON.parse(rawDB);
+        if(parsed && Array.isArray(parsed.books) && parsed.data && typeof parsed.data === 'object'){
+          // 快照最多保留 3 版
+          try{
+            const snaps = JSON.parse(localStorage.getItem('ledger_db_snaps') || '[]');
+            if(Array.isArray(snaps) && snaps.length > 3){
+              localStorage.setItem('ledger_db_snaps', JSON.stringify(snaps.slice(0,3)));
+            }
+          }catch(_){}
+          // 清理旧版遗留键
+          [
+            'ledger_records','ledger_budget','ledger_cat_budgets','ledger_recurring',
+            'ledger_templates','ledger_recent','ledger_accounts','ledger_settings',
+            'zhudan_glass_migrated'
+          ].forEach(k => {
+            if(localStorage.getItem(k) !== null) localStorage.removeItem(k);
+          });
+        }
+      }
+    }catch(e){}
+
+    // 清理旧缓存，保留当前 PWA 缓存
+    if('caches' in window){
+      caches.keys().then(keys => {
+        keys.forEach(k => {
+          if(/^(ledger-|workbox-|runtime-)/i.test(k)){
+            caches.delete(k).catch(()=>{});
+          }
+        });
+      }).catch(()=>{});
+    }
+
+    // 触发一次 SW 更新检查
+    if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){
+      navigator.serviceWorker.getRegistration().then(reg => {
+        if(reg) reg.update().catch(()=>{});
+      }).catch(()=>{});
+    }
+  }
+  const runCleanup = () => setTimeout(cleanupCache, 1200);
+  if('requestIdleCallback' in window) requestIdleCallback(runCleanup, {timeout: 2500});
+  else runCleanup();
+
+  /* ===== 注入视觉样式 ===== */
+  if(!document.getElementById('zhudan-polish-style')){
+    const style = document.createElement('style');
+    style.id = 'zhudan-polish-style';
+    style.textContent = `
+      .topbar{transition:transform .28s var(--ease)}
+      .topbar.scrolled .topbar-glass{
+        box-shadow:0 14px 34px rgba(55,65,110,.16), var(--glass-edge);
+        transform:translateY(-1px);
+      }
+      @keyframes uiCardIn{
+        from{opacity:0;transform:translate3d(0,12px,0) scale(.985)}
+        to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+      }
+      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-right > .card,
+      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-left > .card,
+      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-soft > .card{
+        animation:uiCardIn .28s var(--ease) both;
+      }
+      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-right > .card:nth-child(2),
+      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-left > .card:nth-child(2),
+      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-soft > .card:nth-child(2){animation-delay:.025s}
+      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-right > .card:nth-child(3),
+      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-left > .card:nth-child(3),
+      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-soft > .card:nth-child(3){animation-delay:.05s}
+      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-right > .card:nth-child(4),
+      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-left > .card:nth-child(4),
+      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-soft > .card:nth-child(4){animation-delay:.075s}
+
+      @keyframes tabIconPop{
+        0%{transform:scale(1)}
+        45%{transform:scale(1.18) translateY(-1px)}
+        100%{transform:scale(1)}
+      }
+      .tab.tab-pop svg{animation:tabIconPop .34s var(--ease)}
+
+      @keyframes numPulse{
+        0%{transform:scale(1)}
+        45%{transform:scale(1.045)}
+        100%{transform:scale(1)}
+      }
+      #sumBalance,#sumIncome,#sumExpense,#creditHomeTotal{display:inline-block;transform-origin:left center}
+      #metricCount,#metricAvg,#metricMax{display:inline-block;transform-origin:center}
+      .num-pulse{animation:numPulse .32s var(--ease)}
+
+      .ui-tap-glow{
+        position:fixed;z-index:999;pointer-events:none;
+        width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;
+        background:radial-gradient(circle,rgba(255,255,255,.55),rgba(255,255,255,.12) 45%,transparent 70%);
+        opacity:.55;animation:uiTapGlow .42s cubic-bezier(.22,1,.36,1) forwards;
+      }
+      @keyframes uiTapGlow{
+        0%{opacity:.55;transform:scale(.45)}
+        100%{opacity:0;transform:scale(1.35)}
+      }
+
+      .progress-fill{position:relative;overflow:hidden}
+      .progress-fill::after{
+        content:"";position:absolute;inset:0;
+        background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.45) 45%,transparent 70%);
+        transform:translateX(-100%);
+        animation:progressSheen 3s ease-in-out infinite;
+      }
+      @keyframes progressSheen{
+        0%,60%{transform:translateX(-100%)}
+        85%,100%{transform:translateX(100%)}
+      }
+
+      @media (prefers-reduced-motion: reduce){
+        .topbar,.card,.tab svg,.progress-fill::after,.ui-tap-glow{
+          animation:none!important;transition:none!important;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  /* 顶部栏滚动状态 */
+  const topbar = document.querySelector('.topbar');
+  if(topbar){
+    let raf = null;
+    const onScroll = () => {
+      if(raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = null;
+        topbar.classList.toggle('scrolled', window.scrollY > 8);
+      });
+    };
+    window.addEventListener('scroll', onScroll, {passive:true});
+    onScroll();
+  }
+
+  /* 触控光晕 */
+  const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.addEventListener('pointerdown', e => {
+    if(reduceMotion() || !e.isPrimary) return;
+    const target = e.target.closest && e.target.closest('button,.tab,.sub-row,.cat-btn,.kp-key,.ch-item,.book-pill,.cal-cell');
+    if(!target) return;
+    const glow = document.createElement('span');
+    glow.className = 'ui-tap-glow';
+    glow.style.left = e.clientX + 'px';
+    glow.style.top = e.clientY + 'px';
+    document.body.appendChild(glow);
+    setTimeout(() => glow.remove(), 460);
+  }, {passive:true});
+
+  /* 底栏图标回弹 */
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.classList.remove('tab-pop');
+      void btn.offsetWidth;
+      btn.classList.add('tab-pop');
+      setTimeout(() => btn.classList.remove('tab-pop'), 380);
+    });
+  });
+
+  /* 金额/统计数字变化脉冲 */
+  const pulseIds = ['sumBalance','sumIncome','sumExpense','creditHomeTotal','metricCount','metricAvg','metricMax'];
+  const numObs = new MutationObserver(muts => {
+    muts.forEach(m => {
+      const el = m.target;
+      if(!el || !el.id) return;
+      el.classList.remove('num-pulse');
+      void el.offsetWidth;
+      el.classList.add('num-pulse');
+      clearTimeout(el._pulseTimer);
+      el._pulseTimer = setTimeout(() => el.classList.remove('num-pulse'), 360);
+    });
+  });
+  pulseIds.forEach(id => {
+    const el = document.getElementById(id);
+    if(el) numObs.observe(el, {childList:true, characterData:true, subtree:true});
+  });
+})();
+</script>
 </body>
 </html>
