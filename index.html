@@ -3943,5 +3943,225 @@ html[data-theme] .orb{
   });
 })();
 </script>
+<style id="zhudan-tween-stats-css">
+/* ===== 第二步：图表入场编排 ===== */
+@keyframes zdFadeScale{
+  from{opacity:0;transform:scale(.955)}
+  to{opacity:1;transform:scale(1)}
+}
+@keyframes zdSlideUp{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes zdBarGrow{
+  from{transform:scaleX(0)}
+  to{transform:scaleX(1)}
+}
+@keyframes zdBarRise{
+  from{transform:scaleY(0)}
+  to{transform:scaleY(1)}
+}
+
+#view-stats.zd-anim #donutSvg > *{
+  transform-box:view-box;
+  transform-origin:60px 60px;
+  animation:zdFadeScale .56s cubic-bezier(.22,1,.36,1) both;
+}
+#view-stats.zd-anim #donutSvg > *:nth-child(2){animation-delay:.04s}
+#view-stats.zd-anim #donutSvg > *:nth-child(3){animation-delay:.08s}
+#view-stats.zd-anim #donutSvg > *:nth-child(4){animation-delay:.12s}
+#view-stats.zd-anim #donutSvg > *:nth-child(5){animation-delay:.16s}
+#view-stats.zd-anim #donutSvg > *:nth-child(6){animation-delay:.2s}
+#view-stats.zd-anim #donutSvg > *:nth-child(n+7){animation-delay:.24s}
+
+#view-stats.zd-anim .metric{
+  animation:zdSlideUp .46s cubic-bezier(.22,1,.36,1) both;
+}
+#view-stats.zd-anim .metric:nth-child(1){animation-delay:.04s}
+#view-stats.zd-anim .metric:nth-child(2){animation-delay:.09s}
+#view-stats.zd-anim .metric:nth-child(3){animation-delay:.14s}
+
+#view-stats.zd-anim #statsList .stat-row{
+  animation:zdSlideUp .44s cubic-bezier(.22,1,.36,1) both;
+}
+#view-stats.zd-anim #statsList .stat-row:nth-child(1){animation-delay:.05s}
+#view-stats.zd-anim #statsList .stat-row:nth-child(2){animation-delay:.1s}
+#view-stats.zd-anim #statsList .stat-row:nth-child(3){animation-delay:.15s}
+#view-stats.zd-anim #statsList .stat-row:nth-child(4){animation-delay:.2s}
+#view-stats.zd-anim #statsList .stat-row:nth-child(5){animation-delay:.25s}
+#view-stats.zd-anim #statsList .stat-row:nth-child(6){animation-delay:.3s}
+#view-stats.zd-anim #statsList .stat-row:nth-child(7){animation-delay:.35s}
+#view-stats.zd-anim #statsList .stat-row:nth-child(n+8){animation-delay:.4s}
+
+#view-stats.zd-anim .stat-bar{
+  transform-origin:left center;
+  animation:zdBarGrow .62s cubic-bezier(.22,1,.36,1) both;
+}
+#view-stats.zd-anim #statsList .stat-row:nth-child(1) .stat-bar{animation-delay:.1s}
+#view-stats.zd-anim #statsList .stat-row:nth-child(2) .stat-bar{animation-delay:.15s}
+#view-stats.zd-anim #statsList .stat-row:nth-child(3) .stat-bar{animation-delay:.2s}
+#view-stats.zd-anim #statsList .stat-row:nth-child(4) .stat-bar{animation-delay:.25s}
+#view-stats.zd-anim #statsList .stat-row:nth-child(5) .stat-bar{animation-delay:.3s}
+#view-stats.zd-anim #statsList .stat-row:nth-child(6) .stat-bar{animation-delay:.35s}
+#view-stats.zd-anim #statsList .stat-row:nth-child(n+7) .stat-bar{animation-delay:.4s}
+
+#view-stats.zd-anim #trendChart .trend-col{
+  animation:zdSlideUp .46s cubic-bezier(.22,1,.36,1) both;
+}
+#view-stats.zd-anim #trendChart .trend-col:nth-child(1){animation-delay:.04s}
+#view-stats.zd-anim #trendChart .trend-col:nth-child(2){animation-delay:.1s}
+#view-stats.zd-anim #trendChart .trend-col:nth-child(3){animation-delay:.16s}
+#view-stats.zd-anim #trendChart .trend-col:nth-child(4){animation-delay:.22s}
+#view-stats.zd-anim #trendChart .trend-col:nth-child(5){animation-delay:.28s}
+#view-stats.zd-anim #trendChart .trend-col:nth-child(n+6){animation-delay:.34s}
+
+#view-stats.zd-anim #trendChart .trend-bar{
+  transform-origin:bottom center;
+  animation:zdBarRise .56s cubic-bezier(.22,1,.36,1) both;
+}
+#view-stats.zd-anim #trendChart .trend-col:nth-child(1) .trend-bar{animation-delay:.1s}
+#view-stats.zd-anim #trendChart .trend-col:nth-child(2) .trend-bar{animation-delay:.16s}
+#view-stats.zd-anim #trendChart .trend-col:nth-child(3) .trend-bar{animation-delay:.22s}
+#view-stats.zd-anim #trendChart .trend-col:nth-child(4) .trend-bar{animation-delay:.28s}
+#view-stats.zd-anim #trendChart .trend-col:nth-child(5) .trend-bar{animation-delay:.34s}
+#view-stats.zd-anim #trendChart .trend-col:nth-child(n+6) .trend-bar{animation-delay:.4s}
+
+@media(prefers-reduced-motion:reduce){
+  #view-stats.zd-anim #donutSvg > *,
+  #view-stats.zd-anim .metric,
+  #view-stats.zd-anim #statsList .stat-row,
+  #view-stats.zd-anim .stat-bar,
+  #view-stats.zd-anim #trendChart .trend-col,
+  #view-stats.zd-anim #trendChart .trend-bar{
+    animation:none !important;
+  }
+}
+</style>
+
+<script id="zhudan-tween-stats-js">
+(function(){
+  if(window.__zdTweenStatsInit) return;
+  window.__zdTweenStatsInit = true;
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  /* 1. 数字补间 */
+  var IDS = [
+    'sumBalance','sumIncome','sumExpense','creditHomeTotal',
+    'donutTotal','metricCount','metricAvg','metricMax',
+    'calMonthExp','calActiveDays','calDailyAvg'
+  ];
+
+  function parseNumText(s){
+    if(!s) return null;
+    s = String(s).trim();
+    if(!s || /•|未设置|暂无|—/.test(s)) return null;
+    var m = s.match(/^(.*?)(\d[\d,]*(?:\.\d+)?)([^\d]*)$/);
+    if(!m) return null;
+    var numStr = m[2].replace(/,/g,'');
+    var val = parseFloat(numStr);
+    if(!isFinite(val)) return null;
+    var dot = numStr.indexOf('.');
+    var dec = dot >= 0 ? (numStr.length - dot - 1) : 0;
+    return {prefix:m[1], val:val, suffix:m[3], dec:dec};
+  }
+
+  function onMut(el){
+    var txt = el.textContent;
+    if(txt === el._zdLastText) return;
+
+    if(el._zdRaf){
+      cancelAnimationFrame(el._zdRaf);
+      el._zdRaf = null;
+    }
+
+    var next = parseNumText(txt);
+    var prev = el._zdShown;
+
+    if(!next){
+      el._zdLastText = txt;
+      el._zdShown = null;
+      return;
+    }
+
+    if(!prev || prev.suffix !== next.suffix || prev.prefix !== next.prefix){
+      el.textContent = txt;
+      el._zdLastText = txt;
+      el._zdShown = next;
+      return;
+    }
+
+    var from = prev.val, to = next.val;
+    if(Math.abs(to - from) < 0.005){
+      el.textContent = txt;
+      el._zdLastText = txt;
+      el._zdShown = next;
+      return;
+    }
+
+    var dur = 420;
+    var start = performance.now();
+    el._zdShown = next;
+
+    function step(now){
+      var t = Math.min(1, (now - start) / dur);
+      var ease = 1 - Math.pow(1 - t, 3);
+      var v = from + (to - from) * ease;
+      var out = next.prefix + v.toFixed(next.dec) + next.suffix;
+      el.textContent = out;
+      el._zdLastText = out;
+      if(t < 1){
+        el._zdRaf = requestAnimationFrame(step);
+      }else{
+        el._zdRaf = null;
+        el.textContent = txt;
+        el._zdLastText = txt;
+      }
+    }
+    el._zdRaf = requestAnimationFrame(step);
+  }
+
+  IDS.forEach(function(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el._zdLastText = el.textContent;
+    el._zdShown = parseNumText(el.textContent);
+    var mo = new MutationObserver(function(){ onMut(el); });
+    mo.observe(el, {childList:true, characterData:true, subtree:true});
+  });
+
+  /* 2. 统计图表入场编排 */
+  var statsView = document.getElementById('view-stats');
+  if(statsView){
+    var sRaf = null;
+    function triggerStats(){
+      if(statsView.classList.contains('hidden')) return;
+      if(sRaf) return;
+      sRaf = requestAnimationFrame(function(){
+        sRaf = null;
+        statsView.classList.remove('zd-anim');
+        void statsView.offsetWidth;
+        statsView.classList.add('zd-anim');
+      });
+    }
+
+    var wasHidden = statsView.classList.contains('hidden');
+    new MutationObserver(function(){
+      var nowHidden = statsView.classList.contains('hidden');
+      if(wasHidden && !nowHidden) triggerStats();
+      wasHidden = nowHidden;
+    }).observe(statsView, {attributes:true, attributeFilter:['class']});
+
+    ['statsList','trendChart','donutSvg'].forEach(function(id){
+      var box = document.getElementById(id);
+      if(box){
+        new MutationObserver(function(){ triggerStats(); })
+          .observe(box, {childList:true, subtree:true});
+      }
+    });
+
+    if(!wasHidden) triggerStats();
+  }
+})();
+</script>
 </body>
 </html>
