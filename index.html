@@ -4163,5 +4163,171 @@ html[data-theme] .orb{
   }
 })();
 </script>
+<style id="zhudan-hero-island-css">
+/* ===== 第三步：滚动收拢动态岛 ===== */
+.zd-hero-island{
+  position:fixed;
+  left:50%;
+  top:var(--zd-island-top, 72px);
+  width:min(492px, calc(100vw - 28px));
+  z-index:45;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:8px 12px;
+  border-radius:16px;
+  background:linear-gradient(145deg,var(--surface-strong,var(--surface)),var(--surface));
+  border:1px solid var(--border);
+  box-shadow:var(--shadow),var(--glass-edge);
+  backdrop-filter:blur(var(--blur)) saturate(185%);
+  -webkit-backdrop-filter:blur(var(--blur)) saturate(185%);
+  opacity:0;
+  pointer-events:none;
+  transform:translate3d(-50%,-10px,0) scale(.96);
+  transition:opacity .22s ease, transform .32s cubic-bezier(.22,1,.36,1);
+  will-change:transform, opacity;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.zd-hero-island.show{
+  opacity:1;
+  pointer-events:auto;
+  transform:translate3d(-50%,0,0) scale(1);
+}
+.zd-hero-island::before{
+  content:"";
+  position:absolute;inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:radial-gradient(120% 100% at 50% -30%,rgba(255,255,255,.5),transparent 62%);
+  opacity:.35;
+  mix-blend-mode:screen;
+}
+.zd-hi-main{display:flex;flex-direction:column;gap:1px;min-width:0;position:relative;z-index:1}
+.zd-hi-label{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.3px}
+.zd-hi-bal{
+  font-size:17px;font-weight:900;letter-spacing:-.4px;
+  font-variant-numeric:tabular-nums;
+  color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 1px 0 rgba(255,255,255,.14);
+}
+.zd-hi-flows{display:flex;align-items:center;gap:10px;flex:none;position:relative;z-index:1}
+.zd-hi-flow{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.zd-hi-k{
+  font-style:normal;font-size:9.5px;font-weight:800;
+  padding:1px 5px;border-radius:999px;
+  background:var(--surface2);border:1px solid var(--border-soft);
+  color:var(--muted);
+}
+@media(prefers-reduced-motion:reduce){
+  .zd-hero-island{transition:none !important}
+}
+</style>
+
+<script id="zhudan-hero-island-js">
+(function(){
+  if(window.__zdHeroIslandInit) return;
+  window.__zdHeroIslandInit = true;
+
+  var home = document.getElementById('view-home');
+  var balEl = document.getElementById('sumBalance');
+  var incEl = document.getElementById('sumIncome');
+  var expEl = document.getElementById('sumExpense');
+  if(!home || !balEl) return;
+
+  var heroCard = balEl.closest('.card') || home.querySelector('.card');
+  var topbar = document.querySelector('.topbar-glass') || document.querySelector('.topbar');
+  if(!heroCard || !topbar) return;
+
+  var island = document.createElement('div');
+  island.className = 'zd-hero-island';
+  island.setAttribute('aria-hidden','true');
+  island.innerHTML =
+    '<div class="zd-hi-main">' +
+      '<span class="zd-hi-label">本月结余</span>' +
+      '<b class="zd-hi-bal" id="zdIslandBal"></b>' +
+    '</div>' +
+    '<div class="zd-hi-flows">' +
+      '<span class="zd-hi-flow"><i class="zd-hi-k">收</i><b class="income" id="zdIslandInc"></b></span>' +
+      '<span class="zd-hi-flow"><i class="zd-hi-k">支</i><b class="expense" id="zdIslandExp"></b></span>' +
+    '</div>';
+  document.body.appendChild(island);
+
+  var iBal = document.getElementById('zdIslandBal');
+  var iInc = document.getElementById('zdIslandInc');
+  var iExp = document.getElementById('zdIslandExp');
+
+  function syncData(){
+    if(iBal && balEl) iBal.textContent = balEl.textContent;
+    if(iInc && incEl) iInc.textContent = incEl.textContent;
+    if(iExp && expEl) iExp.textContent = expEl.textContent;
+  }
+  syncData();
+  [balEl, incEl, expEl].forEach(function(el){
+    if(!el) return;
+    new MutationObserver(syncData).observe(el, {childList:true, characterData:true, subtree:true});
+  });
+
+  function updateTop(){
+    var ref = document.querySelector('.topbar-glass') || document.querySelector('.topbar');
+    if(!ref) return;
+    var r = ref.getBoundingClientRect();
+    var top = Math.max(8, r.bottom + 8);
+    island.style.setProperty('--zd-island-top', top + 'px');
+  }
+  updateTop();
+  window.addEventListener('resize', updateTop, {passive:true});
+  window.addEventListener('orientationchange', function(){ setTimeout(updateTop, 120); }, {passive:true});
+  window.addEventListener('load', function(){ setTimeout(updateTop, 60); }, {once:true});
+
+  var isShown = false;
+  var raf = null;
+
+  function shouldShow(){
+    if(home.classList.contains('hidden')) return false;
+    if(document.querySelector('.sub-page.open')) return false;
+    var cr = heroCard.getBoundingClientRect();
+    var ref = document.querySelector('.topbar-glass') || document.querySelector('.topbar');
+    var tr = ref ? ref.getBoundingClientRect() : {bottom: 66};
+    // 带回差，避免临界闪烁
+    if(isShown) return cr.bottom < tr.bottom + 18;
+    return cr.bottom <= tr.bottom + 2;
+  }
+
+  function apply(){
+    raf = null;
+    var show = shouldShow();
+    if(show === isShown) return;
+    isShown = show;
+    island.classList.toggle('show', show);
+    island.setAttribute('aria-hidden', show ? 'false' : 'true');
+  }
+
+  function requestApply(){
+    if(raf) return;
+    raf = requestAnimationFrame(apply);
+  }
+
+  window.addEventListener('scroll', requestApply, {passive:true});
+  window.addEventListener('resize', requestApply, {passive:true});
+
+  var mo = new MutationObserver(requestApply);
+  mo.observe(home, {attributes:true, attributeFilter:['class']});
+  document.querySelectorAll('.sub-page').forEach(function(sp){
+    mo.observe(sp, {attributes:true, attributeFilter:['class']});
+  });
+
+  var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  island.addEventListener('click', function(){
+    if(isShown){
+      window.scrollTo({top:0, behavior: reduced ? 'auto' : 'smooth'});
+    }
+  }, {passive:true});
+
+  requestApply();
+})();
+</script>
 </body>
 </html>
