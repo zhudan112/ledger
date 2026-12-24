@@ -4163,48 +4163,5 @@ html[data-theme] .orb{
   }
 })();
 </script>
-<script id="zd-refresh-back-guard">
-(function(){
-  if(window.__zdRefreshBackGuard) return;
-  window.__zdRefreshBackGuard = true;
-
-  function pushGuard(){
-    try{
-      if(history.state && history.state.__zdG) return;
-      history.pushState({__zdG:1}, '', location.href);
-    }catch(e){}
-  }
-
-  window.addEventListener('popstate', function(){
-    var openMask = document.querySelector('.modal-mask:not(.hidden)');
-    if(openMask){
-      var c = openMask.querySelector('.modal-close,[data-close-modal],#confirmCancel,#closeBudget,#closeRepay,#closeEdit');
-      if(c) c.click(); else openMask.classList.add('hidden');
-      pushGuard();
-      return;
-    }
-    var openSub = document.querySelector('.sub-page.open');
-    if(openSub){
-      var b = openSub.querySelector('[data-close-sub]');
-      if(b) b.click(); else openSub.classList.remove('open');
-      pushGuard();
-      return;
-    }
-    var activeTab = document.querySelector('.tab.active');
-    if(activeTab && activeTab.dataset.tab !== 'home'){
-      var homeTab = document.querySelector('.tab[data-tab="home"]');
-      if(homeTab) homeTab.click();
-      pushGuard();
-      return;
-    }
-    pushGuard();
-  });
-
-  pushGuard();
-  window.addEventListener('pageshow', function(){
-    setTimeout(pushGuard, 50);
-  });
-})();
-</script>
 </body>
 </html>
