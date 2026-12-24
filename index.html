@@ -3362,5 +3362,98 @@ return;
   }, {passive:true});
 })();
 </script>
+<script>
+(function(){
+  if(window.__zhudanMicroFX) return;
+  window.__zhudanMicroFX = true;
+
+  const style = document.createElement('style');
+  style.id = 'zhudan-micro-fx-style';
+  style.textContent = `
+    /* 输入框聚焦边缘高光 */
+    .input:focus, textarea.input:focus, .amount-box:focus-within{
+      background-image:linear-gradient(160deg,var(--surface-strong,var(--surface)),var(--surface2)),radial-gradient(220px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.35),transparent 70%);
+    }
+
+    /* 列表分隔线渐隐 */
+    .item-list .item{position:relative;border-bottom:0}
+    .item-list .item::after{
+      content:"";position:absolute;left:54px;right:12px;bottom:0;height:1px;
+      background:linear-gradient(90deg,transparent,var(--border-soft) 12%,var(--border-soft) 88%,transparent);
+      pointer-events:none;
+    }
+    .item-list .item:last-child::after{display:none}
+
+    /* 卡片边缘微反光 */
+    .card{box-shadow:var(--shadow),var(--glass-edge),inset 1px 0 0 rgba(255,255,255,.28)}
+    html[data-theme="dark"] .card,
+    html[data-theme="ocean"] .card,
+    html[data-theme="forest"] .card,
+    html[data-theme="starship"] .card,
+    html[data-theme="quantum"] .card,
+    html[data-theme="cyber"] .card,
+    html[data-theme="deephatch"] .card,
+    html[data-theme="steam"] .card,
+    html[data-theme="carbon"] .card,
+    html[data-theme="arcade"] .card,
+    html[data-theme="vintage"] .card,
+    html[data-theme="christmas"] .card,
+    html[data-theme="halloween"] .card,
+    html[data-theme="midnight"] .card,
+    html[data-theme="plum"] .card,
+    html[data-theme="aurora"] .card{
+      box-shadow:var(--shadow),var(--glass-edge),inset 1px 0 0 rgba(255,255,255,.06)
+    }
+
+    /* 顶栏滚动时边框渐显 */
+    .topbar-glass{border-color:var(--border)}
+    .topbar.scrolled .topbar-glass{border-color:color-mix(in srgb,var(--accent) 18%,var(--border))}
+
+    /* 按钮水波 */
+    .fx-ripple{
+      position:absolute;border-radius:50%;pointer-events:none;
+      background:radial-gradient(circle,rgba(255,255,255,.55),rgba(255,255,255,0) 70%);
+      transform:scale(0);opacity:.65;
+      animation:fxRipple .48s cubic-bezier(.22,1,.36,1) forwards;
+    }
+    @keyframes fxRipple{to{transform:scale(1);opacity:0}}
+
+    /* 底栏切换光晕 */
+    .tab{position:relative;overflow:hidden}
+    .tab::after{
+      content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+      background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.28),transparent 65%);
+      opacity:0;transition:opacity .25s ease;
+    }
+    .tab.active::after{opacity:1}
+
+    /* 弹窗标题细小高光 */
+    .modal-head h3{letter-spacing:-.2px}
+
+    @media (prefers-reduced-motion: reduce){
+      .fx-ripple{animation:none!important;display:none}
+    }
+  `;
+  document.head.appendChild(style);
+
+  /* 按钮点击水波 */
+  document.addEventListener('pointerdown', e => {
+    if(!e.isPrimary) return;
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const btn = e.target.closest && e.target.closest('.btn-primary,.btn-ghost,.tab,.chip-btn,.mini-btn,.sub-back,.modal-close');
+    if(!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 1.35;
+    const r = document.createElement('span');
+    r.className = 'fx-ripple';
+    r.style.width = r.style.height = size + 'px';
+    r.style.left = (e.clientX - rect.left - size / 2) + 'px';
+    r.style.top = (e.clientY - rect.top - size / 2) + 'px';
+    if(getComputedStyle(btn).position === 'static') btn.style.position = 'relative';
+    btn.appendChild(r);
+    setTimeout(() => r.remove(), 520);
+  }, {passive:true});
+})();
+</script>
 </body>
 </html>
