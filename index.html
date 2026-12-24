@@ -3346,20 +3346,29 @@ return;
     setTimeout(() => wave.remove(), 650);
   }).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 
-  /* 6. 滚动时底栏收拢 */
-  let sRaf = null, scrollTimer = null;
-  window.addEventListener('scroll', () => {
-    if(sRaf) return;
-    sRaf = requestAnimationFrame(() => {
-      sRaf = null;
-      const on = window.scrollY > 18;
-      document.body.classList.toggle('fx-scrolling', on);
-      if(on){
-        clearTimeout(scrollTimer);
-        scrollTimer = setTimeout(() => document.body.classList.remove('fx-scrolling'), 520);
-      }
-    });
-  }, {passive:true});
+  /* 6. 滚动时底栏收拢（方向感知 + 防抖） */
+let sRaf = null, lastScrollY = window.scrollY || 0, isFolded = false;
+window.addEventListener('scroll', () => {
+  if(sRaf) return;
+  sRaf = requestAnimationFrame(() => {
+    sRaf = null;
+    const y = Math.max(0, window.scrollY || 0);
+    const dy = y - lastScrollY;
+    let next = isFolded;
+    if (y < 24) {
+      next = false;            // 回到顶部立即展开
+    } else if (dy > 8 && y > 36) {
+      next = true;             // 向下滚：收拢
+    } else if (dy < -8) {
+      next = false;            // 向上滚：立即展开
+    }
+    if (next !== isFolded) {
+      isFolded = next;
+      document.body.classList.toggle('fx-scrolling', isFolded);
+    }
+    lastScrollY = y;
+  });
+}, {passive:true});
 })();
 </script>
 <script>
