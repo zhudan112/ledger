@@ -5241,5 +5241,27 @@ html[data-theme] .orb{
   };
 })();
 </script>
+<script id="zd-safe-back">
+(function(){
+  if(window.__zdSafeBack) return;
+  window.__zdSafeBack = true;
+  var origBack = history.back.bind(history);
+  history.back = function(){
+    var openSub = document.querySelector('.sub-page.open');
+    var openMask = document.querySelector('.modal-mask:not(.hidden)');
+    if(openMask){
+      var closeBtn = openMask.querySelector('.modal-close,[data-close-modal],#confirmCancel,#closeBudget,#closeRepay,#closeEdit');
+      if(closeBtn){ closeBtn.click(); return; }
+      openMask.classList.add('hidden'); return;
+    }
+    if(openSub){
+      var subBack = openSub.querySelector('[data-close-sub]');
+      if(subBack){ subBack.click(); return; }
+      openSub.classList.remove('open'); return;
+    }
+    if(history.length > 1) return origBack();
+  };
+})();
+</script>
 </body>
 </html>
