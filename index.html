@@ -2289,7 +2289,8 @@ setType('expense');
   renderAll();
 })();
 
-if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{})})}
+
 let deferredPrompt=null;
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
 function refreshInstallUI(){
@@ -2394,17 +2395,28 @@ refreshInstallUI();
     document.body.classList.toggle('sub-open', hasOpen);
   }
 
-  /* 往历史里补一条哨兵 */
-  function pushGuard(){
-    try { history.pushState({ appDepth: 0, rootGuard: true }, ''); } catch(e) {}
+  /* 指针当前是不是停在“最后一层哨兵”上 */
+  function onGuard(){
+    try { return !!(history.state && history.state.__guard === 'guard'); } catch(e){ return false; }
   }
+
+  /* 往历史里补一条哨兵。force=true 一定补，false 只在哨兵丢了时补 */
+  function pushGuard(force){
+    try {
+      if (!force && onGuard()) return;
+      const st = history.state || {};
+      history.pushState({ appDepth: st.appDepth || 0, __guard: 'guard' }, '');
+    } catch(e) {}
+  }
+
 
   /* 只处理“层数变多”：补 push 历史条目；层数变少（按钮关掉）什么都不做 */
   function syncDepth(){
     const d = getDepth();
     if (d > lastDepth) {
       for (let i = lastDepth + 1; i <= d; i++) {
-try { history.pushState({ appDepth: i }, ''); } catch(e) {}
+try { history.pushState({ appDepth: i, __guard: 'layer' }, ''); } catch(e) {}
+
       }
     }
     lastDepth = d;
@@ -2441,12 +2453,14 @@ try { history.pushState({ appDepth: i }, ''); } catch(e) {}
     exitModal.classList.remove('hidden','closing');
   }
 
-  /* 初始历史：一条本页基线 + 一条哨兵 */
+  /* 初始历史：一条本页基线 + 两条哨兵（被浏览器吃掉一条还剩一条） */
   try {
-    history.replaceState({ appDepth: 0 }, '');
-history.pushState({ appDepth: 0, rootGuard: true }, '');
+    history.replaceState({ appDepth: 0, __guard: 'base' }, '');
   } catch(e) {}
+  pushGuard(true);
+  pushGuard(true);
   lastDepth = getDepth();
+
 
   /* 覆盖 switchTab，加入方向动画 */
   const TAB_ORDER = ['home','cal','stats','plan','me'];
@@ -2556,6 +2570,9 @@ if (standalone) {
       }, 60);
     }, 900);
   });
+  /* 用户每次触摸页面：哨兵被浏览器吃掉的话，就在这次手势里补回来 */
+  document.addEventListener('pointerdown', () => { pushGuard(false); }, true);
+  document.addEventListener('touchstart', () => { pushGuard(false); }, { capture: true, passive: true });
 
   /* 观察 class 变化，同步层数与历史 */
   const obs = new MutationObserver(() => {
@@ -2565,7 +2582,7 @@ if (standalone) {
   obs.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
 
   /* 系统返回 / 侧滑 */
-  window.addEventListener('popstate', () => {
+  window.addEventListener('popstate', ev => {
     /* 正在退出：继续往回退 */
     if (allowExit) {
       exitTries++;
@@ -2575,10 +2592,15 @@ if (standalone) {
       return;
     }
 
-    /* 退出确认框开着：返回 = 关闭确认框，并重新挂哨兵 */
+    /* 指针已经退到本页最边缘（state 不是我们挂的，或落在最早的基线条目上）：
+       前方已经没有本页条目了，必须立刻补一条挡住，否则再退一次就离开页面 */
+    const st = ev.state;
+    const strayed = !st || st.__guard === 'base';
+
+    /* 退出确认框开着：返回 = 关闭确认框 */
     if (!exitModal.classList.contains('hidden') && !exitModal.classList.contains('closing')) {
       closeModalAnimated(exitModal);
-      pushGuard();
+      if (strayed) pushGuard(true);
       return;
     }
 
@@ -2588,6 +2610,7 @@ if (standalone) {
       const last = modals[modals.length - 1];
       try { if (last.id === 'confirmModal') confirmCb = null; } catch(_) {}
       closeModalAnimated(last);
+      if (strayed) pushGuard(true);
       return;
     }
 
@@ -2595,37 +2618,43 @@ if (standalone) {
     const subs = document.querySelectorAll('.sub-page.open');
     if (subs.length) {
       subs[subs.length - 1].classList.remove('open');
-return;
+      if (strayed) pushGuard(true);
+      return;
     }
 
     /* 非首页标签：回首页 */
     const activeTabEl = document.querySelector('.tab.active');
     if (activeTabEl && activeTabEl.dataset.tab !== 'home') {
       window.switchTab('home');
+      if (strayed) pushGuard(true);
       return;
     }
 
     /* 已经在首页：重新挂哨兵，弹退出确认 */
-    pushGuard();
+    pushGuard(true);
     showExitModal();
     try { vibrate(); } catch(e) {}
   });
 
-  window.addEventListener('pageshow', e => {
+
+    window.addEventListener('pageshow', e => {
     /* 从 bfcache 回来时把退出状态复位，重新挂哨兵 */
     if (e.persisted) {
       allowExit = false;
       window.__exitTrying = false;
       exitTries = 0;
       try {
-        history.replaceState({ appDepth: 0 }, '');
-        history.pushState({ appDepth: 0, rootGuard: true }, '');
+        history.replaceState({ appDepth: 0, __guard: 'base' }, '');
       } catch(_) {}
+      pushGuard(true);
+      pushGuard(true);
     }
+    pushGuard(false);
     updateSubOpenClass();
     lastDepth = getDepth();
     scheduleSync();
   });
+
 
   /* 刷新后恢复上次停留的 tab 和二级页 */
   try {
