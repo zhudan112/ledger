@@ -4329,5 +4329,375 @@ html[data-theme] .orb{
   requestApply();
 })();
 </script>
+<style id="zhudan-hero-morph-css">
+/* ===== 第三步加强版：汇总卡滚动收缩成胶囊 ===== */
+.zd-hero-island{display:none !important}
+
+.zd-hero-morph{
+  position:fixed;
+  left:0;
+  top:0;
+  width:100px;
+  height:100px;
+  z-index:39;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden;
+  pointer-events:none;
+  will-change:height,border-radius;
+  contain:layout paint;
+}
+.zd-hero-morph:not(.zd-on){display:none}
+
+.zd-hero-morph .zd-morph-big{
+  position:absolute;
+  left:0;
+  top:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  will-change:opacity,transform;
+}
+.zd-hero-morph .zd-morph-big .card{
+  margin:0 !important;
+  width:100% !important;
+  height:100% !important;
+  border-radius:inherit !important;
+  background:transparent !important;
+  border-color:transparent !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+.zd-hero-morph .zd-morph-big .card::before,
+.zd-hero-morph .zd-morph-big .card::after{
+  display:none !important;
+}
+
+.zd-hero-morph .zd-morph-mini{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:8px 12px;
+  opacity:0;
+  pointer-events:none;
+  will-change:opacity;
+}
+.zd-hero-morph .zd-m-mini-main{
+  display:flex;
+  flex-direction:column;
+  gap:1px;
+  min-width:0;
+}
+.zd-hero-morph .zd-m-mini-label{
+  font-size:10px;
+  font-weight:700;
+  color:var(--muted);
+  letter-spacing:.3px;
+}
+.zd-hero-morph .zd-m-mini-bal{
+  font-size:17px;
+  font-weight:900;
+  letter-spacing:-.4px;
+  font-variant-numeric:tabular-nums;
+  color:var(--text);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  text-shadow:0 1px 0 rgba(255,255,255,.14);
+}
+.zd-hero-morph .zd-m-mini-flows{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex:none;
+}
+.zd-hero-morph .zd-m-mini-flow{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  font-size:11.5px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.zd-hero-morph .zd-m-mini-k{
+  font-style:normal;
+  font-size:9.5px;
+  font-weight:800;
+  padding:1px 5px;
+  border-radius:999px;
+  background:var(--surface2);
+  border:1px solid var(--border-soft);
+  color:var(--muted);
+}
+@media(prefers-reduced-motion:reduce){
+  .zd-hero-morph{will-change:auto}
+}
+</style>
+
+<script id="zhudan-hero-morph-js">
+(function(){
+  if(window.__zdHeroMorphInit) return;
+  window.__zdHeroMorphInit = true;
+  window.__zdHeroIslandInit = true;
+
+  document.querySelectorAll('.zd-hero-island').forEach(function(n){ n.remove(); });
+
+  var home = document.getElementById('view-home');
+  var balEl = document.getElementById('sumBalance');
+  var incEl = document.getElementById('sumIncome');
+  var expEl = document.getElementById('sumExpense');
+  if(!home || !balEl) return;
+
+  var hero = balEl.closest('.card') || home.querySelector('.card');
+  var topbar = document.querySelector('.topbar-glass') || document.querySelector('.topbar');
+  if(!hero || !topbar) return;
+
+  var morph = document.createElement('div');
+  morph.className = 'card zd-hero-morph';
+  morph.setAttribute('aria-hidden','true');
+  morph.innerHTML =
+    '<div class="zd-morph-big"></div>' +
+    '<div class="zd-morph-mini">' +
+      '<div class="zd-m-mini-main">' +
+        '<span class="zd-m-mini-label">本月结余</span>' +
+        '<b class="zd-m-mini-bal" id="zdMorphBal"></b>' +
+      '</div>' +
+      '<div class="zd-m-mini-flows">' +
+        '<span class="zd-m-mini-flow"><i class="zd-m-mini-k">收</i><b class="income" id="zdMorphInc"></b></span>' +
+        '<span class="zd-m-mini-flow"><i class="zd-m-mini-k">支</i><b class="expense" id="zdMorphExp"></b></span>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(morph);
+
+  var bigLayer = morph.querySelector('.zd-morph-big');
+  var miniLayer = morph.querySelector('.zd-morph-mini');
+  var mBal = document.getElementById('zdMorphBal');
+  var mInc = document.getElementById('zdMorphInc');
+  var mExp = document.getElementById('zdMorphExp');
+
+  var state = {
+    active:false,
+    p:0,
+    originTopDoc:0,
+    originHeight:0,
+    originLeft:0,
+    originWidth:0,
+    originRadius:22,
+    marginBottom:10,
+    targetTop:0,
+    start:0,
+    dist:110,
+    miniH:54,
+    cloneBuilt:false,
+    needOrigin:true,
+    lastP:-1
+  };
+
+  var raf = null;
+
+  function homeVisible(){
+    return !home.classList.contains('hidden') && !document.querySelector('.sub-page.open');
+  }
+
+  function readOrigin(){
+    var hr = hero.getBoundingClientRect();
+    var tr = topbar.getBoundingClientRect();
+    var cs = getComputedStyle(hero);
+    var y = window.scrollY || window.pageYOffset || 0;
+
+    state.originTopDoc = hr.top + y;
+    state.originHeight = hr.height;
+    state.originLeft = hr.left;
+    state.originWidth = hr.width;
+    state.originRadius = parseFloat(cs.borderRadius) || 22;
+    state.marginBottom = parseFloat(cs.marginBottom) || 10;
+    state.targetTop = tr.bottom + 8;
+    state.start = state.originTopDoc - state.targetTop;
+    state.dist = Math.max(90, state.originHeight * 0.62);
+    state.miniH = 54;
+    state.needOrigin = false;
+  }
+
+  function syncMini(){
+    if(!state.active) return;
+    if(mBal) mBal.textContent = balEl.textContent;
+    if(mInc && incEl) mInc.textContent = incEl.textContent;
+    if(mExp && expEl) mExp.textContent = expEl.textContent;
+  }
+
+  function buildClone(){
+    syncMini();
+    bigLayer.innerHTML = '';
+
+    var clone = hero.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.querySelectorAll('[id]').forEach(function(el){ el.removeAttribute('id'); });
+    clone.querySelectorAll('button,a,input,select,textarea').forEach(function(el){
+      el.tabIndex = -1;
+    });
+
+    clone.style.height = '100%';
+    clone.style.visibility = 'visible';
+    clone.style.opacity = '1';
+
+    bigLayer.style.height = state.originHeight + 'px';
+    bigLayer.appendChild(clone);
+    state.cloneBuilt = true;
+  }
+
+  function resetToFlow(){
+    state.active = false;
+    state.p = 0;
+    state.lastP = -1;
+    state.cloneBuilt = false;
+
+    morph.classList.remove('zd-on');
+    morph.style.pointerEvents = 'none';
+    morph.style.cursor = 'default';
+    morph.setAttribute('aria-hidden','true');
+
+    hero.style.visibility = '';
+    hero.style.height = '';
+    hero.style.overflow = '';
+    hero.style.marginBottom = '';
+    hero.style.willChange = '';
+
+    bigLayer.style.opacity = '';
+    bigLayer.style.transform = '';
+    bigLayer.style.height = '';
+    bigLayer.innerHTML = '';
+    miniLayer.style.opacity = '';
+  }
+
+  function apply(){
+    raf = null;
+
+    if(!homeVisible()){
+      if(state.active) resetToFlow();
+      return;
+    }
+
+    if(state.needOrigin && !state.active){
+      readOrigin();
+    }
+
+    var y = window.scrollY || window.pageYOffset || 0;
+
+    if(!state.active){
+      if(y <= state.start) return;
+
+      state.active = true;
+      buildClone();
+      morph.classList.add('zd-on');
+      hero.style.visibility = 'hidden';
+      hero.style.overflow = 'hidden';
+      hero.style.willChange = 'height, margin-bottom';
+      state.lastP = -1;
+    }
+
+    if(y <= state.start){
+      resetToFlow();
+      return;
+    }
+
+    var p = (y - state.start) / state.dist;
+    if(p < 0) p = 0;
+    if(p > 1) p = 1;
+
+    if(Math.abs(p - state.lastP) < 0.0008) return;
+    state.lastP = p;
+    state.p = p;
+
+    var h = state.originHeight + (state.miniH - state.originHeight) * p;
+    var r = state.originRadius + (18 - state.originRadius) * p;
+    var mb = state.marginBottom * (1 - p);
+
+    hero.style.height = h + 'px';
+    hero.style.marginBottom = mb + 'px';
+
+    morph.style.width = state.originWidth + 'px';
+    morph.style.height = h + 'px';
+    morph.style.left = state.originLeft + 'px';
+    morph.style.top = state.targetTop + 'px';
+    morph.style.borderRadius = r + 'px';
+
+    var bigOp = Math.max(0, 1 - Math.pow(p, 1.25) * 1.55);
+    var miniOp = Math.max(0, Math.min(1, (p - 0.25) / 0.55));
+
+    bigLayer.style.opacity = String(bigOp);
+    bigLayer.style.transform = 'translate3d(0,' + (-p * 12) + 'px,0)';
+    miniLayer.style.opacity = String(miniOp);
+
+    if(p >= 0.98){
+      morph.style.pointerEvents = 'auto';
+      morph.style.cursor = 'pointer';
+      morph.setAttribute('aria-hidden','false');
+    }else{
+      morph.style.pointerEvents = 'none';
+      morph.style.cursor = 'default';
+      morph.setAttribute('aria-hidden','true');
+    }
+  }
+
+  function request(){
+    if(raf) return;
+    raf = requestAnimationFrame(apply);
+  }
+
+  morph.addEventListener('click', function(){
+    if(state.p >= 0.98){
+      var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({top:0, behavior: reduced ? 'auto' : 'smooth'});
+    }
+  }, {passive:true});
+
+  window.addEventListener('scroll', request, {passive:true});
+  window.addEventListener('resize', function(){
+    if(state.active) resetToFlow();
+    state.needOrigin = true;
+    request();
+  }, {passive:true});
+  window.addEventListener('orientationchange', function(){
+    setTimeout(function(){
+      if(state.active) resetToFlow();
+      state.needOrigin = true;
+      request();
+    }, 120);
+  }, {passive:true});
+
+  [balEl, incEl, expEl].forEach(function(el){
+    if(!el) return;
+    new MutationObserver(function(){ syncMini(); })
+      .observe(el, {childList:true, characterData:true, subtree:true});
+  });
+
+  var pageMo = new MutationObserver(function(){
+    if(state.active && !homeVisible()) resetToFlow();
+    state.needOrigin = true;
+    request();
+  });
+  pageMo.observe(home, {attributes:true, attributeFilter:['class']});
+  document.querySelectorAll('.sub-page').forEach(function(sp){
+    pageMo.observe(sp, {attributes:true, attributeFilter:['class']});
+  });
+
+  if(window.ResizeObserver){
+    new ResizeObserver(function(){
+      if(!state.active){
+        state.needOrigin = true;
+        request();
+      }
+    }).observe(hero);
+  }
+
+  state.needOrigin = true;
+  request();
+})();
+</script>
 </body>
 </html>
