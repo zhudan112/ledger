@@ -5480,64 +5480,99 @@ html[data-theme] .orb{
 </script>
 <script id="zhudan-series-restore-js">
 (function(){
-  if(window.__zdSeriesRestoreInit) return;
-  window.__zdSeriesRestoreInit = true;
+  if(window.__zdSeriesRestoreV2) return;
+  window.__zdSeriesRestoreV2 = true;
 
   var KEY = 'zhudan_series_id';
+  var done = false;
+  var restoring = false;
 
-  /* 1. 包装 openSeries，记录当前系列 */
-  if(typeof window.openSeries === 'function' && !window.openSeries.__zdWrapped){
-    var origOpenSeries = window.openSeries;
-    window.openSeries = function(sid){
-      try{ sessionStorage.setItem(KEY, String(sid || '')); }catch(e){}
-      return origOpenSeries.apply(this, arguments);
-    };
-    window.openSeries.__zdWrapped = true;
+  function findSeriesIdByName(name){
+    if(typeof SERIES === 'undefined' || !Array.isArray(SERIES)) return '';
+    for(var i=0;i<SERIES.length;i++){
+      if(SERIES[i].name === name) return SERIES[i].id;
+    }
+    return '';
   }
 
-  /* 2. 关闭 subSeries 时清除记录 */
+  function recordCurrent(){
+    var t = document.getElementById('seriesName') || document.getElementById('seriesTitle');
+    if(!t) return;
+    var id = findSeriesIdByName((t.textContent||'').trim());
+    if(id){
+      try{ sessionStorage.setItem(KEY, id); }catch(e){}
+    }
+  }
+
+  /* 监听系列详情打开/关闭，记录或清除 sid */
   var subSeries = document.getElementById('subSeries');
-  if(subSeries && !subSeries.__zdWatch){
-    subSeries.__zdWatch = true;
+  if(subSeries){
     new MutationObserver(function(){
-      if(!subSeries.classList.contains('open')){
+      if(subSeries.classList.contains('open')){
+        recordCurrent();
+      }else{
         try{ sessionStorage.removeItem(KEY); }catch(e){}
       }
     }).observe(subSeries, {attributes:true, attributeFilter:['class']});
   }
 
-  /* 3. 刷新/恢复后自动回到该系列详情 */
-  function restoreSeries(){
+  function tryRestore(){
+    if(done || restoring) return;
+
     var sid = '';
     try{ sid = sessionStorage.getItem(KEY) || ''; }catch(e){}
-    if(!sid) return;
-    if(typeof SERIES === 'undefined' || !Array.isArray(SERIES)) return;
-    var exists = SERIES.some(function(sr){ return sr.id === sid; });
-    if(!exists) return;
+    if(!sid){ done = true; return; }
 
-    /* 切到“我的”tab */
-    var meTab = document.querySelector('.tab[data-tab="me"]');
-    if(meTab && !meTab.classList.contains('active')){
-      meTab.click();
+    var subSeriesEl = document.getElementById('subSeries');
+    if(subSeriesEl && subSeriesEl.classList.contains('open')){
+      done = true;
+      return;
     }
 
-    /* 打开“外观与皮肤” */
+    /* 等原有恢复流程先把“外观与皮肤”打开 */
     var subApp = document.getElementById('subAppearance');
-    if(subApp && !subApp.classList.contains('open')){
-      subApp.classList.add('open');
+    if(!subApp || !subApp.classList.contains('open')) return;
+
+    restoring = true;
+
+    var seriesName = '';
+    if(typeof SERIES !== 'undefined' && Array.isArray(SERIES)){
+      for(var i=0;i<SERIES.length;i++){
+        if(SERIES[i].id === sid){ seriesName = SERIES[i].name; break; }
+      }
     }
 
-    /* 再打开对应系列详情 */
-    if(typeof window.openSeries === 'function'){
+    /* 模拟点击对应的系列行，走原进入逻辑，保证 history/返回栈一致 */
+    var target = null;
+    var rows = document.querySelectorAll('#seriesList .series-row');
+    rows.forEach(function(r){
+      var n = r.querySelector('.sr-name');
+      if(n && seriesName && n.textContent.indexOf(seriesName) >= 0){
+        target = r;
+      }
+    });
+
+    if(target){
+      target.click();
+    }else if(typeof window.openSeries === 'function'){
       window.openSeries(sid);
     }
+
+    setTimeout(function(){
+      restoring = false;
+      done = true;
+    }, 360);
   }
 
-  /* 等主脚本初始化完成再恢复 */
-  setTimeout(restoreSeries, 80);
-  window.addEventListener('pageshow', function(){
-    setTimeout(restoreSeries, 80);
-  });
+  /* 等外观页打开后再操作；只轮询一次流程 */
+  var tries = 0;
+  var timer = setInterval(function(){
+    tries++;
+    tryRestore();
+    if(done || tries > 60) clearInterval(timer);
+  }, 50);
+
+  setTimeout(function(){ clearInterval(timer); }, 3000);
 })();
 </script>
 </body>
