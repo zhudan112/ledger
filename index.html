@@ -5478,5 +5478,67 @@ html[data-theme] .orb{
   document.addEventListener('touchcancel', endSubTouch, {passive:true});
 })();
 </script>
+<script id="zhudan-series-restore-js">
+(function(){
+  if(window.__zdSeriesRestoreInit) return;
+  window.__zdSeriesRestoreInit = true;
+
+  var KEY = 'zhudan_series_id';
+
+  /* 1. 包装 openSeries，记录当前系列 */
+  if(typeof window.openSeries === 'function' && !window.openSeries.__zdWrapped){
+    var origOpenSeries = window.openSeries;
+    window.openSeries = function(sid){
+      try{ sessionStorage.setItem(KEY, String(sid || '')); }catch(e){}
+      return origOpenSeries.apply(this, arguments);
+    };
+    window.openSeries.__zdWrapped = true;
+  }
+
+  /* 2. 关闭 subSeries 时清除记录 */
+  var subSeries = document.getElementById('subSeries');
+  if(subSeries && !subSeries.__zdWatch){
+    subSeries.__zdWatch = true;
+    new MutationObserver(function(){
+      if(!subSeries.classList.contains('open')){
+        try{ sessionStorage.removeItem(KEY); }catch(e){}
+      }
+    }).observe(subSeries, {attributes:true, attributeFilter:['class']});
+  }
+
+  /* 3. 刷新/恢复后自动回到该系列详情 */
+  function restoreSeries(){
+    var sid = '';
+    try{ sid = sessionStorage.getItem(KEY) || ''; }catch(e){}
+    if(!sid) return;
+    if(typeof SERIES === 'undefined' || !Array.isArray(SERIES)) return;
+    var exists = SERIES.some(function(sr){ return sr.id === sid; });
+    if(!exists) return;
+
+    /* 切到“我的”tab */
+    var meTab = document.querySelector('.tab[data-tab="me"]');
+    if(meTab && !meTab.classList.contains('active')){
+      meTab.click();
+    }
+
+    /* 打开“外观与皮肤” */
+    var subApp = document.getElementById('subAppearance');
+    if(subApp && !subApp.classList.contains('open')){
+      subApp.classList.add('open');
+    }
+
+    /* 再打开对应系列详情 */
+    if(typeof window.openSeries === 'function'){
+      window.openSeries(sid);
+    }
+  }
+
+  /* 等主脚本初始化完成再恢复 */
+  setTimeout(restoreSeries, 80);
+  window.addEventListener('pageshow', function(){
+    setTimeout(restoreSeries, 80);
+  });
+})();
+</script>
 </body>
 </html>
