@@ -417,6 +417,21 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
 .skin-card.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .skin-card .sk-name{font-size:13px;font-weight:800;color:var(--text);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .skin-card .sk-tick{font-size:10px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:999px;padding:1px 6px}
+.skin-card.active{box-shadow:0 0 0 3px var(--accent-soft),0 12px 26px rgba(15,23,42,.10);transform:translateY(-1px)}
+.skin-card .sk-prev{position:relative;height:88px;border-radius:12px;overflow:hidden;margin:0 0 10px;background:var(--p-bg,#fff);border:1px solid rgba(15,23,42,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.skin-card .p-top{position:absolute;left:0;right:0;top:0;height:18px;display:flex;align-items:center;gap:5px;padding:0 8px;background:var(--p-bg)}
+.skin-card .p-dot{width:7px;height:7px;border-radius:50%;background:var(--p-accent);flex:none}
+.skin-card .p-title{height:4px;width:38px;border-radius:2px;background:var(--p-text);opacity:.45}
+.skin-card .p-card{position:absolute;left:9px;right:9px;top:24px;height:30px;border-radius:8px;background:var(--p-surface);box-shadow:0 2px 8px rgba(15,23,42,.10)}
+.skin-card .p-chip{position:absolute;left:16px;top:32px;width:24px;height:14px;border-radius:4px;background:linear-gradient(135deg,var(--p-accent),var(--p-accent2))}
+.skin-card .p-line{position:absolute;left:46px;top:34px;width:54px;height:4px;border-radius:2px;background:var(--p-text);opacity:.22}
+.skin-card .p-line.b{top:42px;width:34px;opacity:.15}
+.skin-card .p-dock{position:absolute;left:9px;right:9px;bottom:7px;height:18px;border-radius:7px;background:var(--p-surface);display:flex;align-items:center;justify-content:space-around}
+.skin-card .p-i{width:9px;height:9px;border-radius:50%;background:var(--p-text);opacity:.2;display:block}
+.skin-card .p-i.on{background:var(--p-accent);opacity:1}
+.skin-card .sk-check{position:absolute;right:9px;bottom:9px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 4px 12px rgba(15,23,42,.22);z-index:3}
+.skin-card.active .sk-name>span:first-child{color:var(--accent)}
+
 #subSeries{z-index:84}
 .series-hero{padding:2px 2px 12px}
 .series-hero .sh-name{font-size:17px;font-weight:850;color:var(--text)}
@@ -1443,6 +1458,22 @@ function renderThemeGrid(){
     box.appendChild(row);
   });
 }
+function skinPreviewHTML(t){
+  const c=t.colors||[];
+  const bg=c[0]||'#eef2ff', a1=c[1]||'#4f7cff', a2=c[2]||a1;
+  const hx=String(bg).replace('#','');
+  const full=hx.length===3?hx.split('').map(x=>x+x).join(''):hx;
+  const r=parseInt(full.substr(0,2),16)||238, g=parseInt(full.substr(2,2),16)||242, b=parseInt(full.substr(4,2),16)||255;
+  const dark=((0.2126*r+0.7152*g+0.0722*b)/255)<0.55;
+  const text=dark?'#f3f4f6':'#1f2937';
+  const surf=dark?'rgba(255,255,255,.15)':'rgba(255,255,255,.72)';
+  return '<div class="sk-prev" style="--p-bg:'+bg+';--p-accent:'+a1+';--p-accent2:'+a2+';--p-text:'+text+';--p-surface:'+surf+'">'
+    +'<div class="p-top"><span class="p-dot"></span><span class="p-title"></span></div>'
+    +'<div class="p-card"></div><div class="p-chip"></div><div class="p-line"></div><div class="p-line b"></div>'
+    +'<div class="p-dock"><i class="p-i on"></i><i class="p-i"></i><i class="p-i"></i><i class="p-i"></i></div>'
+    +'</div>';
+}
+
 function renderSeriesGrid(sid){
   const box=$('seriesGrid');if(!box)return;box.innerHTML='';const s=settings();
   const sr=SERIES.find(x=>x.id===sid)||SERIES[0];
@@ -1452,7 +1483,12 @@ function renderSeriesGrid(sid){
     const fav=isFav(t.id);
     const b=document.createElement('div');
     b.className='skin-card'+(s.theme===t.id?' active':'');
-    b.innerHTML='<div class="sk-name"><span>'+esc(t.name)+'</span>'+(s.theme===t.id?'<span class="sk-tick">已用</span>':'')+'</div><div class="swatches">'+t.colors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</div><span class="sk-fav'+(fav?' on':'')+'">'+(fav?'★':'☆')+'</span>';
+        b.innerHTML='<div class="sk-name"><span>'+esc(t.name)+'</span>'+(s.theme===t.id?'<span class="sk-tick">使用中</span>':'')+'</div>'
+      +skinPreviewHTML(t)
+      +'<div class="swatches">'+t.colors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</div>'
+      +'<span class="sk-fav'+(fav?' on':'')+'">'+(fav?'★':'☆')+'</span>'
+      +(s.theme===t.id?'<span class="sk-check">✓</span>':'');
+
     b.onclick=e=>{
       if(e.target.closest('.sk-fav')){e.stopPropagation();toggleFav(t.id,sid);return;}
       s.theme=t.id;s.accent='';saveDB();applySettings();renderSeriesGrid(sid);toast('已切换：'+t.name);vibrate();
@@ -1462,6 +1498,8 @@ function renderSeriesGrid(sid){
 }
 function openSeries(sid){
   const sr=SERIES.find(x=>x.id===sid);if(!sr)return;
+    try{sessionStorage.setItem('zhudan_last_series',sid)}catch(e){}
+
   $('seriesTitle').textContent=sr.name;
   $('seriesName').textContent=sr.name;
   $('seriesDesc').textContent=sr.desc+' · '+sr.themes.length+' 款皮肤';
@@ -2469,9 +2507,11 @@ try { history.pushState({ appDepth: i, __guard: 'layer' }, ''); } catch(e) {}
     }
     lastDepth = d;
     try {
-      const sub = document.querySelector('.sub-page.open');
-      sessionStorage.setItem('zhudan_last_sub', sub ? sub.id : '');
+            const openSubs = [...document.querySelectorAll('.sub-page.open')];
+      sessionStorage.setItem('zhudan_last_sub', openSubs.length ? openSubs[openSubs.length - 1].id : '');
+      sessionStorage.setItem('zhudan_open_subs', JSON.stringify(openSubs.map(el => el.id)));
     } catch(e) {}
+
   }
 
   function scheduleSync(delay){
@@ -2711,11 +2751,22 @@ if (standalone) {
     if (savedTab && savedTab !== 'home' && TAB_ORDER.includes(savedTab)) {
       window.switchTab(savedTab);
     }
-    const savedSub = sessionStorage.getItem('zhudan_last_sub');
-    if (savedSub) {
-      const subEl = document.getElementById(savedSub);
-      if (subEl && subEl.classList.contains('sub-page')) subEl.classList.add('open');
+        let openIds = [];
+    try { openIds = JSON.parse(sessionStorage.getItem('zhudan_open_subs') || '[]'); } catch(_) { openIds = []; }
+    if (!openIds.length) {
+      const lastSub = sessionStorage.getItem('zhudan_last_sub');
+      if (lastSub) openIds = [lastSub];
     }
+    openIds.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el || !el.classList.contains('sub-page')) return;
+      if (id === 'subSeries') {
+        const sid = sessionStorage.getItem('zhudan_last_series');
+        if (sid) { try { openSeries(sid); return; } catch(_) {} }
+      }
+      el.classList.add('open');
+    });
+
   } catch(e) {}
 
   updateSubOpenClass();
