@@ -4328,77 +4328,94 @@ html[data-theme] .orb{
 
   requestApply();
 })();
-</script>
-<style id="zhudan-hero-sticky-css">
-/* ===== 第三步：汇总卡 sticky 钉住 + 平滑收缩（修复版） ===== */
-.zd-hero-src{
-  position:sticky !important;
-  top:var(--zd-sticky-top, 74px) !important;
-  z-index:30;
-  height:var(--zd-hero-h, auto);
+<style id="zhudan-hero-pro-css">
+/* ===== 第三步终极版：GPU 跟手收缩胶囊 ===== */
+.zd-pro-hidden{visibility:hidden !important}
+
+/* 兜底压掉旧版样式，防止冲突 */
+.zd-hero-src,.zd-hero-src.zd-shrink{
+  position:static !important;
+  top:auto !important;
+  height:auto !important;
+  overflow:visible !important;
+  transition:none !important;
+  will-change:auto !important;
+}
+.zd-hero-morph,.zd-hero-island{display:none !important}
+
+#zdProHero.zd-pro-fx{
+  position:fixed !important;
+  margin:0 !important;
+  padding:0 !important;
+  z-index:45 !important;
+  display:none;
   overflow:hidden;
-  transition:height .42s cubic-bezier(.22,1,.36,1), border-radius .42s cubic-bezier(.22,1,.36,1);
-  will-change:height;
+  box-sizing:border-box;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  background-color:var(--bg) !important;
+  border:1px solid var(--border) !important;
+  box-shadow:0 10px 28px rgba(15,23,42,.16),var(--glass-edge) !important;
+  contain:layout paint style;
+  will-change:height,border-radius;
+  transform:translate3d(0,0,0);
 }
-.zd-hero-src.zd-shrink{
-  height:54px !important;
-  border-radius:18px !important;
-}
-.zd-hero-src .zd-big{
-  opacity:1;
-  visibility:visible;
-  pointer-events:none;
-  transition:opacity .2s ease, visibility 0s linear 0s;
-}
-.zd-hero-src.zd-shrink .zd-big{
-  opacity:0;
-  visibility:hidden;
-  transition:opacity .18s ease, visibility 0s linear .18s;
-}
-.zd-mini{
+
+#zdProHero .zd-pro-big{
   position:absolute;
-  inset:0;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  padding:8px 14px;
-  opacity:0;
-  visibility:hidden;
+  top:0;left:0;width:100%;
   pointer-events:none;
-  transition:opacity .22s ease, visibility 0s linear .22s;
+  will-change:opacity,transform;
 }
-.zd-hero-src.zd-shrink .zd-mini{
-  opacity:1;
-  visibility:visible;
-  pointer-events:auto;
-  transition:opacity .28s ease .06s, visibility 0s linear 0s;
+#zdProHero .zd-pro-big .card{
+  margin:0 !important;
+  width:100% !important;
+  border-radius:inherit !important;
+  background:transparent !important;
+  border-color:transparent !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
 }
-.zd-m-mini-main{display:flex;flex-direction:column;gap:1px;min-width:0}
-.zd-m-mini-label{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.3px}
-.zd-m-mini-bal{
+#zdProHero .zd-pro-big .card::before,
+#zdProHero .zd-pro-big .card::after{display:none !important}
+
+#zdProHero .zd-pro-mini{
+  position:absolute;
+  top:0;left:0;right:0;height:54px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:0 14px;
+  opacity:0;
+  pointer-events:none;
+  will-change:opacity,transform;
+}
+#zdProHero .zd-m-main{display:flex;flex-direction:column;gap:1px;min-width:0}
+#zdProHero .zd-m-lbl{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.3px}
+#zdProHero .zd-m-bal{
   font-size:17px;font-weight:900;letter-spacing:-.4px;
   font-variant-numeric:tabular-nums;color:var(--text);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  text-shadow:0 1px 0 rgba(255,255,255,.14);
 }
-.zd-m-mini-flows{display:flex;align-items:center;gap:10px;flex:none}
-.zd-m-mini-flow{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.zd-m-mini-k{
+#zdProHero .zd-m-flows{display:flex;align-items:center;gap:10px;flex:none}
+#zdProHero .zd-m-flow{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+#zdProHero .zd-m-flow i{
   font-style:normal;font-size:9.5px;font-weight:800;
   padding:1px 5px;border-radius:999px;
   background:var(--surface2);border:1px solid var(--border-soft);
   color:var(--muted);
 }
-@media(prefers-reduced-motion:reduce){
-  .zd-hero-src,.zd-hero-src .zd-big,.zd-mini{transition:none !important}
-}
 </style>
 
-<script id="zhudan-hero-sticky-js">
+<script id="zhudan-hero-pro-js">
 (function(){
-  if(window.__zdHeroStickyV3) return;
+  if(window.__zdHeroProInit) return;
+  window.__zdHeroProInit = true;
+  window.__zdHeroMorphInit = true;
+  window.__zdHeroIslandInit = true;
+  window.__zdHeroStickyV2 = true;
   window.__zdHeroStickyV3 = true;
+
+  document.querySelectorAll('.zd-hero-morph,.zd-hero-island').forEach(function(n){n.remove()});
 
   var home = document.getElementById('view-home');
   var balEl = document.getElementById('sumBalance');
@@ -4410,102 +4427,220 @@ html[data-theme] .orb{
   var hero = balEl.closest('.card') || home.querySelector('.card');
   if(!hero) return;
 
-  function updateStickyTop(){
-    var tr = topbar.getBoundingClientRect();
-    hero.style.setProperty('--zd-sticky-top', (tr.bottom + 8) + 'px');
+  /* 恢复被旧版包装过的节点 */
+  var oldBig = hero.querySelector(':scope > .zd-big');
+  if(oldBig){
+    while(oldBig.firstChild) hero.insertBefore(oldBig.firstChild, oldBig);
+    oldBig.remove();
   }
-  updateStickyTop();
-
-  hero.classList.add('zd-hero-src');
-  var originH = hero.getBoundingClientRect().height;
-  hero.style.setProperty('--zd-hero-h', originH + 'px');
-
-  var big = document.createElement('div');
-  big.className = 'zd-big';
-  var nodes = Array.prototype.slice.call(hero.childNodes);
-  nodes.forEach(function(n){ big.appendChild(n); });
-  hero.appendChild(big);
-
-  var mini = document.createElement('div');
-  mini.className = 'zd-mini';
-  mini.innerHTML =
-    '<div class="zd-m-mini-main">' +
-      '<span class="zd-m-mini-label">本月结余</span>' +
-      '<b class="zd-m-mini-bal" id="zdMMiniBal"></b>' +
-    '</div>' +
-    '<div class="zd-m-mini-flows">' +
-      '<span class="zd-m-mini-flow"><i class="zd-m-mini-k">收</i><b class="income" id="zdMMiniInc"></b></span>' +
-      '<span class="zd-m-mini-flow"><i class="zd-m-mini-k">支</i><b class="expense" id="zdMMiniExp"></b></span>' +
-    '</div>';
-  hero.appendChild(mini);
-
-  var mBal = document.getElementById('zdMMiniBal');
-  var mInc = document.getElementById('zdMMiniInc');
-  var mExp = document.getElementById('zdMMiniExp');
-
-  function sync(){
-    if(mBal && balEl) mBal.textContent = balEl.textContent;
-    if(mInc && incEl) mInc.textContent = incEl.textContent;
-    if(mExp && expEl) mExp.textContent = expEl.textContent;
-  }
-  sync();
-  [balEl, incEl, expEl].forEach(function(el){
-    if(!el) return;
-    new MutationObserver(sync).observe(el, {childList:true, characterData:true, subtree:true});
+  hero.querySelectorAll(':scope > .zd-mini').forEach(function(n){n.remove()});
+  hero.classList.remove('zd-hero-src','zd-shrink','zd-on');
+  ['height','position','top','overflow','visibility','willChange','borderRadius','marginBottom','zIndex','cursor'].forEach(function(p){
+    hero.style.removeProperty(p);
   });
 
-  var isShrunk = false;
+  /* 给要同步的节点打标记 */
+  ['sumBalance','sumIncome','sumExpense','budgetLeft','budgetRight','budgetFill','budgetRow'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) el.setAttribute('data-zd-k', id);
+  });
+
+  /* 固定层 */
+  var fx = document.createElement('div');
+  fx.id = 'zdProHero';
+  fx.className = 'card zd-pro-fx';
+  fx.setAttribute('aria-hidden','true');
+  fx.innerHTML =
+    '<div class="zd-pro-big"></div>' +
+    '<div class="zd-pro-mini">' +
+      '<div class="zd-m-main">' +
+        '<span class="zd-m-lbl">本月结余</span>' +
+        '<b class="zd-m-bal" id="zdProBal"></b>' +
+      '</div>' +
+      '<div class="zd-m-flows">' +
+        '<span class="zd-m-flow"><i>收</i><b class="income" id="zdProInc"></b></span>' +
+        '<span class="zd-m-flow"><i>支</i><b class="expense" id="zdProExp"></b></span>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(fx);
+
+  var pBal = document.getElementById('zdProBal');
+  var pInc = document.getElementById('zdProInc');
+  var pExp = document.getElementById('zdProExp');
+
+  var m = {
+    active:false,
+    built:false,
+    builtH:0,
+    top:74,
+    left:14,
+    width:360,
+    h:140,
+    r:22,
+    startY:0
+  };
+
+  function measure(){
+    var hr = hero.getBoundingClientRect();
+    var tr = topbar.getBoundingClientRect();
+    var cs = getComputedStyle(hero);
+    var y = window.scrollY || window.pageYOffset || 0;
+    m.left = hr.left;
+    m.width = hr.width;
+    m.h = hr.height || 140;
+    m.r = parseFloat(cs.borderRadius) || 22;
+    m.top = tr.bottom + 8;
+    var docTop = hr.top + y;
+    m.startY = Math.max(0, docTop - m.top);
+  }
+
+  function syncMini(){
+    if(pBal) pBal.textContent = balEl.textContent;
+    if(pInc && incEl) pInc.textContent = incEl.textContent;
+    if(pExp && expEl) pExp.textContent = expEl.textContent;
+  }
+
+  function buildBig(){
+    var box = fx.querySelector('.zd-pro-big');
+    if(!box) return;
+    box.innerHTML = '';
+    var clone = hero.cloneNode(true);
+    clone.classList.remove('zd-pro-hidden');
+    clone.removeAttribute('id');
+    clone.querySelectorAll('[id]').forEach(function(el){el.removeAttribute('id')});
+    clone.querySelectorAll('button,a,input,select,textarea').forEach(function(el){el.tabIndex = -1});
+    clone.style.height = m.h + 'px';
+    box.appendChild(clone);
+    m.builtH = m.h;
+    m.built = true;
+    syncClone();
+  }
+
+  function syncClone(){
+    var box = fx.querySelector('.zd-pro-big');
+    if(!box) return;
+    ['sumBalance','sumIncome','sumExpense','budgetLeft','budgetRight'].forEach(function(id){
+      var o = document.getElementById(id);
+      var c = box.querySelector('[data-zd-k="'+id+'"]');
+      if(o && c && c.textContent !== o.textContent) c.textContent = o.textContent;
+    });
+    var of = document.getElementById('budgetFill');
+    var cf = box.querySelector('[data-zd-k="budgetFill"]');
+    if(of && cf && cf.style.width !== of.style.width) cf.style.width = of.style.width;
+    var orow = document.getElementById('budgetRow');
+    var crow = box.querySelector('[data-zd-k="budgetRow"]');
+    if(orow && crow && crow.className !== orow.className) crow.className = orow.className;
+  }
+
+  function deactivate(){
+    if(!m.active) return;
+    m.active = false;
+    hero.classList.remove('zd-pro-hidden');
+    fx.style.display = 'none';
+    fx.style.pointerEvents = 'none';
+    fx.setAttribute('aria-hidden','true');
+  }
+
   var raf = null;
 
-  function check(){
+  function update(){
     raf = null;
-    if(!home || home.classList.contains('hidden')) return;
+    if(home.classList.contains('hidden') || document.querySelector('.sub-page.open')){
+      deactivate();
+      return;
+    }
 
     var y = window.scrollY || window.pageYOffset || 0;
-    var tr = topbar.getBoundingClientRect();
-    var hr = hero.getBoundingClientRect();
-    var should;
 
-    if(y <= 16){
-      should = false;                 // 回到顶部一定展开
-    }else if(isShrunk){
-      should = y > 16 && hr.top <= tr.bottom + 40;  // 回差
-    }else{
-      should = y > 42 && hr.top <= tr.bottom + 20;  // 向下滚一段才收缩
+    if(!m.active && y <= m.startY + 1) return;
+    if(y <= m.startY + 1){
+      deactivate();
+      return;
     }
 
-    if(should !== isShrunk){
-      isShrunk = should;
-      hero.classList.toggle('zd-shrink', should);
-      hero.style.cursor = should ? 'pointer' : '';
+    if(!m.active){
+      m.active = true;
+      hero.classList.add('zd-pro-hidden');
+      if(!m.built || Math.abs(m.builtH - m.h) > 1) buildBig();
+      fx.style.display = 'block';
     }
+
+    var dist = Math.max(20, m.h - 54);
+    var p = (y - m.startY) / dist;
+    if(p < 0) p = 0;
+    if(p > 1) p = 1;
+
+    var curH = m.h - dist * p;
+    var curR = m.r - (m.r - 18) * p;
+
+    fx.style.top = m.top + 'px';
+    fx.style.left = m.left + 'px';
+    fx.style.width = m.width + 'px';
+    fx.style.height = curH + 'px';
+    fx.style.borderRadius = curR + 'px';
+
+    var big = fx.querySelector('.zd-pro-big');
+    var mini = fx.querySelector('.zd-pro-mini');
+    if(big){
+      big.style.opacity = String(Math.max(0, 1 - p * 2.2).toFixed(3));
+      big.style.transform = 'translate3d(0,' + (-p * 8).toFixed(1) + 'px,0)';
+    }
+    if(mini){
+      var mo = Math.max(0, Math.min(1, (p - 0.35) / 0.45));
+      mini.style.opacity = String(mo.toFixed(3));
+      mini.style.transform = 'translate3d(0,' + ((1 - mo) * 6).toFixed(1) + 'px,0)';
+    }
+
+    var full = p > 0.96;
+    fx.style.pointerEvents = full ? 'auto' : 'none';
+    fx.style.cursor = full ? 'pointer' : 'default';
+    fx.setAttribute('aria-hidden', full ? 'false' : 'true');
   }
 
-  function requestCheck(){
+  function request(){
     if(raf) return;
-    raf = requestAnimationFrame(check);
+    raf = requestAnimationFrame(update);
   }
 
-  hero.addEventListener('click', function(e){
-    if(!isShrunk) return;
-    if(e.target && e.target.closest && e.target.closest('button,a,input,select')) return;
-    var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({top:0, behavior: reduced ? 'auto' : 'smooth'});
+  fx.addEventListener('click', function(){
+    if(fx.style.pointerEvents === 'auto'){
+      var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({top:0, behavior: reduced ? 'auto' : 'smooth'});
+    }
   }, {passive:true});
 
-  window.addEventListener('scroll', requestCheck, {passive:true});
+  window.addEventListener('scroll', request, {passive:true});
   window.addEventListener('resize', function(){
-    updateStickyTop();
-    requestCheck();
+    if(m.active) deactivate();
+    measure();
+    request();
   }, {passive:true});
   window.addEventListener('orientationchange', function(){
     setTimeout(function(){
-      updateStickyTop();
-      requestCheck();
+      if(m.active) deactivate();
+      measure();
+      request();
     }, 150);
   }, {passive:true});
 
-  requestCheck();
+  if(window.ResizeObserver){
+    new ResizeObserver(function(){
+      if(!m.active) measure();
+    }).observe(hero);
+  }
+  var mo = new MutationObserver(function(){
+    if(m.active){
+      syncClone();
+      syncMini();
+    }else{
+      syncMini();
+    }
+  });
+  mo.observe(hero, {childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['class','style']});
+
+  syncMini();
+  measure();
+  request();
 })();
 </script>
 </body>
