@@ -3131,5 +3131,236 @@ return;
   });
 })();
 </script>
+<script>
+(function(){
+  if(window.__zhudanPremiumFX) return;
+  window.__zhudanPremiumFX = true;
+
+  const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 1. 注入高级交互样式 */
+  const style = document.createElement('style');
+  style.id = 'zhudan-premium-fx-style';
+  style.textContent = `
+    .card,.topbar-glass,.tabbar-glass,.modal{--gx:50%;--gy:0%}
+
+    /* 液态玻璃跟随高光 */
+    .card::before,.topbar-glass::before,.tabbar-glass::before,.modal::before{
+      inset:0;
+      left:0;right:0;top:0;bottom:0;
+      width:auto;height:auto;
+      background:
+        radial-gradient(260px circle at var(--gx,50%) var(--gy,0%), rgba(255,255,255,.34), rgba(255,255,255,.06) 42%, transparent 70%),
+        linear-gradient(180deg, rgba(255,255,255,.32), transparent 46%);
+      transition:opacity .35s ease;
+    }
+    .amount-box:focus-within .amount-prefix{color:var(--accent)}
+    button:focus-visible,.input:focus-visible,.kp-key:focus-visible{
+      outline:2px solid var(--accent-soft);
+      outline-offset:2px;
+    }
+
+    /* 全局按压景深 */
+    :is(.sub-row,.ch-item,.series-row,.skin-card,.fav-chip,.item,.tpl-chip,.cat-btn,.mini-btn,.btn-ghost,.chip-btn,.sf-chip,.cal-cell,.cal-add-btn,.credit-repay-btn,.book-pill,.acct-del,.kp-key,.tab,.modal-close,.sub-back){
+      transition:transform .16s var(--ease),box-shadow .2s ease,background .2s ease,opacity .18s ease;
+    }
+    :is(.sub-row,.ch-item,.series-row,.skin-card,.fav-chip,.item,.tpl-chip,.cat-btn,.mini-btn,.btn-ghost,.chip-btn,.sf-chip,.cal-cell,.cal-add-btn,.credit-repay-btn,.book-pill,.kp-key,.tab,.modal-close,.sub-back):active{
+      transform:scale(.965);
+    }
+
+    /* 列表交错入场 */
+    @keyframes fxStaggerIn{
+      from{opacity:0;transform:translate3d(0,9px,0) scale(.992)}
+      to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+    }
+    .fx-stagger-in{animation:fxStaggerIn .32s var(--ease) both;animation-delay:calc(var(--fx-i,0) * 26ms)}
+
+    /* 底栏滚动收拢 */
+    .tabbar-glass{transition:transform .3s var(--ease),opacity .3s ease,box-shadow .3s ease,background .3s ease}
+    body.fx-scrolling .tabbar-glass{transform:translateY(3px) scale(.972);opacity:.9}
+
+    /* 选中态立体感 */
+    .type-switch button.active,.seg button.active,.plan-seg button.active{
+      box-shadow:0 5px 14px rgba(0,0,0,.09),inset 0 1.5px 0 rgba(255,255,255,.9),0 0 0 1px rgba(255,255,255,.22);
+      transform:translateY(-.5px);
+    }
+    .cat-btn.active{
+      box-shadow:0 8px 18px var(--accent-soft),inset 0 1.5px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08);
+    }
+
+    /* 底部导航激活图标轻浮动 */
+    @keyframes fxTabFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+    .tab.active svg{
+      filter:drop-shadow(0 2px 5px rgba(255,255,255,.5));
+      animation:fxTabFloat 2.6s ease-in-out infinite;
+    }
+
+    /* 主按钮流光 */
+    .btn-primary{position:relative;overflow:hidden}
+    .btn-primary::after{
+      content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;
+      background:linear-gradient(105deg,transparent,rgba(255,255,255,.48),transparent);
+      transform:skewX(-18deg);pointer-events:none;
+      animation:fxBtnSheen 4.6s ease-in-out infinite;
+    }
+    @keyframes fxBtnSheen{0%,64%{left:-70%}84%,100%{left:130%}}
+
+    /* 数字变化微呼吸 */
+    @keyframes fxNumPop{
+      0%{opacity:.55;filter:blur(1.2px);transform:translateY(1px)}
+      100%{opacity:1;filter:none;transform:none}
+    }
+    .fx-num-pop{animation:fxNumPop .28s var(--ease) both;display:inline-block}
+
+    /* 空状态液态光球 */
+    @keyframes fxEmptyBreath{
+      0%,100%{transform:translateY(0) scale(1);opacity:.82}
+      50%{transform:translateY(-4px) scale(1.06);opacity:1}
+    }
+    .empty::before,.fav-empty::before{
+      content:"";display:block;width:26px;height:26px;margin:0 auto 10px;border-radius:50%;
+      background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.95),var(--accent-soft) 56%,transparent 76%);
+      border:1px solid var(--border);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 6px 16px var(--accent-soft);
+      animation:fxEmptyBreath 2.8s ease-in-out infinite;
+    }
+
+    /* Toast 微弹 */
+    .toast{
+      box-shadow:0 14px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.25);
+      border-color:rgba(255,255,255,.24);
+    }
+    .toast.show{animation:fxToastPop .26s cubic-bezier(.22,1,.36,1)}
+    @keyframes fxToastPop{
+      from{transform:translateX(-50%) translateY(18px) scale(.94);opacity:0}
+      to{transform:translateX(-50%) translateY(0) scale(1);opacity:1}
+    }
+
+    /* 主题切换液态光波 */
+    .fx-theme-wave{
+      position:fixed;inset:0;z-index:95;pointer-events:none;
+      background:radial-gradient(circle at 50% 22%,var(--accent-soft),transparent 62%);
+      animation:fxThemeWave .62s cubic-bezier(.22,1,.36,1) forwards;
+    }
+    @keyframes fxThemeWave{
+      0%{opacity:0;transform:scale(.92)}
+      28%{opacity:.85}
+      100%{opacity:0;transform:scale(1.08)}
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      .fx-stagger-in,.tab.active svg,.btn-primary::after,.fx-num-pop,.empty::before,.fav-empty::before,.toast.show,.fx-theme-wave{
+        animation:none!important;
+      }
+      body.fx-scrolling .tabbar-glass{transform:none;opacity:1}
+    }
+  `;
+  document.head.appendChild(style);
+
+  /* 2. 玻璃跟随高光 */
+  let pmRaf = null, pmEvt = null;
+  function applyGlass(el, x, y){
+    const r = el.getBoundingClientRect();
+    if(!r.width || !r.height) return;
+    el.style.setProperty('--gx', ((x - r.left) / r.width * 100).toFixed(2) + '%');
+    el.style.setProperty('--gy', ((y - r.top) / r.height * 100).toFixed(2) + '%');
+  }
+  document.addEventListener('pointermove', e => {
+    if(reduceMotion() || !e.isPrimary) return;
+    pmEvt = e;
+    if(pmRaf) return;
+    pmRaf = requestAnimationFrame(() => {
+      pmRaf = null;
+      const ev = pmEvt; pmEvt = null;
+      if(!ev || !ev.target || !ev.target.closest) return;
+      const el = ev.target.closest('.card,.topbar-glass,.tabbar-glass,.modal');
+      if(el) applyGlass(el, ev.clientX, ev.clientY);
+    });
+  }, {passive:true});
+
+  /* 3. 列表交错入场 */
+  const staggerTargets = [
+    ['#list', '.day-group'],
+    ['#calDayList', '.item'],
+    ['#statsList', '.stat-row'],
+    ['#tplList', '.tpl-item'],
+    ['#recList', '.rec-item'],
+    ['#bookList', '.book-row'],
+    ['#seriesList', '.series-row'],
+    ['#seriesGrid', '.skin-card'],
+    ['#favList', '.fav-chip'],
+    ['#dueRecurringList', '.due-row'],
+    ['#creditHomeList', '.ch-item'],
+    ['#bookSwitchList', '.book-row']
+  ];
+  function runStagger(){
+    if(reduceMotion()) return;
+    staggerTargets.forEach(([contSel, itemSel]) => {
+      const cont = document.querySelector(contSel);
+      if(!cont) return;
+      const items = cont.querySelectorAll(itemSel);
+      let idx = 0;
+      items.forEach(el => {
+        if(el.dataset.fxStagger) return;
+        el.dataset.fxStagger = '1';
+        el.style.setProperty('--fx-i', String(Math.min(idx++, 9)));
+        el.classList.add('fx-stagger-in');
+      });
+    });
+  }
+  let stRaf = null;
+  const listObserver = new MutationObserver(() => {
+    if(stRaf) return;
+    stRaf = requestAnimationFrame(() => { stRaf = null; runStagger(); });
+  });
+  listObserver.observe(document.body, {childList:true, subtree:true});
+  setTimeout(runStagger, 200);
+
+  /* 4. 数字变化呼吸 */
+  const numIds = ['sumBalance','sumIncome','sumExpense','creditHomeTotal','metricCount','metricAvg','metricMax','budgetLeft','calMonthExp','donutTotal','count'];
+  const numObserver = new MutationObserver(muts => {
+    if(reduceMotion()) return;
+    muts.forEach(m => {
+      const el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+      if(!el || !el.id) return;
+      el.classList.remove('fx-num-pop');
+      void el.offsetWidth;
+      el.classList.add('fx-num-pop');
+    });
+  });
+  numIds.forEach(id => {
+    const el = document.getElementById(id);
+    if(el) numObserver.observe(el, {childList:true, characterData:true, subtree:true});
+  });
+
+  /* 5. 主题切换光波 */
+  let lastTheme = document.documentElement.dataset.theme;
+  new MutationObserver(() => {
+    const th = document.documentElement.dataset.theme;
+    if(th === lastTheme) return;
+    lastTheme = th;
+    if(reduceMotion()) return;
+    const wave = document.createElement('div');
+    wave.className = 'fx-theme-wave';
+    document.body.appendChild(wave);
+    setTimeout(() => wave.remove(), 650);
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+
+  /* 6. 滚动时底栏收拢 */
+  let sRaf = null, scrollTimer = null;
+  window.addEventListener('scroll', () => {
+    if(sRaf) return;
+    sRaf = requestAnimationFrame(() => {
+      sRaf = null;
+      const on = window.scrollY > 18;
+      document.body.classList.toggle('fx-scrolling', on);
+      if(on){
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => document.body.classList.remove('fx-scrolling'), 520);
+      }
+    });
+  }, {passive:true});
+})();
+</script>
 </body>
 </html>
