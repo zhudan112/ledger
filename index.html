@@ -5188,5 +5188,295 @@ html[data-theme] .orb{
   request();
 })();
 </script>
+<style id="zhudan-gesture-css">
+/* ===== 第五步：弹窗下拉 + 二级页边缘右滑 ===== */
+.modal-mask.zd-dragging{
+  transition:none !important;
+}
+.modal-mask.zd-dragging .modal{
+  transition:none !important;
+  animation:none !important;
+  will-change:transform;
+}
+.sub-page.zd-swiping{
+  transition:none !important;
+  will-change:transform;
+  box-shadow:-12px 0 32px rgba(15,23,42,.12) !important;
+}
+.sub-page.zd-swipe-back{
+  transition:transform .28s cubic-bezier(.22,1,.36,1), visibility 0s linear .28s !important;
+}
+@media(prefers-reduced-motion:reduce){
+  .sub-page.zd-swiping,.sub-page.zd-swipe-back{transition:none !important}
+}
+</style>
+
+<script id="zhudan-gesture-js">
+(function(){
+  if(window.__zdGestureInit) return;
+  window.__zdGestureInit = true;
+
+  var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(REDUCED) return;
+
+  var EDGE = 26;          /* 二级页边缘起手宽度 */
+  var MODAL_CLOSE_Y = 88; /* 弹窗关闭距离阈值 */
+  var SUB_CLOSE_X = 86;   /* 二级页返回距离阈值 */
+  var MODAL_VEL = 0.42;   /* 快速下拉速度阈值 px/ms */
+  var SUB_VEL = 0.48;     /* 快速右滑速度阈值 px/ms */
+
+  function now(){ return performance.now ? performance.now() : Date.now(); }
+
+  /* ========== 1. 弹窗下拉关闭 ========== */
+  var mState = null;
+
+  function getOpenMask(){
+    var masks = document.querySelectorAll('.modal-mask:not(.hidden)');
+    return masks.length ? masks[masks.length - 1] : null;
+  }
+
+  function modalCanScroll(modal){
+    if(!modal) return false;
+    return modal.scrollTop <= 0;
+  }
+
+  function closeModalNatively(mask){
+    if(!mask) return;
+    var closeBtn = mask.querySelector('.modal-close,[data-close-modal]');
+    if(mask.id === 'confirmModal'){
+      var cancel = mask.querySelector('#confirmCancel');
+      if(cancel){ cancel.click(); return; }
+    }
+    if(mask.id === 'budgetModal'){
+      var cb = mask.querySelector('#closeBudget');
+      if(cb){ cb.click(); return; }
+    }
+    if(mask.id === 'repayModal'){
+      var cr = mask.querySelector('#closeRepay');
+      if(cr){ cr.click(); return; }
+    }
+    if(mask.id === 'editModal'){
+      var ce = mask.querySelector('#closeEdit');
+      if(ce){ ce.click(); return; }
+    }
+    if(closeBtn){ closeBtn.click(); return; }
+    mask.classList.add('hidden');
+  }
+
+  document.addEventListener('touchstart', function(e){
+    if(e.touches.length !== 1) return;
+    var mask = getOpenMask();
+    if(!mask) return;
+    var modal = mask.querySelector('.modal');
+    if(!modal) return;
+    if(!modalCanScroll(modal)) return;
+
+    var t = e.touches[0];
+    mState = {
+      mask:mask,
+      modal:modal,
+      startX:t.clientX,
+      startY:t.clientY,
+      lastY:t.clientY,
+      lastT:now(),
+      dy:0,
+      active:false,
+      decided:false
+    };
+  }, {passive:true});
+
+  document.addEventListener('touchmove', function(e){
+    if(!mState || e.touches.length !== 1) return;
+    var t = e.touches[0];
+    var dx = t.clientX - mState.startX;
+    var dy = t.clientY - mState.startY;
+
+    if(!mState.decided){
+      if(Math.abs(dy) < 6 && Math.abs(dx) < 6) return;
+      mState.decided = true;
+      if(dy > 0 && Math.abs(dy) > Math.abs(dx) * 1.15 && modalCanScroll(mState.modal)){
+        mState.active = true;
+        mState.mask.classList.add('zd-dragging');
+        mState.modal.style.animation = 'none';
+      }else{
+        mState = null;
+        return;
+      }
+    }
+
+    if(!mState || !mState.active) return;
+
+    var pull = Math.max(0, dy);
+    mState.dy = pull;
+    mState.lastY = t.clientY;
+    mState.lastT = now();
+
+    var modalH = mState.modal.offsetHeight || 400;
+    var damp = pull > modalH * 0.6 ? modalH * 0.6 + (pull - modalH * 0.6) * 0.35 : pull;
+
+    mState.modal.style.transform = 'translate3d(0,' + damp.toFixed(1) + 'px,0)';
+    mState.mask.style.transition = 'none';
+    mState.mask.style.opacity = String(Math.max(.35, 1 - damp / 420));
+
+    if(e.cancelable) e.preventDefault();
+  }, {passive:false});
+
+  function endModalTouch(){
+    if(!mState || !mState.active){
+      mState = null;
+      return;
+    }
+    var st = mState;
+    mState = null;
+
+    var dt = Math.max(1, now() - st.lastT);
+    var vy = (st.dy / dt);
+    var shouldClose = st.dy > MODAL_CLOSE_Y || (st.dy > 28 && vy > MODAL_VEL);
+
+    st.mask.classList.remove('zd-dragging');
+
+    if(shouldClose){
+      st.modal.style.transform = 'translate3d(0,' + (st.modal.offsetHeight + 40) + 'px,0)';
+      st.modal.style.transition = 'transform .24s cubic-bezier(.22,1,.36,1)';
+      st.mask.style.transition = 'opacity .24s ease';
+      st.mask.style.opacity = '0';
+      setTimeout(function(){
+        st.modal.style.transform = '';
+        st.modal.style.transition = '';
+        st.modal.style.animation = '';
+        st.mask.style.transition = '';
+        st.mask.style.opacity = '';
+        closeModalNatively(st.mask);
+      }, 220);
+    }else{
+      st.modal.style.transition = 'transform .32s cubic-bezier(.22,1,.36,1)';
+      st.modal.style.transform = 'translate3d(0,0,0)';
+      st.mask.style.transition = 'opacity .28s ease';
+      st.mask.style.opacity = '';
+      setTimeout(function(){
+        st.modal.style.transform = '';
+        st.modal.style.transition = '';
+        st.modal.style.animation = '';
+        st.mask.style.transition = '';
+      }, 320);
+    }
+  }
+
+  document.addEventListener('touchend', endModalTouch, {passive:true});
+  document.addEventListener('touchcancel', endModalTouch, {passive:true});
+
+  /* ========== 2. 二级页边缘右滑返回 ========== */
+  var sState = null;
+
+  function getTopSubPage(){
+    var open = document.querySelectorAll('.sub-page.open');
+    if(!open.length) return null;
+    var top = open[0], maxZ = -1;
+    open.forEach(function(el){
+      var z = parseInt(getComputedStyle(el).zIndex, 10);
+      if(!isFinite(z)) z = 0;
+      if(z >= maxZ){ maxZ = z; top = el; }
+    });
+    return top;
+  }
+
+  function closeSubNatively(page){
+    if(!page) return;
+    var back = page.querySelector('.sub-back,[data-close-sub]');
+    if(back){ back.click(); return; }
+    page.classList.remove('open');
+  }
+
+  document.addEventListener('touchstart', function(e){
+    if(e.touches.length !== 1) return;
+    if(getOpenMask()) return; /* 弹窗开着时不触发二级页手势 */
+    var page = getTopSubPage();
+    if(!page) return;
+    var t = e.touches[0];
+    if(t.clientX > EDGE) return;
+
+    sState = {
+      page:page,
+      startX:t.clientX,
+      startY:t.clientY,
+      lastX:t.clientX,
+      lastT:now(),
+      dx:0,
+      active:false,
+      decided:false
+    };
+  }, {passive:true});
+
+  document.addEventListener('touchmove', function(e){
+    if(!sState || e.touches.length !== 1) return;
+    var t = e.touches[0];
+    var dx = t.clientX - sState.startX;
+    var dy = t.clientY - sState.startY;
+
+    if(!sState.decided){
+      if(Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      sState.decided = true;
+      if(dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.15){
+        sState.active = true;
+        sState.page.classList.add('zd-swiping');
+        sState.page.style.setProperty('transform', 'translateX(0px)', 'important');
+      }else{
+        sState = null;
+        return;
+      }
+    }
+
+    if(!sState || !sState.active) return;
+
+    var pull = Math.max(0, dx);
+    sState.dx = pull;
+    sState.lastX = t.clientX;
+    sState.lastT = now();
+
+    var w = window.innerWidth || 375;
+    var damp = pull > w * 0.6 ? w * 0.6 + (pull - w * 0.6) * 0.35 : pull;
+
+    sState.page.style.setProperty('transform', 'translateX(' + damp.toFixed(1) + 'px)', 'important');
+
+    if(e.cancelable) e.preventDefault();
+  }, {passive:false});
+
+  function endSubTouch(){
+    if(!sState || !sState.active){
+      sState = null;
+      return;
+    }
+    var st = sState;
+    sState = null;
+
+    var dt = Math.max(1, now() - st.lastT);
+    var vx = st.dx / dt;
+    var w = window.innerWidth || 375;
+    var shouldClose = st.dx > SUB_CLOSE_X || (st.dx > 28 && vx > SUB_VEL);
+
+    st.page.classList.remove('zd-swiping');
+
+    if(shouldClose){
+      st.page.style.removeProperty('transform');
+      st.page.classList.add('zd-swipe-back');
+      st.page.classList.remove('open');
+      setTimeout(function(){
+        st.page.classList.remove('zd-swipe-back');
+        closeSubNatively(st.page);
+      }, 20);
+    }else{
+      st.page.style.setProperty('transform', 'translateX(0px)', 'important');
+      st.page.classList.add('zd-swipe-back');
+      setTimeout(function(){
+        st.page.classList.remove('zd-swipe-back');
+        st.page.style.removeProperty('transform');
+      }, 280);
+    }
+  }
+
+  document.addEventListener('touchend', endSubTouch, {passive:true});
+  document.addEventListener('touchcancel', endSubTouch, {passive:true});
+})();
+</script>
 </body>
 </html>
