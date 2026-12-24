@@ -903,8 +903,13 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
         <button class="btn-ghost" id="copyBackupBtn">复制备份</button>
         <button class="btn-ghost btn-danger" id="clearBtn" style="grid-column:span 2">清空全部数据</button>
       </div>
-      <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+       <input type="file" id="importFile" accept=".json,application/json" class="hidden">
       <div class="desc" style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.6">数据保存在当前浏览器本地。换设备或清理浏览器前，请先导出备份。</div>
+    </div>
+    <div class="card">
+      <div class="section-head" style="margin:0 0 8px"><h2>自动快照</h2><span id="snapInfo">暂无快照</span></div>
+      <div class="desc" style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.6">账目变动前自动留存最近 3 版，误删、误清空或导错备份时可一键回退。</div>
+      <button class="btn-ghost" id="restoreSnapBtn" style="width:100%">恢复上一版</button>
     </div>
   </div>
 </div>
@@ -1191,7 +1196,36 @@ if(!Array.isArray(db.creditAccounts))db.creditAccounts=[];
   return db;
 }
 let DB=normalizeDB(loadDB());
-function saveDB(){normalizeDB(DB);saveJSON(DB_KEY,DB)}
+const SNAP_KEY='ledger_db_snaps';
+function coreFingerprint(o){
+  try{return JSON.stringify({b:o.books||[],d:o.data||{},a:o.accounts||[],ca:o.creditAccounts||[],cr:o.creditRepays||[]})}catch(e){return ''}
+}
+function saveSnapshotOf(prevStr){
+  try{
+    if(!prevStr)return;
+    let snaps=loadJSON(SNAP_KEY,[]);
+    if(!Array.isArray(snaps))snaps=[];
+    if(snaps.length&&snaps[0].raw===prevStr)return;
+    snaps.unshift({t:Date.now(),raw:prevStr});
+    if(snaps.length>3)snaps.length=3;
+    saveJSON(SNAP_KEY,snaps);
+  }catch(e){}
+}
+function saveDB(){
+  normalizeDB(DB);
+  const nextStr=JSON.stringify(DB);
+  try{
+    const prevStr=localStorage.getItem(DB_KEY);
+    if(prevStr&&prevStr!==nextStr){
+      const prevObj=JSON.parse(prevStr);
+      if(coreFingerprint(prevObj)!==coreFingerprint(DB)){
+        saveSnapshotOf(prevStr);
+      }
+    }
+  }catch(e){}
+  try{localStorage.setItem(DB_KEY,nextStr)}catch(e){}
+  try{renderSnapInfo()}catch(e){}
+}
 function activeBook(){return DB.books.find(b=>b.id===DB.activeBook)||DB.books[0]}
 function bookData(){const id=activeBook().id;if(!DB.data[id])DB.data[id]=defaultBookData({});return DB.data[id]}
 function settings(){return DB.settings}
@@ -1455,21 +1489,32 @@ function creditSpentOf(name,ym){
   })});
   return Math.round(sum*100)/100;
 }
+function creditSpentAllOf(name){
+  let sum=0;
+  Object.values(DB.data||{}).forEach(d=>{(d.records||[]).forEach(r=>{
+    if(r.type==='expense'&&(r.account||'默认')===name)sum+=Number(r.amount)||0;
+  })});
+  return Math.round(sum*100)/100;
+}
 function creditPaidOf(name,ym){
   ym=ym||todayStr().slice(0,7);let sum=0;
   (DB.creditRepays||[]).forEach(x=>{if(x.account===name&&String(x.date||'').slice(0,7)===ym)sum+=Number(x.amount)||0});
   return Math.round(sum*100)/100;
 }
+function creditPaidAllOf(name){
+  let sum=0;
+  (DB.creditRepays||[]).forEach(x=>{if(x.account===name)sum+=Number(x.amount)||0});
+  return Math.round(sum*100)/100;
+}
 function creditDueOf(name){
-  const ym=todayStr().slice(0,7);
-  return Math.max(0,Math.round((creditSpentOf(name,ym)-creditPaidOf(name,ym))*100)/100);
+  return Math.max(0,Math.round((creditSpentAllOf(name)-creditPaidAllOf(name))*100)/100);
 }
 function openRepayModal(acc){
   acc=acc||($('account')?$('account').value:'');
   if(!isCreditAccount(acc))return;
-  const due=creditDueOf(acc),paid=creditPaidOf(acc),spent=creditSpentOf(acc);
-  window._repayAcc=acc;
-  $('repayInfo').innerHTML=`<b>${esc(acc)}</b> · 本月已用 <b>${fmt(spent)}</b> · 已还 <b>${fmt(paid)}</b> · 下月还要还 <b>${fmt(due)}</b>`;
+  const due=creditDueOf(acc),paidAll=creditPaidAllOf(acc),spentAll=creditSpentAllOf(acc),spent=creditSpentOf(acc);
+window._repayAcc=acc;
+$('repayInfo').innerHTML=`<b>${esc(acc)}</b> · 累计已用 <b>${fmt(spentAll)}</b>（本月 ${fmt(spent)}） · 累计已还 <b>${fmt(paidAll)}</b> · 当前待还 <b>${fmt(due)}</b>`;
   $('repayInput').value=due>0?due:'';
   $('repayModal').classList.remove('hidden');
   try{scheduleSync(50)}catch(e){}
@@ -1480,8 +1525,8 @@ function updateCreditTip(){
   const acc=$('account')?($('account').value||''):'';
   const isExp=$('btnExpense')&&$('btnExpense').classList.contains('active');
   if(acc&&isExp&&isCreditAccount(acc)){
-    const due=creditDueOf(acc),paid=creditPaidOf(acc),spent=creditSpentOf(acc);
-    el.innerHTML=`<div class="credit-txt">💳 ${esc(acc)} · 已用 <b>${fmt(spent)}</b>${paid>0?` · 已还 <b>${fmt(paid)}</b>`:''} · 待还 <b>${fmt(due)}</b></div><button class="credit-repay-btn" id="creditRepayBtn" type="button">已还款</button>`;
+    const due=creditDueOf(acc),paidAll=creditPaidAllOf(acc),spentAll=creditSpentAllOf(acc);
+el.innerHTML=`<div class="credit-txt">💳 ${esc(acc)} · 累计已用 <b>${fmt(spentAll)}</b>${paidAll>0?` · 已还 <b>${fmt(paidAll)}</b>`:''} · 待还 <b>${fmt(due)}</b></div><button class="credit-repay-btn" id="creditRepayBtn" type="button">已还款</button>`;
 el.classList.remove('hidden');
     const rb=el.querySelector('#creditRepayBtn');if(rb)rb.onclick=()=>openRepayModal(acc);
   }else{
@@ -1539,10 +1584,10 @@ function renderCreditHome(){
   const list=(DB.creditAccounts||[]).filter(a=>accounts().includes(a));
   if(!list.length){box.classList.add('hidden');return}
   let total=0;
-  const rows=list.map(a=>{const spent=creditSpentOf(a),paid=creditPaidOf(a),due=creditDueOf(a);total+=due;return {a,spent,paid,due}});
-  total=Math.round(total*100)/100;
+  const rows=list.map(a=>{const spentAll=creditSpentAllOf(a),spent=creditSpentOf(a),paidAll=creditPaidAllOf(a),due=creditDueOf(a);total+=due;return {a,spentAll,spent,paidAll,due}});
+total=Math.round(total*100)/100;
 $('creditHomeTotal').textContent=fmt(total);
-  $('creditHomeList').innerHTML=rows.map(r=>`<button type="button" class="ch-item" data-acc="${esc(r.a)}"><span class="ch-name">${esc(r.a)}</span><span class="ch-amt">${r.due>0?`待还 ${fmt(r.due)}`:(r.spent>0?'已结清':'暂无消费')}</span></button>`).join('');
+$('creditHomeList').innerHTML=rows.map(r=>`<button type="button" class="ch-item" data-acc="${esc(r.a)}"><span class="ch-name">${esc(r.a)}</span><span class="ch-amt">${r.due>0?`待还 ${fmt(r.due)}`:(r.spentAll>0?'已结清':'暂无消费')}</span></button>`).join('');
   box.querySelectorAll('.ch-item').forEach(btn=>btn.onclick=()=>openRepayModal(btn.dataset.acc));
   box.classList.remove('hidden');
 }
@@ -2081,7 +2126,7 @@ document.querySelectorAll('[data-close-sub]').forEach(b=>b.onclick=()=>b.closest
 $('openBooks').onclick=()=>{$('subBooks').classList.add('open');renderBookList()};
 $('openAppearance').onclick=()=>{renderThemeGrid();$('subAppearance').classList.add('open')};
 $('openOrg').onclick=()=>$('subOrg').classList.add('open');
-$('openData').onclick=()=>$('subData').classList.add('open');
+$('openData').onclick=()=>{renderSnapInfo();$('subData').classList.add('open')};
 
 /* 数据备份 */
 function markBackup(){try{localStorage.setItem('zhudan_last_backup',String(Date.now()))}catch(e){}renderBackupTip()}
@@ -2148,6 +2193,34 @@ $('clearBtn').onclick=()=>{
   },'清空当前',true);
 };
 
+/* 自动快照 */
+function renderSnapInfo(){
+  const el=$('snapInfo');if(!el)return;
+  const snaps=loadJSON(SNAP_KEY,[]);
+  if(!Array.isArray(snaps)||!snaps.length){el.textContent='暂无快照';return}
+  const d=new Date(snaps[0].t),p=n=>String(n).padStart(2,'0');
+  el.textContent=`最近 ${snaps.length} 版 · 最新 ${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+$('restoreSnapBtn').onclick=()=>{
+  const snaps=loadJSON(SNAP_KEY,[]);
+  if(!Array.isArray(snaps)||!snaps.length)return toast('暂无可恢复的快照');
+  const latest=snaps[0];
+  const d=new Date(latest.t),p=n=>String(n).padStart(2,'0');
+  const timeStr=`${p(d.getMonth()+1)}月${p(d.getDate())}日 ${p(d.getHours())}:${p(d.getMinutes())}`;
+  showConfirm('恢复上一版',`将恢复到 ${timeStr} 的账目数据，并覆盖当前全部账本？`,()=>{
+    try{
+      const restored=JSON.parse(latest.raw);
+      DB=normalizeDB(restored);
+      saveJSON(DB_KEY,DB);
+      snaps.shift();
+      saveJSON(SNAP_KEY,snaps);
+      if(!DB.books.find(b=>b.id===DB.activeBook))DB.activeBook=DB.books[0].id;
+      applySettings();renderBookHeader();renderAccountSelects();renderCatTags();
+      renderCatBudgetInputs();renderRecList();renderTplList();renderAll();renderSnapInfo();
+      toast('已恢复到上一版');vibrate();
+    }catch(e){toast('恢复失败：快照已损坏')}
+  },'确认恢复',true);
+};
 /* 我的页摘要 */
 function renderMeInfo(){
   const expCats=getCats('expense').length,incCats=getCats('income').length;
@@ -2160,6 +2233,7 @@ $('dataDesc').textContent=`共 ${d.records.length} 条记录 · 支持 JSON / CS
   const s=settings();const meta=currentTheme();const sr2=seriesOfTheme(meta.id);
   const roundMap={sharp:'直角',std:'标准圆角',soft:'大圆角'};
   $('appearanceDesc').textContent=`${sr2.name} · ${meta.name} · ${roundMap[s.round]||'标准圆角'}${s.privacy?' · 隐私':''}`;
+renderSnapInfo();
 }
 
 /* 导航 */
