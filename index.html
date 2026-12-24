@@ -4330,24 +4330,30 @@ html[data-theme] .orb{
 })();
 </script>
 <style id="zhudan-hero-sticky-css">
-/* ===== 第三步：汇总卡 sticky 钉住 + 平滑收缩 ===== */
+/* ===== 第三步：汇总卡 sticky 钉住 + 平滑收缩（修复版） ===== */
 .zd-hero-src{
   position:sticky !important;
   top:var(--zd-sticky-top, 74px) !important;
   z-index:30;
   height:var(--zd-hero-h, auto);
   overflow:hidden;
-  transition:height .38s cubic-bezier(.22,1,.36,1), border-radius .38s cubic-bezier(.22,1,.36,1);
+  transition:height .42s cubic-bezier(.22,1,.36,1), border-radius .42s cubic-bezier(.22,1,.36,1);
+  will-change:height;
 }
 .zd-hero-src.zd-shrink{
   height:54px !important;
   border-radius:18px !important;
 }
 .zd-hero-src .zd-big{
-  transition:opacity .26s ease;
+  opacity:1;
+  visibility:visible;
+  pointer-events:none;
+  transition:opacity .2s ease, visibility 0s linear 0s;
 }
 .zd-hero-src.zd-shrink .zd-big{
   opacity:0;
+  visibility:hidden;
+  transition:opacity .18s ease, visibility 0s linear .18s;
 }
 .zd-mini{
   position:absolute;
@@ -4356,14 +4362,17 @@ html[data-theme] .orb{
   align-items:center;
   justify-content:space-between;
   gap:10px;
-  padding:8px 12px;
+  padding:8px 14px;
   opacity:0;
+  visibility:hidden;
   pointer-events:none;
-  transition:opacity .26s ease;
+  transition:opacity .22s ease, visibility 0s linear .22s;
 }
 .zd-hero-src.zd-shrink .zd-mini{
   opacity:1;
+  visibility:visible;
   pointer-events:auto;
+  transition:opacity .28s ease .06s, visibility 0s linear 0s;
 }
 .zd-m-mini-main{display:flex;flex-direction:column;gap:1px;min-width:0}
 .zd-m-mini-label{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.3px}
@@ -4388,8 +4397,8 @@ html[data-theme] .orb{
 
 <script id="zhudan-hero-sticky-js">
 (function(){
-  if(window.__zdHeroStickyV2) return;
-  window.__zdHeroStickyV2 = true;
+  if(window.__zdHeroStickyV3) return;
+  window.__zdHeroStickyV3 = true;
 
   var home = document.getElementById('view-home');
   var balEl = document.getElementById('sumBalance');
@@ -4447,21 +4456,42 @@ html[data-theme] .orb{
 
   var isShrunk = false;
   var raf = null;
+
   function check(){
     raf = null;
-    if(hero.offsetParent === null) return;
+    if(!home || home.classList.contains('hidden')) return;
+
+    var y = window.scrollY || window.pageYOffset || 0;
     var tr = topbar.getBoundingClientRect();
     var hr = hero.getBoundingClientRect();
-    var should = hr.top <= tr.bottom + 80;
+    var should;
+
+    if(y <= 16){
+      should = false;                 // 回到顶部一定展开
+    }else if(isShrunk){
+      should = y > 16 && hr.top <= tr.bottom + 40;  // 回差
+    }else{
+      should = y > 42 && hr.top <= tr.bottom + 20;  // 向下滚一段才收缩
+    }
+
     if(should !== isShrunk){
       isShrunk = should;
       hero.classList.toggle('zd-shrink', should);
+      hero.style.cursor = should ? 'pointer' : '';
     }
   }
+
   function requestCheck(){
     if(raf) return;
     raf = requestAnimationFrame(check);
   }
+
+  hero.addEventListener('click', function(e){
+    if(!isShrunk) return;
+    if(e.target && e.target.closest && e.target.closest('button,a,input,select')) return;
+    var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({top:0, behavior: reduced ? 'auto' : 'smooth'});
+  }, {passive:true});
 
   window.addEventListener('scroll', requestCheck, {passive:true});
   window.addEventListener('resize', function(){
@@ -4474,10 +4504,6 @@ html[data-theme] .orb{
       requestCheck();
     }, 150);
   }, {passive:true});
-
-  if(window.ResizeObserver){
-    new ResizeObserver(updateStickyTop).observe(topbar);
-  }
 
   requestCheck();
 })();
