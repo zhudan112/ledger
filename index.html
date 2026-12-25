@@ -7,6 +7,9 @@
 <title>猪蛋记账</title>
 <script id="zd-bg-probe">
 (function(){
+  var ON=false;
+  try{ ON=/[?&]debug=1/.test(location.search) || localStorage.getItem('zd_debug')==='1'; }catch(e){}
+  if(!ON) return;
   var K='zd_bg_log_v1';
   function getLog(){ try{ return JSON.parse(localStorage.getItem(K)||'[]'); }catch(e){ return []; } }
   function putLog(a){ try{ localStorage.setItem(K, JSON.stringify(a.slice(-30))); }catch(e){} }
@@ -56,8 +59,6 @@
 
 <link rel="manifest" href="./manifest.json?v=2">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="icon" href="./icon-192.png" sizes="192x192" type="image/png">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="猪蛋记账">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -382,7 +383,7 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
 .profile-title{font-size:16px;font-weight:850}
 .profile-sub{font-size:12px;color:var(--muted);margin-top:3px}
 .menu-list{display:flex;flex-direction:column;gap:10px}
-.sub-row{display:flex;align-items:center;gap:12px;padding:14px;border-radius:var(--radius-sm);text-align:left;width:100%}
+.sub-row{display:flex;align-items:center;gap:12px;padding:14px;border-radius:var(--radius-sm);text-align:left;width:100%;cursor:pointer}
 .sub-row .ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:var(--surface2);border:1px solid var(--border)}
 .sub-row .txt{flex:1;min-width:0}
 .sub-row .t{font-size:14px;font-weight:800}
@@ -855,11 +856,11 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
 <div class="txt"><div class="t">数据与备份</div><div class="d" id="dataDesc">导出 JSON / CSV · 导入恢复</div></div>
         <div class="arrow">›</div>
       </button>
-      <button class="sub-row" id="installRow">
+      <div class="sub-row" id="installRow" role="button" tabindex="0">
         <div class="ico">📲</div>
         <div class="txt"><div class="t">安装到手机桌面</div><div class="d" id="installDesc">装成独立 App，全屏运行、离线也能记账</div></div>
         <button class="btn-ghost" id="installBtn">安装</button>
-      </button>
+      </div>
     </div>
   </div>
 </div>
@@ -1260,7 +1261,7 @@ function normalizeDB(db){
   if(!db.settings || typeof db.settings!== 'object')db.settings={};
   db.settings.theme=typeof db.settings.theme==='string'?db.settings.theme:'liquid';
   db.settings.accent=typeof db.settings.accent==='string'?db.settings.accent:'';
-  db.settings.round=['std','round','compact'].includes(db.settings.round)?db.settings.round:'std';
+  db.settings.round=['sharp','std','soft'].includes(db.settings.round)?db.settings.round:'std';
   db.settings.privacy=db.settings.privacy===true;
   if(!db.settings.customCats || typeof db.settings.customCats!== 'object')db.settings.customCats={expense:[],income:[]};
   db.settings.customCats.expense=Array.isArray(db.settings.customCats.expense)?db.settings.customCats.expense:[];
@@ -1281,7 +1282,19 @@ function normalizeDB(db){
     })):[];
     d.budget=d.budget&&typeof d.budget==='object'?d.budget:{};
     d.catBudgets=d.catBudgets&&typeof d.catBudgets==='object'?d.catBudgets:{};
-    d.recurring=Array.isArray(d.recurring)?d.recurring:[];
+    d.recurring=Array.isArray(d.recurring)?d.recurring.filter(r=>r&&typeof r==='object').map(r=>({
+      id:r.id||newId(),
+      name:String(r.name||'周期账单'),
+      type:r.type==='income'?'income':'expense',
+      amount:Math.round(Math.abs(Number(r.amount)||0)*100)/100,
+      category:String(r.category||'其他'),
+      account:String(r.account||db.accounts[0]||'默认'),
+      cycle:r.cycle==='weekly'?'weekly':'monthly',
+      day:r.cycle==='weekly'?(Number(r.day)||0):Math.min(Math.max(Number(r.day)||1,1),31),
+      note:String(r.note||''),
+      enabled:r.enabled!==false,
+      lastDone:typeof r.lastDone==='string'?r.lastDone:''
+    })):[];
     d.templates=Array.isArray(d.templates)?d.templates:[];
     d.recentCats=Array.isArray(d.recentCats)?d.recentCats:[];
   });
@@ -1341,7 +1354,11 @@ function saveDB(){
     }
   }catch(e){}
   try{localStorage.setItem(DB_KEY,nextStr)}
-  catch(e){if(typeof toast==='function')toast('保存失败：存储空间不足或浏览器已禁止存储，请导出备份')}
+  catch(e){
+    let saved=false;
+    try{ localStorage.removeItem(SNAP_KEY); localStorage.setItem(DB_KEY,nextStr); saved=true; }catch(_){}
+    if(!saved&&typeof toast==='function')toast('保存失败：存储空间不足或浏览器已禁止存储，请导出备份');
+  }
   try{renderSnapInfo()}catch(e){}
 }
 function activeBook(){return DB.books.find(b=>b.id===DB.activeBook)||DB.books[0]}
@@ -1648,7 +1665,6 @@ const isActive=b.id===DB.activeBook;
 function switchBook(id){
   DB.activeBook=id;saveDB();
   selectedCalDate=todayStr();
-  const tplType='expense';
   renderBookHeader();setType(type);renderAll();renderMeInfo();toast('已切换到：'+activeBook().name);vibrate();
 }
 $('bookSwitcher').onclick=()=>{renderBookSwitchModal();$('bookSwitchModal').classList.remove('hidden')};
@@ -2329,7 +2345,8 @@ const last=Number(localStorage.getItem('zhudan_last_backup')||0);
 }
 function downloadFile(name,content,mime){const blob=new Blob([content],{type:mime});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $('exportBtn').onclick=()=>{
-  if(!bookData().records.length)return toast('当前账本还没有记录可导出');
+  const anyRec=Object.values(DB.data||{}).some(d=>d&&d.records&&d.records.length);
+  if(!anyRec)return toast('还没有任何记录可导出');
   downloadFile(`猪蛋记账备份-${todayStr()}.json`,JSON.stringify({app:'猪蛋记账',version:9,db:DB},null,2),'application/json');
   markBackup();toast('已导出 JSON');
 };
@@ -2372,7 +2389,8 @@ const text=JSON.stringify({db:DB},null,2);
   catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');markBackup();toast('备份已复制')}catch(_){toast('复制失败，请用导出 JSON')}ta.remove()}
 };
 $('clearBtn').onclick=()=>{
-  if(!bookData().records.length&&!activeBook())return toast('当前没有数据');
+  const d0=bookData();
+  if(!d0.records.length&&!Object.keys(d0.budget||{}).length&&!(d0.templates||[]).length&&!(d0.recurring||[]).length)return toast('当前账本还没有数据');
   showConfirm('清空当前账本',`确定清空「${activeBook().name}」的账目、预算、模板和周期账单？此操作不可恢复。`,()=>{
     const d=bookData();d.records=[];d.budget={};d.catBudgets={};d.recurring=[];d.templates=[];d.recentCats=[];
     saveDB();renderAll();renderCats();renderTplList();renderQuickTemplates();renderCatBudgetInputs();renderRecList();renderMeInfo();toast('当前账本已清空');
@@ -2485,6 +2503,7 @@ e.stopPropagation();
   deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(_){}deferredPrompt=null;refreshInstallUI();
 };
 $('installRow').onclick=()=>$('installBtn').click();
+$('installRow').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('installBtn').click();}};
 refreshInstallUI();
 </script>
 <script>
@@ -2558,6 +2577,7 @@ refreshInstallUI();
   let exitTries = 0;       // 退出回退链走了几条
   let syncTimer = null;
   let lastDepth = 0;       // 上一次同步时 DOM 的层数
+  window.__zdRestoringHistory=false;
 
   function getDepth(){
     let d = 0;
@@ -2684,6 +2704,9 @@ if (tab === 'plan' && typeof setPlanTab === 'function') setPlanTab(planTab);
     try {
       sessionStorage.setItem('zhudan_last_tab', tab);
       localStorage.setItem('zhudan_last_tab', tab);
+      if(!window.__zdRestoringHistory && location.hash!==('#'+tab)){
+        history.pushState({appDepth:getDepth(),__guard:'view',view:tab},'', '#'+tab);
+      }
     } catch(e) {}
     scheduleSync();
   };
@@ -2777,6 +2800,15 @@ if (standalone) {
       return;
     }
 
+    /* 哈希视图历史：侧滑直接恢复对应标签页，不越过页面离开 */
+    if(ev.state && ev.state.__guard==='view' && ev.state.view){
+      window.__zdRestoringHistory=true;
+      window.switchTab(ev.state.view);
+      window.__zdRestoringHistory=false;
+      try{history.replaceState({appDepth:0,__guard:'view',view:ev.state.view},'', '#'+ev.state.view)}catch(e){}
+      return;
+    }
+
     /* 指针已经退到本页最边缘（state 不是我们挂的，或落在最早的基线条目上）：
        前方已经没有本页条目了，必须立刻补一条挡住，否则再退一次就离开页面 */
     const st = ev.state;
@@ -2810,7 +2842,10 @@ if (standalone) {
     /* 非首页标签：回首页 */
     const activeTabEl = document.querySelector('.tab.active');
     if (activeTabEl && activeTabEl.dataset.tab !== 'home') {
+      window.__zdRestoringHistory=true;
       window.switchTab('home');
+      window.__zdRestoringHistory=false;
+      try{history.replaceState({appDepth:0,__guard:'view',view:'home'},'', '#home')}catch(e){}
       if (strayed) pushGuard(true);
       return;
     }
@@ -2870,11 +2905,14 @@ if (standalone) {
   updateSubOpenClass();
   const restoredDepth=getDepth();
   try {
-    history.replaceState({ appDepth: 0, __guard: 'base' }, '');
-    for(let i=1;i<=restoredDepth;i++){
-      history.pushState({ appDepth:i, __guard:'restored-layer-'+i }, '');
+    const currentTab=document.querySelector('.tab.active')?.dataset.tab||'home';
+    history.replaceState({ appDepth:0, __guard:'base', view:'home' }, '', '#home');
+    if(currentTab!=='home'){
+      history.pushState({ appDepth:1, __guard:'view', view:currentTab }, '', '#'+currentTab);
     }
-    pushGuard(true);
+    for(let i=1;i<=Math.max(3,restoredDepth+2);i++){
+      history.pushState({ appDepth:i, __guard:'guard', view:currentTab }, '', '#'+currentTab);
+    }
     pushGuard(true);
   } catch(e) {}
   lastDepth=restoredDepth;
