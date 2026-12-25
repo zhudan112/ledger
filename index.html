@@ -1318,7 +1318,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.26';
+const APP_VERSION='2026.12.25.27';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -5206,6 +5206,19 @@ html[data-theme^="neon"] .brand-badge{box-shadow:0 0 18px var(--accent-soft)}
 <style id="zd-art-corner-css">
 html[data-mat="1"] :is(.topbar-glass,.tabbar-glass,.sub-page-bar,.glass){background-image:none,linear-gradient(145deg,var(--surface-strong,var(--surface)),var(--surface))!important}
 html[data-mat="1"] :is(.card,.modal){background-repeat:no-repeat,no-repeat!important;background-position:right 10px bottom 8px,0 0!important;background-size:var(--mat-size,72px 72px),100% 100%!important;background-image:var(--mat-img,none),linear-gradient(145deg,var(--surface-strong,var(--surface)),var(--surface))!important}
+</style>
+
+<style id="zd-special-css">
+html[data-theme="liquid"]{--zd-grad:linear-gradient(135deg,rgba(255,255,255,.92),rgba(219,234,254,.86) 16%,rgba(224,231,255,.84) 32%,rgba(237,233,254,.82) 48%,rgba(250,232,255,.8) 64%,rgba(224,242,254,.82) 80%,rgba(240,253,250,.9));--zd-bg:linear-gradient(140deg,#eef2ff,#e0e7ff 12%,#ede9fe 26%,#fae8ff 40%,#e0f2fe 56%,#d1fae5 72%,#fef3c7 86%,#eef2ff)}
+html[data-theme="hologram"]{--zd-grad:linear-gradient(135deg,rgba(255,255,255,.92),rgba(233,213,255,.84) 14%,rgba(207,250,254,.82) 28%,rgba(254,243,199,.8) 42%,rgba(220,252,231,.82) 56%,rgba(252,231,243,.82) 70%,rgba(224,231,255,.86) 86%,rgba(255,255,255,.92));--zd-bg:linear-gradient(130deg,#f0ecfa,#e9d5ff 12%,#cffafe 26%,#fef3c7 40%,#dcfce7 54%,#fce7f3 68%,#e0e7ff 82%,#f0ecfa)}
+:is(html[data-theme="liquid"],html[data-theme="hologram"]) .ambient{background-image:var(--zd-bg)}
+:is(html[data-theme="liquid"],html[data-theme="hologram"]) :is(.card,.topbar-glass,.tabbar-glass,.modal,.sub-page-bar){background-image:var(--mat-img,none),var(--zd-grad)!important;background-size:var(--mat-size,72px 72px),100% 100%!important;background-repeat:no-repeat,no-repeat!important;background-position:right 10px bottom 8px,0 0!important}
+:is(html[data-theme="liquid"],html[data-theme="hologram"]) .ambient::after{content:"";position:absolute;inset:-12%;background:conic-gradient(from 120deg at 30% 25%,rgba(99,102,241,.34),rgba(56,189,248,.3),rgba(52,211,153,.26),rgba(250,204,21,.24),rgba(244,114,182,.3),rgba(139,92,246,.34));filter:blur(52px);opacity:.8;animation:zdHue 14s linear infinite}
+@keyframes zdHue{to{filter:blur(52px) hue-rotate(360deg)}}
+html[data-theme="hologram"] .ambient::after{background:conic-gradient(from 60deg at 70% 30%,rgba(168,85,247,.34),rgba(34,211,238,.3),rgba(250,204,21,.26),rgba(52,211,153,.26),rgba(244,114,182,.3),rgba(129,140,248,.32));opacity:.85}
+html[data-theme="frost"]{--surface:rgba(255,255,255,.56);--surface-strong:rgba(255,255,255,.7);--surface2:rgba(236,244,250,.5);--surface3:rgba(255,255,255,.3);--blur:36px}
+html[data-theme="frost"] :is(.card,.topbar-glass,.tabbar-glass,.modal,.sub-page-bar){backdrop-filter:blur(36px) saturate(105%)!important;-webkit-backdrop-filter:blur(36px) saturate(105%)!important}
+html[data-theme="frost"] .ambient::after{content:"";position:absolute;inset:0;background:radial-gradient(rgba(255,255,255,.5) .6px,transparent 1px);background-size:4px 4px;opacity:.55}
 </style>
 
 <script id="zd-onboard">
