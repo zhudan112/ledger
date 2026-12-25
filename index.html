@@ -800,9 +800,11 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
   <div id="view-stats" class="hidden">
     <div class="card">
       <div class="seg"><button id="statExpenseBtn" class="active">支出统计</button><button id="statIncomeBtn">收入统计</button></div>
+      <div class="seg" id="statRange"><button data-r="month" class="active">月</button><button data-r="week">周</button><button data-r="year">年</button></div>
       <div class="donut-wrap"><div class="donut"><svg viewBox="0 0 120 120" id="donutSvg"><circle cx="60" cy="60" r="46" fill="none" stroke="var(--surface2)" stroke-width="15"/></svg><div class="donut-center"><div class="t" id="donutLabel">本月支出</div><div class="v" id="donutTotal">¥0.00</div></div></div></div>
       <div class="metric-grid"><div class="metric"><div class="k">笔数</div><div class="v" id="metricCount">0</div></div><div class="metric"><div class="k">日均</div><div class="v" id="metricAvg">¥0</div></div><div class="metric"><div class="k">最大单笔</div><div class="v" id="metricMax">¥0</div></div></div>
 <div id="statsList"></div>
+      <button class="btn-ghost" id="shareStatsBtn" style="width:100%;margin-top:10px">分享成图</button>
     </div>
     <div class="card">
       <div class="section-head" style="margin:0 0 4px"><h2>近 6 个月趋势</h2><span class="mom-badge" id="momBadge">—</span></div>
@@ -991,8 +993,10 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
       <div class="section-head" style="margin:0 0 8px"><h2>本地数据</h2><span id="dataSummary"></span></div>
 <div class="data-btns">
         <button class="btn-ghost" id="exportBtn">导出 JSON</button>
+        <button class="btn-ghost" id="exportBookBtn">导出当前账本</button>
         <button class="btn-ghost" id="exportCsvBtn">导出 CSV</button>
         <button class="btn-ghost" id="importBtn">导入 JSON</button>
+        <button class="btn-ghost" id="mergeImportBtn">合并导入</button>
         <button class="btn-ghost" id="copyBackupBtn">复制备份</button>
         <button class="btn-ghost btn-danger" id="clearBtn" style="grid-column:span 2">清空全部数据</button>
       </div>
@@ -1274,7 +1278,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.12';
+const APP_VERSION='2026.12.25.13';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -2178,10 +2182,17 @@ item.onclick=()=>openEdit(r.id);listEl.appendChild(item);
 function friendlyDate(d){const t=todayStr();if(d===t)return'今天 · '+d.slice(5);const y=new Date();y.setDate(y.getDate()-1);const ys=`${y.getFullYear()}-${pad(y.getMonth()+1)}-${pad(y.getDate())}`;if(d===ys)return'昨天 · '+d.slice(5);return d.slice(5)}
 
 /* 统计 */
+let statRange='month';
+function statRowsFor(){
+  const m=$('month').value||todayStr().slice(0,7),all=bookData().records;
+  if(statRange==='year'){const y=m.slice(0,4);return all.filter(r=>(r.date||'').slice(0,4)===y)}
+  if(statRange==='week'){const e=new Date(todayStr()+'T00:00:00'),s=new Date(e);s.setDate(e.getDate()-6);const ss=`${s.getFullYear()}-${pad(s.getMonth()+1)}-${pad(s.getDate())}`;return all.filter(r=>r.date>=ss&&r.date<=todayStr())}
+  return monthRows(m);
+}
 function renderStats(){
   const m=$('month').value||todayStr().slice(0,7);
-  const rows=monthRows(m),cur=rows.filter(r=>r.type===statType),total=cur.reduce((s,r)=>s+r.amount,0);
-  $('donutLabel').textContent=statType==='expense'?'本月支出':'本月收入';$('donutTotal').textContent=fmtMask(total);
+  const rows=statRowsFor(),cur=rows.filter(r=>r.type===statType),total=cur.reduce((s,r)=>s+r.amount,0);
+  $('donutLabel').textContent=(statType==='expense'?'支出':'收入')+'·'+(statRange==='week'?'近7天':statRange==='year'?'本年':'本月');$('donutTotal').textContent=fmtMask(total);
   const svg=$('donutSvg');while(svg.children.length>1)svg.removeChild(svg.lastChild);
   const byCat={};cur.forEach(r=>{byCat[r.category]=(byCat[r.category]||0)+r.amount});
   const sorted=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);const C=2*Math.PI*46;let offset=0;
@@ -2493,15 +2504,51 @@ $('exportCsvBtn').onclick=()=>{
   const head=['日期','类型','金额','分类','账户','备注'];const lines=[head.join(',')].concat(recs.map(r=>[r.date,r.type==='income'?'收入':'支出',r.amount,r.category,r.account||'默认',r.note||''].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')));
 downloadFile(`猪蛋记账-${activeBook().name}-${todayStr()}.csv`,'\ufeff'+lines.join('\n'),'text/csv;charset=utf-8');markBackup();toast('已导出 CSV');
 };
-$('importBtn').onclick=()=>$('importFile').click();
+$('importBtn').onclick=()=>{window.__zdMerge=false;$('importFile').click()};
+$('mergeImportBtn').onclick=()=>{window.__zdMerge=true;$('importFile').click()};
+$('exportBookBtn').onclick=()=>{
+  const d=bookData();
+  if(!d.records.length&&!Object.keys(d.budget||{}).length)return toast('当前账本还没有记录可导出');
+  const b=activeBook();
+  downloadFile(`猪蛋记账-${b.name}-${todayStr()}.json`,JSON.stringify({app:'猪蛋记账',v:2,book:{name:b.name,icon:b.icon,data:d}},null,2),'application/json');
+  markBackup();toast('已导出当前账本');
+};
+function mergeImportDB(srcDb){
+  const src=normalizeDB(JSON.parse(JSON.stringify(srcDb)));
+  let added=0,dup=0;
+  src.books.forEach(b=>{
+    let tgt=DB.books.find(x=>x.id===b.id)||DB.books.find(x=>x.name===b.name);
+    if(!tgt){const nid='book_'+Date.now()+'_'+Math.floor(Math.random()*900);DB.books.push({id:nid,name:b.name,icon:b.icon||'📘'});DB.data[nid]=defaultBookData({});tgt={id:nid}}
+    const d=DB.data[tgt.id];const ids=new Set(d.records.map(r=>r.id));
+    (src.data[b.id].records||[]).forEach(r=>{if(ids.has(r.id)){dup++}else{d.records.push(r);ids.add(r.id);added++}});
+  });
+  DB.accounts=Array.from(new Set([...(DB.accounts||[]),...(src.accounts||[])]));
+  DB.creditAccounts=Array.from(new Set([...(DB.creditAccounts||[]),...(src.creditAccounts||[])]));
+  saveDB();applySettings();renderBookHeader();renderAccountSelects();renderAll();renderCatTags();renderCatBudgetInputs();renderRecList();renderTplList();renderMeInfo();
+  toast(`合并完成：新增 ${added} 条，跳过重复 ${dup} 条`);
+}
 $('importFile').onchange=e=>{
   const file=e.target.files[0];if(!file)return;
   const reader=new FileReader();
   reader.onload=()=>{
     try{
       const raw=JSON.parse(reader.result);
-      if(raw&&raw.db&&raw.db.books&&raw.db.data){
-        showConfirm('导入全部账本',`将导入 ${raw.db.books.length} 个账本并覆盖当前全部数据，确定继续？`,()=>{
+      const merge=!!window.__zdMerge;
+      if(raw&&raw.book&&raw.book.data){
+        const bk=raw.book,recs=Array.isArray(bk.data.records)?bk.data.records:[];
+        showConfirm('导入账本',`将导入账本「${bk.name||'导入账本'}」（${recs.length} 条记录）${merge?'，与同名账本合并':'，作为新账本'}，继续？`,()=>{
+          const nm=bk.name||'导入账本';
+          const tgt=merge?DB.books.find(x=>x.name===nm):null;
+          let tid;
+          if(tgt){tid=tgt.id}else{tid='book_'+Date.now()+'_'+Math.floor(Math.random()*900);DB.books.push({id:tid,name:nm,icon:String(bk.icon||'📘').slice(0,2)});DB.data[tid]=defaultBookData({})}
+          const d=DB.data[tid],ids=new Set(d.records.map(r=>r.id));let add=0;
+          recs.forEach(r=>{const rr={id:r.id||newId(),type:r.type==='income'?'income':'expense',amount:Math.round(Math.abs(Number(r.amount)||0)*100)/100,category:String(r.category||'其他'),note:String(r.note||''),account:String(r.account||DB.accounts[0]||'默认'),date:isValidDate(r.date)?r.date:todayStr()};if(!ids.has(rr.id)){d.records.push(rr);ids.add(rr.id);add++}});
+          DB.activeBook=tid;
+          saveDB();applySettings();renderBookHeader();renderAccountSelects();renderAll();renderCatTags();renderCatBudgetInputs();renderRecList();renderTplList();renderMeInfo();toast('已导入账本：新增 '+add+' 条');
+        },'导入');
+      }else if(raw&&raw.db&&raw.db.books&&raw.db.data){
+        if(merge){showConfirm('合并导入',`将合并 ${raw.db.books.length} 个账本的数据（保留现有记录，不覆盖），继续？`,()=>{mergeImportDB(raw.db)},'合并导入')}
+        else showConfirm('导入全部账本',`将导入 ${raw.db.books.length} 个账本并覆盖当前全部数据，确定继续？`,()=>{
           DB=raw.db;if(!DB.settings.customCats)DB.settings.customCats={expense:[],income:[]};
           if(!DB.books.find(b=>b.id===DB.activeBook))DB.activeBook=DB.books[0].id;
           saveDB();applySettings();renderBookHeader();renderAccountSelects();renderAll();renderCatTags();renderCatBudgetInputs();renderRecList();renderTplList();renderMeInfo();toast('导入成功');
@@ -2598,6 +2645,24 @@ function switchTab(tab){
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>window.switchTab(b.dataset.tab));
 $('statExpenseBtn').onclick=()=>{statType='expense';$('statExpenseBtn').classList.add('active');$('statIncomeBtn').classList.remove('active');renderStats()};
 $('statIncomeBtn').onclick=()=>{statType='income';$('statIncomeBtn').classList.add('active');$('statExpenseBtn').classList.remove('active');renderStats()};
+document.querySelectorAll('#statRange button').forEach(b=>b.onclick=()=>{statRange=b.dataset.r;document.querySelectorAll('#statRange button').forEach(x=>x.classList.toggle('active',x===b));renderStats();vibrate()});
+$('shareStatsBtn').onclick=()=>{
+  try{
+    const m=$('month').value||todayStr().slice(0,7);
+    const rows=statRowsFor().filter(r=>r.type===statType),total=rows.reduce((s,r)=>s+r.amount,0);
+    const byCat={};rows.forEach(r=>{byCat[r.category]=(byCat[r.category]||0)+r.amount});
+    const sorted=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    const c=document.createElement('canvas');c.width=720;c.height=900;const g=c.getContext('2d');
+    g.fillStyle='#0f172a';g.fillRect(0,0,720,900);
+    g.fillStyle='#fff';g.font='700 34px sans-serif';g.fillText('猪蛋记账 · 收支报告',40,80);
+    g.font='400 22px sans-serif';g.fillStyle='#93a3b8';g.fillText((statType==='expense'?'支出':'收入')+' · '+(statRange==='week'?'近7天':statRange==='year'?m.slice(0,4)+'年':m.replace('-','年')+'月'),40,122);
+    g.fillStyle='#fff';g.font='800 56px sans-serif';g.fillText(fmt(total),40,214);
+    let y=300;const max=sorted.length?sorted[0][1]:1;
+    sorted.forEach(([k,v])=>{g.font='600 24px sans-serif';g.fillStyle='#e2e8f0';g.fillText(k,40,y);g.font='600 22px sans-serif';g.fillStyle='#93a3b8';g.fillText(fmt(v),560,y);g.fillStyle='#1e293b';g.fillRect(40,y+14,640,14);g.fillStyle=hashColor(k);g.fillRect(40,y+14,Math.max(6,640*(v/max)),14);y+=64;});
+    g.fillStyle='#64748b';g.font='400 18px sans-serif';g.fillText('共 '+rows.length+' 笔 · 生成于 '+todayStr(),40,868);
+    c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='猪蛋记账-报告-'+todayStr()+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('已生成分享图')},'image/png');
+  }catch(e){toast('生成失败')}
+};
 
 $('backupTipGo').onclick=()=>{const el=$('subData');if(el)el.classList.add('open')};
 $('backupTipClose').onclick=()=>{try{localStorage.setItem('zhudan_backup_dismiss',todayStr())}catch(e){}renderBackupTip()};
