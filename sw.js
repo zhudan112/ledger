@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zhudan-pwa-v10';
+const CACHE_NAME = 'zhudan-pwa-v11';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', event => {

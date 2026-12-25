@@ -2431,6 +2431,10 @@ function switchTab(tab){
   if(tab==='stats')renderStats();
   if(tab==='plan')setPlanTab(planTab);
   if(tab==='me')renderMeInfo();
+  try {
+    sessionStorage.setItem('zhudan_last_tab',tab);
+    localStorage.setItem('zhudan_last_tab',tab);
+  } catch(e){}
   window.scrollTo({top:0,behavior:'smooth'});vibrate();
 }
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
@@ -2595,9 +2599,12 @@ try { history.pushState({ appDepth: i, __guard: 'layer' }, ''); } catch(e) {}
     }
     lastDepth = d;
     try {
-            const openSubs = [...document.querySelectorAll('.sub-page.open')];
+      const openSubs = [...document.querySelectorAll('.sub-page.open')];
+      const ids=JSON.stringify(openSubs.map(el => el.id));
       sessionStorage.setItem('zhudan_last_sub', openSubs.length ? openSubs[openSubs.length - 1].id : '');
-      sessionStorage.setItem('zhudan_open_subs', JSON.stringify(openSubs.map(el => el.id)));
+      sessionStorage.setItem('zhudan_open_subs', ids);
+      localStorage.setItem('zhudan_last_sub', openSubs.length ? openSubs[openSubs.length - 1].id : '');
+      localStorage.setItem('zhudan_open_subs', ids);
     } catch(e) {}
 
   }
@@ -2676,7 +2683,10 @@ if (tab === 'plan' && typeof setPlanTab === 'function') setPlanTab(planTab);
     }
     window.scrollTo({ top: 0, behavior: oldIdx === newIdx ? 'smooth' : 'auto' });
     try { vibrate(); } catch(e) {}
-    try { sessionStorage.setItem('zhudan_last_tab', tab); } catch(e) {}
+    try {
+      sessionStorage.setItem('zhudan_last_tab', tab);
+      localStorage.setItem('zhudan_last_tab', tab);
+    } catch(e) {}
     scheduleSync();
   };
 
@@ -2835,14 +2845,16 @@ if (standalone) {
 
   /* 刷新后恢复上次停留的 tab 和二级页 */
   try {
-    const savedTab = sessionStorage.getItem('zhudan_last_tab');
+    const savedTab = localStorage.getItem('zhudan_last_tab') || sessionStorage.getItem('zhudan_last_tab');
     if (savedTab && savedTab !== 'home' && TAB_ORDER.includes(savedTab)) {
       window.switchTab(savedTab);
     }
-        let openIds = [];
-    try { openIds = JSON.parse(sessionStorage.getItem('zhudan_open_subs') || '[]'); } catch(_) { openIds = []; }
+    let openIds = [];
+    try {
+      openIds = JSON.parse(localStorage.getItem('zhudan_open_subs') || sessionStorage.getItem('zhudan_open_subs') || '[]');
+    } catch(_) { openIds = []; }
     if (!openIds.length) {
-      const lastSub = sessionStorage.getItem('zhudan_last_sub');
+      const lastSub = localStorage.getItem('zhudan_last_sub') || sessionStorage.getItem('zhudan_last_sub');
       if (lastSub) openIds = [lastSub];
     }
     openIds.forEach(id => {
