@@ -60,6 +60,12 @@ python -m http.server 5173
 
 ## 更新日志
 
+### 2026-12-25 修复版（十七）：IndexedDB 兜底备份（B3）
+
+- `saveDB()` 每次保存后 800ms 防抖写一份 JSON 到 IndexedDB（`zhudan_idb / kv / db`），localStorage 仍是主存储
+- 数据页新增「从本机兜底备份恢复」按钮；若 localStorage 里没有记录但 IndexedDB 有，会弹 toast 提示一键恢复
+- `APP_VERSION` → `2026.12.25.17`，`sw.js` → `zhudan-pwa-v30`
+
 ### 2026-12-25 修复版（十六）：按钮风格系统 + 卡通系列皮肤
 
 - 外观页新增「按钮风格」：自动 / 卡通 / 像素 / 霓虹 / 拟物 / 线稿，写入 `html[data-style]`

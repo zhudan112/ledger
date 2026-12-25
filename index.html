@@ -1017,6 +1017,7 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
       <div class="desc" style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.6">账目变动前自动留存最近 3 版，误删、误清空或导错备份时可一键回退。</div>
       <div id="snapList"></div>
       <button class="btn-ghost" id="restoreSnapBtn" style="width:100%">恢复上一版</button>
+      <button class="btn-ghost" id="idbRestoreBtn" style="width:100%;margin-top:8px">从本机兜底备份恢复</button>
     </div>
   </div>
 </div>
@@ -1308,7 +1309,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.16';
+const APP_VERSION='2026.12.25.17';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -1470,6 +1471,17 @@ function saveSnapshotOf(prevStr){
     saveJSON(SNAP_KEY,snaps);
   }catch(e){}
 }
+const IDB_NAME='zhudan_idb',IDB_STORE='kv';
+function idbOpen(){return new Promise((res,rej)=>{try{const r=indexedDB.open(IDB_NAME,1);r.onupgradeneeded=()=>{try{r.result.createObjectStore(IDB_STORE)}catch(e){}};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+function idbPut(k,v){return idbOpen().then(db=>new Promise((res,rej)=>{try{const tx=db.transaction(IDB_STORE,'readwrite');tx.objectStore(IDB_STORE).put(v,k);tx.oncomplete=()=>{db.close();res()};tx.onerror=()=>{db.close();rej(tx.error)}}catch(e){rej(e)}}))}
+function idbGet(k){return idbOpen().then(db=>new Promise((res,rej)=>{try{const tx=db.transaction(IDB_STORE,'readonly');const rq=tx.objectStore(IDB_STORE).get(k);rq.onsuccess=()=>{db.close();res(rq.result)};rq.onerror=()=>{db.close();rej(rq.error)}}catch(e){rej(e)}}))}
+let _idbTimer=null;
+function idbMirror(){try{clearTimeout(_idbTimer);_idbTimer=setTimeout(()=>{try{idbPut('db',JSON.stringify(DB)).catch(()=>{})}catch(e){}},800)}catch(e){}}
+function applyRestored(obj){
+  DB=normalizeDB(obj);
+  if(!DB.books.find(b=>b.id===DB.activeBook))DB.activeBook=DB.books[0].id;
+  saveDB();applySettings();renderBookHeader();renderAccountSelects();renderAll();renderCatTags();renderCatBudgetInputs();renderRecList();renderTplList();renderMeInfo();
+}
 function saveDB(){
   normalizeDB(DB);
   const nextStr=JSON.stringify(DB);
@@ -1482,6 +1494,7 @@ function saveDB(){
       }
     }
   }catch(e){}
+  try{idbMirror()}catch(e){}
   try{localStorage.setItem(DB_KEY,nextStr)}
   catch(e){
     let saved=false;
@@ -2666,6 +2679,7 @@ function restoreSnapshot(idx){
   },'确认恢复',true);
 }
 $('restoreSnapBtn').onclick=()=>restoreSnapshot(0);
+$('idbRestoreBtn').onclick=()=>{idbGet('db').then(raw=>{if(!raw)return toast('本机兜底备份为空');let o=null;try{o=JSON.parse(raw)}catch(e){}if(!o)return toast('备份已损坏');showConfirm('从本机兜底备份恢复','将用 IndexedDB 里最近一次保存覆盖当前全部账本？',()=>{applyRestored(o);toast('已从兜底备份恢复')},'确认恢复',true)}).catch(()=>toast('读取失败，可能浏览器不支持'))};
 /* 我的页摘要 */
 function renderMeInfo(){
   const expCats=getCats('expense').length,incCats=getCats('income').length;
@@ -5052,6 +5066,21 @@ html[data-theme^="neon"] .brand-badge{box-shadow:0 0 18px var(--accent-soft)}
     document.title='TEST '+(out.filter(function(x){return x.indexOf('FAIL')===0}).length?'HAS FAIL':'ALL PASS')+' ('+out.length+')';
   },900);
 })();
+</script>
+
+<script id="zd-idb-boot">
+setTimeout(function(){
+  try{
+    if(Object.values(DB.data||{}).some(function(d){return d&&d.records&&d.records.length}))return;
+    if(typeof idbGet!=='function')return;
+    idbGet('db').then(function(raw){
+      if(!raw)return;
+      var o=null;try{o=JSON.parse(raw)}catch(e){}
+      if(!(o&&o.data&&Object.values(o.data).some(function(d){return d&&d.records&&d.records.length})))return;
+      toast('检测到本机兜底备份','恢复',function(){applyRestored(o);toast('已从兜底备份恢复')});
+    }).catch(function(){});
+  }catch(e){}
+},1500);
 </script>
 
 </body>
