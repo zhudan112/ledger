@@ -1318,7 +1318,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.27';
+const APP_VERSION='2026.12.25.28';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -5221,6 +5221,50 @@ html[data-theme="frost"] :is(.card,.topbar-glass,.tabbar-glass,.modal,.sub-page-
 html[data-theme="frost"] .ambient::after{content:"";position:absolute;inset:0;background:radial-gradient(rgba(255,255,255,.5) .6px,transparent 1px);background-size:4px 4px;opacity:.55}
 </style>
 
+<style id="zd-guofeng-fx-css">
+#zdGf{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#zdGf>div{position:absolute;display:none}
+html[data-theme="inkbamboo"] #zdGf .gf-bamboo{display:block;top:0;right:-14px;width:210px;height:230px;opacity:.92}
+html[data-theme="inkbamboo"] .gf-bamboo svg{width:100%;height:100%}
+html[data-theme="inkbamboo"] #zdGf .gf-leaves{display:block;inset:0}
+.gf-leaves i{position:absolute;top:-26px;width:11px;height:18px;background:#3f6f52;border-radius:70% 0 70% 0;opacity:.5;animation:gfLeaf linear infinite}
+.gf-leaves i:nth-child(1){left:5%;animation-duration:12s;animation-delay:-1s}
+.gf-leaves i:nth-child(2){left:16%;animation-duration:16s;animation-delay:-8s;background:#5a8a4e;width:9px;height:15px}
+.gf-leaves i:nth-child(3){left:27%;animation-duration:10s;animation-delay:-4s}
+.gf-leaves i:nth-child(4){left:38%;animation-duration:18s;animation-delay:-12s;background:#4f7c5a;width:12px;height:20px}
+.gf-leaves i:nth-child(5){left:49%;animation-duration:13s;animation-delay:-6s}
+.gf-leaves i:nth-child(6){left:60%;animation-duration:17s;animation-delay:-15s;background:#5a8a4e;width:8px;height:14px}
+.gf-leaves i:nth-child(7){left:71%;animation-duration:11s;animation-delay:-3s}
+.gf-leaves i:nth-child(8){left:82%;animation-duration:19s;animation-delay:-10s;background:#4f7c5a;width:10px;height:17px}
+.gf-leaves i:nth-child(9){left:92%;animation-duration:14s;animation-delay:-5s}
+@keyframes gfLeaf{0%{transform:translate3d(0,-20px,0) rotate(0);opacity:0}12%{opacity:.55}50%{transform:translate3d(26px,52vh,0) rotate(190deg)}100%{transform:translate3d(-16px,106vh,0) rotate(380deg);opacity:.15}}
+html[data-theme="cinnabar"] #zdGf .gf-eave,html[data-theme="celadon"] #zdGf .gf-eave{display:block;top:0;left:0;right:0;height:46px}
+.gf-eave svg{width:100%;height:100%;display:block}
+html[data-theme="cinnabar"] body,html[data-theme="celadon"] body{padding-top:46px}
+html[data-theme="cinnabar"] .tabbar-glass{background-image:linear-gradient(180deg,#9b9b9b,#7c7c7c 55%,#696969),repeating-linear-gradient(90deg,transparent 0 38px,rgba(0,0,0,.18) 38px 39px),repeating-linear-gradient(0deg,transparent 0 21px,rgba(0,0,0,.18) 21px 22px)!important;background-size:100% 100%,auto,auto!important;background-repeat:no-repeat,repeat,repeat!important;border-color:#5f5f5f!important;border-radius:0!important;box-shadow:0 -6px 18px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.35)!important}
+html[data-theme="cinnabar"] .tabbar-glass::before{opacity:.18!important}
+html[data-theme="cinnabar"] .tab{color:#f3f0ea!important}
+html[data-theme="cinnabar"] .tab.active{color:#ffe6a8!important}
+html[data-theme="celadon"] #zdGf .gf-rain{display:block;inset:0;background-image:repeating-linear-gradient(102deg,rgba(255,255,255,.7) 0 1px,transparent 1px 14px);opacity:.28;animation:gfRain .55s linear infinite}
+@keyframes gfRain{to{background-position:-120px 120px}}
+html[data-theme="celadon"] #zdGf .gf-mist{display:block;inset:-12%;background:radial-gradient(40% 30% at 20% 30%,rgba(255,255,255,.8),transparent 70%),radial-gradient(50% 40% at 76% 62%,rgba(232,244,243,.85),transparent 70%);filter:blur(12px);animation:gfMist 18s ease-in-out infinite alternate}
+@keyframes gfMist{to{transform:translate3d(3%,2%,0) scale(1.06)}}
+html[data-theme="inkstone"] #zdGf .gf-smoke{display:block;left:12%;top:20%;width:120px;height:220px;filter:blur(3px);opacity:.7;animation:gfSmoke 12s ease-in-out infinite alternate}
+html[data-theme="inkstone"] .gf-smoke svg{width:100%;height:100%}
+@keyframes gfSmoke{0%{transform:translateY(0) scaleX(1)}100%{transform:translateY(-18px) scaleX(1.12)}}
+html[data-theme="inkstone"] :is(.card,.topbar-glass,.tabbar-glass,.modal,.sub-page-bar){background-image:linear-gradient(150deg,#ffffff,#f2f4f0)!important}
+html[data-theme="dunhuang"] #zdGf .gf-dune{display:block;left:0;right:0;bottom:0;height:128px;opacity:.92}
+html[data-theme="dunhuang"] .gf-dune svg{width:100%;height:100%;display:block}
+html[data-theme="dunhuang"] .ambient::after{content:"";position:absolute;inset:0;background:radial-gradient(rgba(240,200,90,.55) 1px,transparent 1.7px);background-size:26px 26px;opacity:.55;animation:gfTwinkle 6s ease-in-out infinite alternate}
+@keyframes gfTwinkle{to{opacity:.18}}
+html[data-theme="newsprint"]{--bg:#e9e0cd;font-family:"Songti SC","STSong","Noto Serif SC",Georgia,serif}
+html[data-theme="newsprint"] body{background:#e9e0cd}
+html[data-theme="newsprint"] .ambient{background-image:radial-gradient(rgba(110,90,55,.1) 1px,transparent 1.4px),radial-gradient(rgba(255,255,255,.55) 1px,transparent 1.6px),linear-gradient(180deg,#f3ead6,#e4dac2);background-size:5px 5px,9px 9px,100% 100%}
+html[data-theme="newsprint"] :is(.card,.topbar-glass,.tabbar-glass,.modal,.sub-page-bar){background-image:radial-gradient(rgba(110,90,55,.09) 1px,transparent 1.35px),linear-gradient(145deg,#fdf8ec,#f2e9d6)!important;border:1px solid rgba(95,75,45,.3)!important;box-shadow:1px 1px 0 rgba(95,75,45,.14),0 8px 20px rgba(95,75,45,.1)!important;border-radius:6px!important;background-size:6px 6px,100% 100%!important}
+html[data-theme="newsprint"] :is(.section-head h2,.brand h1,.sub-page-title){letter-spacing:.6px;font-weight:700}
+html[data-theme="newsprint"] :is(.btn-primary,.btn-ghost,.chip-btn,.mini-btn,.cat-btn,.tab){border-radius:4px!important}
+</style>
+
 <script id="zd-onboard">
 (function(){
   try{
@@ -5275,6 +5319,27 @@ setTimeout(function(){
     }).catch(function(){});
   }catch(e){}
 },1500);
+</script>
+
+<script id="zd-guofeng-fx">
+(function(){
+  if(document.getElementById('zdGf')) return;
+  var d=document.createElement('div'); d.id='zdGf'; d.setAttribute('aria-hidden','true');
+  d.innerHTML=
+   '<div class="gf-bamboo"><svg viewBox="0 0 220 240" xmlns="http://www.w3.org/2000/svg">'
+   +'<g fill="none" stroke="#2f5d45" stroke-width="6" stroke-linecap="round" opacity=".85"><path d="M220 0C176 26 152 62 120 92"/><path d="M190 40C166 34 144 22 126 4"/><path d="M150 78C126 92 110 116 98 144"/><path d="M120 92C104 86 88 74 76 58"/></g>'
+   +'<g fill="#2f5d45" opacity=".8"><path d="M126 4c16 2 30 12 36 28-16-2-30-12-36-28z"/><path d="M190 40c-14 8-22 22-24 38 14-8 22-22 24-38z"/><path d="M98 144c-12-10-16-26-14-42 12 10 18 26 14 42z"/><path d="M76 58c-16 0-30 8-38 22 16 2 32-6 38-22z"/><path d="M150 78c16 4 28 16 32 32-16-4-28-16-32-32z"/><path d="M120 92c-2 16 4 32 16 42 2-16-4-32-16-42z"/></g></svg></div>'
+   +'<div class="gf-eave"><svg viewBox="0 0 360 46" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">'
+   +'<path d="M0 7h360v7H0z" fill="#3f6b57" opacity=".9"/>'
+   +'<g fill="none" stroke="#2f5d45" stroke-width="3" opacity=".92"><path d="M0 14h360"/>'
+   +'<circle cx="30" cy="27" r="11"/><circle cx="90" cy="27" r="11"/><circle cx="150" cy="27" r="11"/><circle cx="210" cy="27" r="11"/><circle cx="270" cy="27" r="11"/><circle cx="330" cy="27" r="11"/>'
+   +'<path d="M60 18l-9 18h18zM120 18l-9 18h18zM180 18l-9 18h18zM240 18l-9 18h18zM300 18l-9 18h18zM360 18l-9 18h18z"/></g></svg></div>'
+   +'<div class="gf-leaves"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>'
+   +'<div class="gf-rain"></div><div class="gf-mist"></div>'
+   +'<div class="gf-smoke"><svg viewBox="0 0 120 220" xmlns="http://www.w3.org/2000/svg"><path d="M70 210C40 170 96 150 62 110 34 76 92 62 66 20" fill="none" stroke="#8a9aa8" stroke-width="10" stroke-linecap="round" opacity=".5"/></svg></div>'
+   +'<div class="gf-dune"><svg viewBox="0 0 360 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><circle cx="300" cy="26" r="20" fill="#f0c25a" opacity=".7"/><path d="M0 120V74q50-30 96-6 40 20 84-4 48-26 96 6 26 18 84-10v60z" fill="#e3c48d" opacity=".85"/><path d="M0 120V96q60-24 108 0 44 22 92 0 40-18 80 8 24 14 80-4v20z" fill="#d6ae6c" opacity=".9"/></svg></div>';
+  document.body.insertBefore(d, document.body.firstChild);
+})();
 </script>
 
 </body>
