@@ -1309,7 +1309,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.17';
+const APP_VERSION='2026.12.25.18';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -4739,7 +4739,7 @@ html[data-theme] .orb{
 </script>
 <script id="zd-back-fallback">
 (function(){
-  if(document.getElementById('zdBackBtn')) return;
+  return; /* 旧悬浮返回按钮已废弃，统一由 #zdFab / zd-fab-back 提供，避免多余的观察器与 800ms 定时器 */
 
   var st=document.createElement('style');
   st.id='zd-back-btn-style';
@@ -4911,7 +4911,14 @@ html[data-theme="noirgold"]{--bg:#0c0c0e;--surface:rgba(24,24,28,.78);--surface-
 
 <style id="zd-flow-css">
 html{scroll-behavior:smooth}
+.app,.tabbar{opacity:0;transition:opacity .26s ease}
+body.zd-ready .app,body.zd-ready .tabbar{opacity:1}
 .item{contain:layout paint}
+.rec-item{flex-wrap:wrap;row-gap:8px}
+.rec-item .item-main{flex:1 1 140px;min-width:0}
+.rec-item .item-main .name{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec-item .item-main .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec-item .mini-btns{flex:0 0 100%;display:flex;gap:6px;justify-content:flex-end;margin-top:2px}
 html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important}
 html[data-motion="lively"] .sub-page,html[data-motion="lively"] .sub-page.open{transition-duration:.56s}
 html[data-motion="lively"] .card{transition-duration:.4s}
@@ -4938,6 +4945,7 @@ html[data-theme^="neon"] .brand-badge{box-shadow:0 0 18px var(--accent-soft)}
 <script id="zd-fab-back">
 (function(){
   if(document.getElementById('zdFab')) return;
+  requestAnimationFrame(function(){document.body.classList.add('zd-ready')});
   var st=document.createElement('style'); st.id='zd-fab-style';
   st.textContent='#zdBackBtn{display:none!important}'
    +'#zdFab{position:fixed;z-index:98;right:14px;bottom:calc(94px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;color:#fff;'
@@ -5021,8 +5029,15 @@ html[data-theme^="neon"] .brand-badge{box-shadow:0 0 18px var(--accent-soft)}
     if(t.clientX-sx < -55 && Math.abs(t.clientY-sy) < 60 && depth()>0) back();
   }, {passive:true});
 
+  /* 连点左上角品牌区 5 次：开关调试日志框（配合 ?debug=1） */
+  var taps=0,lastTap=0;
+  document.addEventListener('click',function(e){
+    var el=e.target&&e.target.closest?e.target.closest('.brand'):null;if(!el)return;
+    var now=Date.now();if(now-lastTap>700)taps=0;lastTap=now;taps++;
+    if(taps>=5){taps=0;var box=document.getElementById('zdDbgBox');if(box)box.style.display=(box.style.display==='none'?'block':'none')}
+  },true);
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class'],subtree:true});
-  setInterval(sync,800);
+  setInterval(sync,1500);
   sync();
 })();
 </script>

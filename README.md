@@ -60,6 +60,14 @@ python -m http.server 5173
 
 ## 更新日志
 
+### 2026-12-25 修复版（十八）：周期条目排版修正 + 流畅度（F1）
+
+- 周期账单条目布局：右侧 4 个按钮换到第二行右对齐；名称/摘要单行省略，不再被挤成竖排
+- 移除旧 `#zdBackBtn` 脚本的观察器与 800ms 定时器（已被 `#zdFab` 取代）；调试框的「连点品牌区 5 次」开关移到 `zd-fab-back`
+- 悬浮返回按钮的兜底 `setInterval` 由 800ms 放宽到 1500ms
+- 首屏淡入（F3）：`.app/.tabbar` 在脚本就绪后 0.26s 淡入，减少冷启动/文档哨兵跳转的闪烁感
+- `APP_VERSION` → `2026.12.25.18`，`sw.js` → `zhudan-pwa-v31`
+
 ### 2026-12-25 修复版（十七）：IndexedDB 兜底备份（B3）
 
 - `saveDB()` 每次保存后 800ms 防抖写一份 JSON 到 IndexedDB（`zhudan_idb / kv / db`），localStorage 仍是主存储
