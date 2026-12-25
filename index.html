@@ -5,6 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#eef2ff">
 <title>猪蛋记账</title>
+<script id="zd-doc-guard">
+/* 文档级哨兵：每个会话首次进入时，用一次真实的文档导航（?g=1）把自己再开一层。
+   这样历史里本页下面永远压着一个“真实导航条目”，它不会被浏览器的“可跳过条目”规则跳过；
+   刷新后没有手势时侧滑返回，最差也只会落回本页，而不会退出到桌面。 */
+(function(){
+  try{
+    if(sessionStorage.getItem('zd_docguard')) return;
+    sessionStorage.setItem('zd_docguard','1');
+    var u=new URL(location.href);
+    if(u.searchParams.get('g')==='1') return;
+    u.searchParams.set('g','1');
+    location.assign(u.href);
+  }catch(e){}
+})();
+</script>
 <script id="zd-bg-probe">
 (function(){
   var ON=false;
@@ -1196,7 +1211,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.4';
+const APP_VERSION='2026.12.25.5';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
