@@ -1,5 +1,5 @@
-const CACHE_NAME = 'zhudan-pwa-v36';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'zhudan-pwa-v37';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './patterns.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
