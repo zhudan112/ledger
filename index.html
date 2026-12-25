@@ -949,6 +949,7 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
       <div class="setting-row"><div><div>隐私模式</div><div class="desc">隐藏首页金额</div></div><div class="chip-group" id="privacyGroup"><button class="chip-btn" data-privacy="off">关闭</button><button class="chip-btn" data-privacy="on">开启</button></div></div>
       <div class="setting-row"><div><div>自定义背景</div><div class="desc">覆盖当前皮肤背景色</div></div><div style="display:flex;align-items:center;gap:8px"><input type="color" id="myBg" value="#eef2ff"><button class="chip-btn" id="resetBg">恢复</button></div></div>
       <div class="setting-row"><div><div>暗纹纹理</div><div class="desc">叠加在当前皮肤上的细纹</div></div><div class="chip-group" id="myMat"><button class="chip-btn" data-m="none">无</button><button class="chip-btn" data-m="lines">细纹</button><button class="chip-btn" data-m="dots">点阵</button><button class="chip-btn" data-m="grid">网格</button></div></div>
+      <div class="setting-row"><div><div>动效强度</div><div class="desc">关闭 / 标准 / 灵动</div></div><div class="chip-group" id="motionGroup"><button class="chip-btn" data-mo="off">关闭</button><button class="chip-btn" data-mo="std">标准</button><button class="chip-btn" data-mo="lively">灵动</button></div></div>
 </div>
   </div>
 </div>
@@ -1273,7 +1274,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.11';
+const APP_VERSION='2026.12.25.12';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -1360,6 +1361,7 @@ function normalizeDB(db){
   if(!db.settings.my||typeof db.settings.my!=='object')db.settings.my={bg:'',mat:'none'};
   db.settings.my.bg=typeof db.settings.my.bg==='string'?db.settings.my.bg:'';
   db.settings.my.mat=['none','lines','dots','grid'].includes(db.settings.my.mat)?db.settings.my.mat:'none';
+  db.settings.motion=['off','std','lively'].includes(db.settings.motion)?db.settings.motion:'std';
   db.books.forEach(b=>{
     const d=db.data[b.id];
     d.records=Array.isArray(d.records)?d.records.filter(r=>r&&typeof r==='object').map(r=>({
@@ -1605,6 +1607,7 @@ function applySettings(){
   document.documentElement.dataset.theme=s.theme||'liquid';
   {const _tm=THEMES.find(t=>t.id===s.theme);document.documentElement.dataset.mat=(((_tm&&_tm.mat)||(my.mat&&my.mat!=='none'))?'1':'0');}
   document.documentElement.dataset.round=s.round||'std';
+  document.documentElement.dataset.motion=s.motion||'std';
   let accent=s.accent,accent2='';
   if(!accent){const meta=THEMES.find(t=>t.id===s.theme)||THEMES[0];accent=meta.colors[1];accent2=meta.colors[2]||accent}else accent2=accent;
   const root=document.documentElement.style;
@@ -1711,6 +1714,7 @@ function renderUI(){
   const s=settings();
   document.querySelectorAll('#roundGroup button').forEach(b=>b.classList.toggle('active',b.dataset.round===s.round));
   {const mym=(s.my||{}).mat||'none';document.querySelectorAll('#myMat button').forEach(b=>b.classList.toggle('active',b.dataset.m===mym));}
+  {const mo=s.motion||'std';document.querySelectorAll('#motionGroup button').forEach(b=>b.classList.toggle('active',b.dataset.mo===mo));}
   document.querySelectorAll('#privacyGroup button').forEach(b=>b.classList.toggle('active',b.dataset.privacy===(s.privacy?'on':'off')));
   $('privacyBtn').innerHTML=s.privacy?'<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 8.5 4.2 9.5 7-.4 1.1-1.2 2.4-2.3 3.5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M2.5 12c1-2.8 4.5-7 9.5-7s8.5 4.2 9.5 7c-1 2.8-4.5 7-9.5 7s-8.5-4.2-9.5-7z"/><circle cx="12" cy="12" r="2.6"/></svg>';
   const meta=currentTheme();const sr=seriesOfTheme(meta.id);
@@ -2311,9 +2315,11 @@ function renderRecList(){
   if(!arr.length){box.innerHTML='<div class="empty" style="padding:14px 0">还没有周期账单</div>';return}
   arr.forEach(r=>{
     const row=document.createElement('div');row.className='rec-item';
-    row.innerHTML=`<div class="item-icon">${getIcon(r.category)}</div><div class="item-main"><div class="name">${esc(r.name)} <span class="rec-badge">${recDueText(r)}</span></div><div class="meta">${r.type==='income'?'收入':'支出'} · ${fmt(r.amount)} · ${esc(r.category)}${r.note?' · '+esc(r.note):''}</div></div><div class="mini-btns"><button class="mini-btn" data-auto>${r.auto?'自动:开':'自动:关'}</button><button class="mini-btn" data-toggle>${r.enabled?'停用':'启用'}</button><button class="mini-btn danger" data-del>删除</button></div>`;
+    row.innerHTML=`<div class="item-icon">${getIcon(r.category)}</div><div class="item-main"><div class="name">${esc(r.name)} <span class="rec-badge">${recDueText(r)}</span></div><div class="meta">${r.type==='income'?'收入':'支出'} · ${fmt(r.amount)} · ${esc(r.category)}${r.note?' · '+esc(r.note):''}</div></div><div class="mini-btns"><button class="mini-btn" data-auto>${r.auto?'自动:开':'自动:关'}</button><button class="mini-btn" data-toggle>${r.enabled?'停用':'启用'}</button><button class="mini-btn" data-skip>跳过</button><button class="mini-btn danger" data-del>删除</button></div>`;
     row.querySelector('[data-toggle]').onclick=()=>{r.enabled=!r.enabled;saveDB();renderRecList();renderAll();toast(r.enabled?'已启用':'已停用')};
     row.querySelector('[data-auto]').onclick=()=>{r.auto=!r.auto;saveDB();renderRecList();toast(r.auto?'到期自动入账已开启':'到期自动入账已关闭')};
+    row.querySelector('.item-main').onclick=()=>{recEditId=r.id;setRecType(r.type);$('recName').value=r.name;$('recAmount').value=r.amount;$('recCategory').value=r.category;$('recAccount').value=r.account||'默认';$('recCycle').value=r.cycle;renderRecDayOptions();$('recDay').value=r.day;$('recNote').value=r.note||'';$('saveRecBtn').textContent='保存修改';try{$('recName').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}};
+    row.querySelector('[data-skip]').onclick=()=>{r.lastDone=todayStr();saveDB();renderRecList();renderAll();toast('已跳过本期')};
 row.querySelector('[data-del]').onclick=()=>showConfirm('删除周期账单',`确定删除「${r.name}」？`,()=>{
       bookData().recurring=bookData().recurring.filter(x=>x.id!==r.id);saveDB();renderRecList();renderAll();renderMeInfo();toast('已删除');
     },'删除',true);
@@ -2322,10 +2328,16 @@ row.querySelector('[data-del]').onclick=()=>showConfirm('删除周期账单',`�
 }
 $('recExpenseBtn').onclick=()=>setRecType('expense');$('recIncomeBtn').onclick=()=>setRecType('income');
 $('recCycle').onchange=renderRecDayOptions;
+let recEditId=null;
 $('saveRecBtn').onclick=()=>{
   const name=$('recName').value.trim(),amount=calcAmount($('recAmount').value);
   if(!name)return toast('请输入名称');if(!(amount>0))return toast('请输入正确金额');
-  bookData().recurring.push({id:newId(),name,type:recType,amount,category:$('recCategory').value||'其他',account:$('recAccount').value||'默认',cycle:$('recCycle').value,day:Number($('recDay').value),note:$('recNote').value.trim(),enabled:true,lastDone:''});
+  const base={name,type:recType,amount,category:$('recCategory').value||'其他',account:$('recAccount').value||'默认',cycle:$('recCycle').value,day:Number($('recDay').value),note:$('recNote').value.trim()};
+  if(recEditId){
+    const it=bookData().recurring.find(x=>x.id===recEditId);
+    if(it){Object.assign(it,base);saveDB();recEditId=null;$('saveRecBtn').textContent='保存周期账单';$('recName').value='';$('recAmount').value='';$('recNote').value='';renderRecList();renderAll();renderMeInfo();toast('周期账单已更新');vibrate();return}
+  }
+  bookData().recurring.push(Object.assign(base,{id:newId(),enabled:true,auto:false,lastDone:''}));
   saveDB();$('recName').value='';$('recAmount').value='';$('recNote').value='';
   renderRecList();renderAll();renderMeInfo();toast('周期账单已保存');vibrate();
 };
@@ -2417,6 +2429,7 @@ $('resetAccent').onclick=()=>{settings().accent='';saveDB();applySettings();toas
 $('myBg').oninput=e=>{settings().my=settings().my||{bg:'',mat:'none'};settings().my.bg=e.target.value;saveDB();applySettings()};
 $('resetBg').onclick=()=>{settings().my=settings().my||{bg:'',mat:'none'};settings().my.bg='';saveDB();applySettings();toast('已恢复背景色')};
 document.querySelectorAll('#myMat button').forEach(b=>b.onclick=()=>{settings().my=settings().my||{bg:'',mat:'none'};settings().my.mat=b.dataset.m;saveDB();applySettings();vibrate()});
+document.querySelectorAll('#motionGroup button').forEach(b=>b.onclick=()=>{settings().motion=b.dataset.mo;saveDB();applySettings();vibrate()});
 document.querySelectorAll('#roundGroup button').forEach(b=>b.onclick=()=>{settings().round=b.dataset.round;saveDB();applySettings()});
 document.querySelectorAll('#privacyGroup button').forEach(b=>b.onclick=()=>{settings().privacy=b.dataset.privacy==='on';saveDB();renderUI();renderAll()});
 
@@ -3324,6 +3337,14 @@ if (standalone) {
     if (typeof vibrate === 'function') vibrate();
   }
 
+  let kpHold=null;
+  kpEl.addEventListener('pointerdown', e => {
+    const keyBtn = e.target.closest('.kp-key');
+    if (!keyBtn || keyBtn.dataset.k !== 'back') return;
+    clearInterval(kpHold);
+    kpHold = setInterval(() => pressKey('back'), 110);
+  }, {passive:true});
+  ['pointerup','pointercancel','pointerleave'].forEach(t => kpEl.addEventListener(t, () => { clearInterval(kpHold); kpHold = null; }, {passive:true}));
   kpEl.addEventListener('click', e => {
     const keyBtn = e.target.closest('.kp-key');
     if (keyBtn) {
@@ -4727,6 +4748,12 @@ html[data-theme="noirgold"]{--bg:#0c0c0e;--surface:rgba(24,24,28,.78);--surface-
 <style id="zd-flow-css">
 html{scroll-behavior:smooth}
 .item{contain:layout paint}
+html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important}
+html[data-motion="lively"] .sub-page,html[data-motion="lively"] .sub-page.open{transition-duration:.56s}
+html[data-motion="lively"] .card{transition-duration:.4s}
+@media (min-width:900px){.app{max-width:920px;padding:0 24px}.tabbar-glass{max-width:640px;margin:0 auto}.cat-grid{grid-template-columns:repeat(5,1fr)}}
+html[data-theme^="neon"] :is(.card,.topbar-glass,.tabbar-glass){box-shadow:0 10px 30px rgba(0,0,0,.42),0 0 22px var(--accent-soft)}
+html[data-theme^="neon"] .brand-badge{box-shadow:0 0 18px var(--accent-soft)}
 .cm{display:flex;gap:4px}
 .cm input{width:42px;height:28px;text-align:center;border-radius:8px;border:1px solid var(--border);background:var(--surface2);font-size:11px;padding:0;color:var(--text)}
 :root{--ease-spring:cubic-bezier(.34,1.56,.64,1)}
