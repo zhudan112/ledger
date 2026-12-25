@@ -2437,7 +2437,7 @@ function switchTab(tab){
   } catch(e){}
   window.scrollTo({top:0,behavior:'smooth'});vibrate();
 }
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>window.switchTab(b.dataset.tab));
 $('statExpenseBtn').onclick=()=>{statType='expense';$('statExpenseBtn').classList.add('active');$('statIncomeBtn').classList.remove('active');renderStats()};
 $('statIncomeBtn').onclick=()=>{statType='income';$('statIncomeBtn').classList.add('active');$('statExpenseBtn').classList.remove('active');renderStats()};
 
