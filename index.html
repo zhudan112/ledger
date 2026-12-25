@@ -943,6 +943,8 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
       <div class="setting-row"><div><div>自定义主色</div><div class="desc">覆盖当前皮肤强调色</div></div><div style="display:flex;align-items:center;gap:8px"><input type="color" id="accentPicker" value="#4f7cff"><button class="chip-btn" id="resetAccent">恢复</button></div></div>
       <div class="setting-row"><div><div>卡片圆角</div><div class="desc">直角 / 标准 / 大圆角</div></div><div class="chip-group" id="roundGroup"><button class="chip-btn" data-round="sharp">直角</button><button class="chip-btn" data-round="std">标准</button><button class="chip-btn" data-round="soft">大圆角</button></div></div>
       <div class="setting-row"><div><div>隐私模式</div><div class="desc">隐藏首页金额</div></div><div class="chip-group" id="privacyGroup"><button class="chip-btn" data-privacy="off">关闭</button><button class="chip-btn" data-privacy="on">开启</button></div></div>
+      <div class="setting-row"><div><div>自定义背景</div><div class="desc">覆盖当前皮肤背景色</div></div><div style="display:flex;align-items:center;gap:8px"><input type="color" id="myBg" value="#eef2ff"><button class="chip-btn" id="resetBg">恢复</button></div></div>
+      <div class="setting-row"><div><div>暗纹纹理</div><div class="desc">叠加在当前皮肤上的细纹</div></div><div class="chip-group" id="myMat"><button class="chip-btn" data-m="none">无</button><button class="chip-btn" data-m="lines">细纹</button><button class="chip-btn" data-m="dots">点阵</button><button class="chip-btn" data-m="grid">网格</button></div></div>
 </div>
   </div>
 </div>
@@ -1255,7 +1257,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.9';
+const APP_VERSION='2026.12.25.10';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -1337,6 +1339,11 @@ function normalizeDB(db){
   if(!Array.isArray(db.settings.favs))db.settings.favs=[];
   db.creditAccounts=db.creditAccounts.filter(a=>db.accounts.includes(a));
   db.creditRepays=db.creditRepays.filter(r=>r&&db.accounts.includes(r.account)&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||''));
+  if(!db.creditMeta||typeof db.creditMeta!=='object')db.creditMeta={};
+  Object.keys(db.creditMeta).forEach(k=>{if(!db.accounts.includes(k)){delete db.creditMeta[k];return}const v=db.creditMeta[k]||{};db.creditMeta[k]={bill:Math.min(Math.max(Number(v.bill)||0,0),31),due:Math.min(Math.max(Number(v.due)||0,0),31)}});
+  if(!db.settings.my||typeof db.settings.my!=='object')db.settings.my={bg:'',mat:'none'};
+  db.settings.my.bg=typeof db.settings.my.bg==='string'?db.settings.my.bg:'';
+  db.settings.my.mat=['none','lines','dots','grid'].includes(db.settings.my.mat)?db.settings.my.mat:'none';
   db.books.forEach(b=>{
     const d=db.data[b.id];
     d.records=Array.isArray(d.records)?d.records.filter(r=>r&&typeof r==='object').map(r=>({
@@ -1577,16 +1584,21 @@ function bindSkinFilter(){
   }
 }
 function applySettings(){
-  const s=settings();
+  const s=settings();const my=s.my||{};
   document.documentElement.dataset.theme=s.theme||'liquid';
-  {const _tm=THEMES.find(t=>t.id===s.theme);document.documentElement.dataset.mat=(_tm&&_tm.mat)?'1':'0';}
+  {const _tm=THEMES.find(t=>t.id===s.theme);document.documentElement.dataset.mat=(((_tm&&_tm.mat)||(my.mat&&my.mat!=='none'))?'1':'0');}
   document.documentElement.dataset.round=s.round||'std';
   let accent=s.accent,accent2='';
   if(!accent){const meta=THEMES.find(t=>t.id===s.theme)||THEMES[0];accent=meta.colors[1];accent2=meta.colors[2]||accent}else accent2=accent;
-  document.documentElement.style.setProperty('--accent',accent);
-  document.documentElement.style.setProperty('--accent2',accent2);
-  document.documentElement.style.setProperty('--accent-soft',hexToRgba(accent,.18));
+  const root=document.documentElement.style;
+  root.setProperty('--accent',accent);
+  root.setProperty('--accent2',accent2);
+  root.setProperty('--accent-soft',hexToRgba(accent,.18));
+  if(my.bg){root.setProperty('--bg',my.bg)}else{root.removeProperty('--bg')}
+  const MYMAT={lines:'repeating-linear-gradient(115deg,rgba(255,255,255,.35) 0 1px,transparent 1px 10px)',dots:'radial-gradient(rgba(255,255,255,.4) 1px,transparent 1.4px)',grid:'repeating-linear-gradient(0deg,rgba(255,255,255,.3) 0 1px,transparent 1px 12px),repeating-linear-gradient(90deg,rgba(255,255,255,.3) 0 1px,transparent 1px 12px)'};
+  if(MYMAT[my.mat]){root.setProperty('--mat-img',MYMAT[my.mat]);root.setProperty('--mat-size',my.mat==='dots'?'8px 8px':'auto');root.setProperty('--mat-highlight','.32')}else{root.removeProperty('--mat-img');root.removeProperty('--mat-size');root.removeProperty('--mat-highlight')}
   if($('accentPicker'))$('accentPicker').value=to6Hex(accent);
+  if($('myBg'))$('myBg').value=my.bg||'#eef2ff';
   bindSkinFilter();renderFavList();renderThemeGrid();renderUI();
 }
 function currentTheme(){return THEMES.find(t=>t.id===settings().theme)||THEMES[0]}
@@ -1681,6 +1693,7 @@ function openSeries(sid){
 function renderUI(){
   const s=settings();
   document.querySelectorAll('#roundGroup button').forEach(b=>b.classList.toggle('active',b.dataset.round===s.round));
+  {const mym=(s.my||{}).mat||'none';document.querySelectorAll('#myMat button').forEach(b=>b.classList.toggle('active',b.dataset.m===mym));}
   document.querySelectorAll('#privacyGroup button').forEach(b=>b.classList.toggle('active',b.dataset.privacy===(s.privacy?'on':'off')));
   $('privacyBtn').innerHTML=s.privacy?'<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 8.5 4.2 9.5 7-.4 1.1-1.2 2.4-2.3 3.5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M2.5 12c1-2.8 4.5-7 9.5-7s8.5 4.2 9.5 7c-1 2.8-4.5 7-9.5 7s-8.5-4.2-9.5-7z"/><circle cx="12" cy="12" r="2.6"/></svg>';
   const meta=currentTheme();const sr=seriesOfTheme(meta.id);
@@ -1823,7 +1836,8 @@ if(accounts().includes(cur))el.value=cur;
       const on=isCreditAccount(a);
       const row=document.createElement('div');
       row.className='acct-row'+(on?' on':'');
-      row.innerHTML=`<div class="acct-info"><span class="acct-name">${esc(a)}</span><span class="acct-badge">先用后付</span></div><div class="acct-ops"><label class="mini-switch" title="设为先用后付"><input type="checkbox" ${on?'checked':''}><i></i></label><button class="acct-del" type="button" aria-label="删除账户">×</button></div>`;
+      const cm=(DB.creditMeta||{})[a]||{};
+      row.innerHTML=`<div class="acct-info"><span class="acct-name">${esc(a)}</span><span class="acct-badge">先用后付</span></div>${on?`<span class="cm"><input type="number" min="1" max="31" data-k="bill" value="${cm.bill||''}" placeholder="账日"><input type="number" min="1" max="31" data-k="due" value="${cm.due||''}" placeholder="还日"></span>`:''}<div class="acct-ops"><label class="mini-switch" title="设为先用后付"><input type="checkbox" ${on?'checked':''}><i></i></label><button class="acct-del" type="button" aria-label="删除账户">×</button></div>`;
       const setCredit=on=>{
         const list=Array.isArray(DB.creditAccounts)?DB.creditAccounts:(DB.creditAccounts=[]);
         const i=list.indexOf(a);
@@ -1833,6 +1847,7 @@ if(accounts().includes(cur))el.value=cur;
       };
       row.querySelector('input').onchange=e=>setCredit(e.target.checked);
 row.querySelector('.acct-info').onclick=()=>setCredit(!isCreditAccount(a));
+      row.querySelectorAll('.cm input').forEach(inp=>inp.onchange=()=>{DB.creditMeta=DB.creditMeta||{};DB.creditMeta[a]=DB.creditMeta[a]||{bill:0,due:0};DB.creditMeta[a][inp.dataset.k]=Math.min(Math.max(parseInt(inp.value)||0,0),31);saveDB();renderCreditHome();toast('已保存日期设置');});
       row.querySelector('.acct-del').onclick=()=>{
         if(accounts().length<=1)return toast('至少保留一个账户');
         showConfirm('删除账户',`确定删除账户「${a}」？旧记录仍会保留原账户名。`,()=>{
@@ -1852,10 +1867,10 @@ function renderCreditHome(){
   const list=(DB.creditAccounts||[]).filter(a=>accounts().includes(a));
   if(!list.length){box.classList.add('hidden');return}
   let total=0;
-  const rows=list.map(a=>{const spentAll=creditSpentAllOf(a),spent=creditSpentOf(a),paidAll=creditPaidAllOf(a),due=creditDueOf(a);total+=due;return {a,spentAll,spent,paidAll,due}});
+  const rows=list.map(a=>{const spentAll=creditSpentAllOf(a),spent=creditSpentOf(a),paidAll=creditPaidAllOf(a),due=creditDueOf(a);total+=due;const md=(DB.creditMeta||{})[a]||{};let hint='';if(md.due){const n=new Date(),dim=new Date(n.getFullYear(),n.getMonth()+1,0).getDate(),dd=Math.min(md.due,dim),d=dd-n.getDate();hint=d===0?' · 今天还款':d>0?' · '+d+'天后还':'';}return {a,spentAll,spent,paidAll,due,hint}});
 total=Math.round(total*100)/100;
 $('creditHomeTotal').textContent=fmt(total);
-$('creditHomeList').innerHTML=rows.map(r=>`<button type="button" class="ch-item" data-acc="${esc(r.a)}"><span class="ch-name">${esc(r.a)}</span><span class="ch-amt">${r.due>0?`待还 ${fmt(r.due)}`:(r.spentAll>0?'已结清':'暂无消费')}</span></button>`).join('');
+$('creditHomeList').innerHTML=rows.map(r=>`<button type="button" class="ch-item" data-acc="${esc(r.a)}"><span class="ch-name">${esc(r.a)}</span><span class="ch-amt">${r.due>0?`待还 ${fmt(r.due)}`:(r.spentAll>0?'已结清':'暂无消费')}${r.hint}</span></button>`).join('');
   box.querySelectorAll('.ch-item').forEach(btn=>btn.onclick=()=>openRepayModal(btn.dataset.acc));
   box.classList.remove('hidden');
 }
@@ -2361,6 +2376,9 @@ $('deleteEdit').onclick=()=>showConfirm('删除记录','确定删除这笔记录
 /* 外观事件 */
 $('accentPicker').oninput=e=>{settings().accent=e.target.value;saveDB();applySettings()};
 $('resetAccent').onclick=()=>{settings().accent='';saveDB();applySettings();toast('已恢复默认主色')};
+$('myBg').oninput=e=>{settings().my=settings().my||{bg:'',mat:'none'};settings().my.bg=e.target.value;saveDB();applySettings()};
+$('resetBg').onclick=()=>{settings().my=settings().my||{bg:'',mat:'none'};settings().my.bg='';saveDB();applySettings();toast('已恢复背景色')};
+document.querySelectorAll('#myMat button').forEach(b=>b.onclick=()=>{settings().my=settings().my||{bg:'',mat:'none'};settings().my.mat=b.dataset.m;saveDB();applySettings();vibrate()});
 document.querySelectorAll('#roundGroup button').forEach(b=>b.onclick=()=>{settings().round=b.dataset.round;saveDB();applySettings()});
 document.querySelectorAll('#privacyGroup button').forEach(b=>b.onclick=()=>{settings().privacy=b.dataset.privacy==='on';saveDB();renderUI();renderAll()});
 
@@ -4665,6 +4683,8 @@ html[data-theme="noirgold"]{--bg:#0c0c0e;--surface:rgba(24,24,28,.78);--surface-
 <style id="zd-flow-css">
 html{scroll-behavior:smooth}
 .item{contain:layout paint}
+.cm{display:flex;gap:4px}
+.cm input{width:42px;height:28px;text-align:center;border-radius:8px;border:1px solid var(--border);background:var(--surface2);font-size:11px;padding:0;color:var(--text)}
 :root{--ease-spring:cubic-bezier(.34,1.56,.64,1)}
 .sub-page{transition:transform .46s cubic-bezier(.16,1,.3,1),opacity .3s ease,visibility 0s linear .46s}
 .sub-page.open{transition:transform .46s cubic-bezier(.16,1,.3,1),opacity .3s ease,visibility 0s}
