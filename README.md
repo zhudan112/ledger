@@ -60,6 +60,12 @@ python -m http.server 5173
 
 ## 更新日志
 
+### 2026-12-25 修复版（三十三）：墨竹清风恢复手绘竹 + 飘落竹叶版
+
+- `zd-craft-life-css`：`#zdGf{display:none!important}` 改为 `html:not([data-theme="inkbamboo"]) #zdGf{display:none!important}`，墨竹清风重新显示 `#zdGf .gf-bamboo`（右上墨竹 SVG）与 `#zdGf .gf-leaves`（9 片飘落竹叶动画 `gfLeaf`）
+- 删除本批新增的 `html[data-theme="inkbamboo"] .ambient / ::after` 两条规则，恢复旧版底色与 `--page-mat` 质感；其余 5 款古风仍用新氛围层
+- `APP_VERSION` → `2026.12.25.33`，`sw.js` → `zhudan-pwa-v46`
+
 ### 2026-12-25 修复版（三十二）：移除满色块卡片角标
 
 - `patterns.js` 中 23 套满色块手绘场景（ZD_ART）全部清空，`window.ZD_ART = {}` 兼容保留
