@@ -1101,14 +1101,6 @@ const SERIES=[
     {id:'frost',name:'霜白玻璃',colors:['#edf3f8','#4f8fd4','#7ec8e3','#d9584f']},
     {id:'hologram',name:'全息幻彩',colors:['#f0ecfa','#a855f7','#22d3ee','#fb7185']}
   ]},
-  {id:'soft',name:'柔光糖系',desc:'甜而不腻的奶油色',themes:[
-    {id:'cream',name:'暖阳奶油',colors:['#f5ecdd','#c2783c','#e0a15a','#2f855a']},
-    {id:'mint',name:'薄荷微风',colors:['#e3f5ef','#0d9488','#22c55e','#e05252']},
-    {id:'sakura',name:'樱花粉雾',colors:['#f9e8f2','#d9468f','#f472b6','#e11d48']},
-    {id:'matcha',name:'抹茶青岚',colors:['#e9f3e8','#4c9a6a','#86c98f','#1f9d6b']},
-    {id:'peach',name:'蜜桃乌龙',colors:['#fdeee6','#ef7d57','#f6b26b','#e0503f']},
-    {id:'lavender',name:'香芋暮光',colors:['#efe9fb','#8b5cf6','#c084fc','#0f9d76']}
-  ]},
   {id:'guofeng',name:'东方古风',desc:'墨、瓷、宫墙与沙金',themes:[
     {id:'inkbamboo',name:'墨竹清风',colors:['#eef3ec','#3f6f52','#86b393','#c2483c']},
     {id:'cinnabar',name:'朱砂宫墙',colors:['#f8eae2','#b3402f','#d98370','#b3261e']},
@@ -1144,10 +1136,16 @@ const SERIES=[
     {id:'autumn',name:'秋日枫糖',colors:['#f8eee1','#d97706','#c2410c','#dc2626']},
     {id:'winter',name:'冬日雪松',colors:['#e9f1f8','#3b82f6','#94a3b8','#e11d48']}
   ]},
-  {id:'minimal',name:'极简主义',desc:'少即是多，专注记账',themes:[
+  {id:'minimal',name:'极简主义',desc:'纯色与渐变，不带任何底纹',themes:[
     {id:'mono',name:'纯白墨黑',colors:['#f7f7f8','#111111','#4b4b4b','#d92b2b']},
     {id:'carbon',name:'碳素夜',colors:['#0a0a0a','#fafafa','#b8b8b8','#f87171']},
-    {id:'mist',name:'薄雾灰',colors:['#eef0f2','#71717a','#a1a1aa','#c0565c']}
+    {id:'mist',name:'薄雾灰',colors:['#eef0f2','#71717a','#a1a1aa','#c0565c']},
+    {id:'cream',name:'暖阳奶油',colors:['#f5ecdd','#c2783c','#e0a15a','#2f855a']},
+    {id:'mint',name:'薄荷微风',colors:['#e3f5ef','#0d9488','#22c55e','#e05252']},
+    {id:'sakura',name:'樱花粉雾',colors:['#f9e8f2','#d9468f','#f472b6','#e11d48']},
+    {id:'matcha',name:'抹茶青岚',colors:['#e9f3e8','#4c9a6a','#86c98f','#1f9d6b']},
+    {id:'peach',name:'蜜桃乌龙',colors:['#fdeee6','#ef7d57','#f6b26b','#e0503f']},
+    {id:'lavender',name:'香芋暮光',colors:['#efe9fb','#8b5cf6','#c084fc','#0f9d76']}
   ]},
   {id:'festival',name:'节日限定',desc:'给每个日子一点仪式感',themes:[
     {id:'christmas',name:'圣诞夜',colors:['#0d1a12','#e11d48','#16a34a','#fb7185']},
@@ -1320,7 +1318,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.24';
+const APP_VERSION='2026.12.25.25';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -1534,7 +1532,7 @@ party:{'餐饮':'🍾','交通':'🚕','购物':'🎁','娱乐':'🎆','居住':
 art:{'餐饮':'🍷','交通':'🚂','购物':'🖼️','娱乐':'🎨','居住':'🏛️','医疗':'💊','学习':'📜','工资':'💰','奖金':'🏅','理财':'📐','兼职':'🖌️','其他':'✨'}
 };
 const SERIES_ICONS={toon:'cute',neon:'neon',guofeng:'ink',night:'night',soft:'sweet',nature:'leaf',seasons:'season',retro:'retro',scifi:'tech',festival:'party',painting:'art'};
-const SERIES_MAT={glass:1,soft:1,guofeng:1,scifi:1,night:1,nature:1,seasons:1,minimal:1,festival:1,retro:1,painting:1,pattern:1};
+const SERIES_MAT={glass:1,guofeng:1,scifi:1,night:1,nature:1,seasons:1,festival:1,retro:1,painting:1,pattern:1};
 const SVGP=(w,h,b)=>'<svg xmlns=\'http://www.w3.org/2000/svg\' width=\''+w+'\' height=\''+h+'\'>'+b+'</svg>';
 const PAT={
 wave:c=>SVGP(48,24,"<path d='M0 12Q12 0 24 12T48 12' fill='none' stroke='"+c+"' stroke-opacity='.3' stroke-width='2'/>"),
@@ -1763,7 +1761,7 @@ function applySettings(){
   const s=settings();const my=s.my||{};
   document.documentElement.dataset.theme=s.theme||'liquid';
   {const _tm=THEMES.find(t=>t.id===s.theme)||{};const _sr=seriesOfTheme(s.theme);document.documentElement.dataset.series=_sr.id;
-   document.documentElement.dataset.mat=((_tm.mat||SERIES_MAT[_sr.id]||THEME_SHAPE[s.theme]||((window.ZD_ART||{})[s.theme])||(my.mat&&my.mat!=='none'))?'1':'0');}
+   document.documentElement.dataset.mat=((_tm.mat||SERIES_MAT[_sr.id]||(_sr.id!=='minimal'&&THEME_SHAPE[s.theme])||((window.ZD_ART||{})[s.theme])||(my.mat&&my.mat!=='none'))?'1':'0');}
   document.documentElement.dataset.round=s.round||'std';
   document.documentElement.dataset.motion=s.motion||'std';
   {const _t2=THEMES.find(t=>t.id===s.theme)||{};document.documentElement.dataset.style=(s.style&&s.style!=='auto')?s.style:(_t2.st||'none');}
@@ -1778,7 +1776,7 @@ function applySettings(){
   if(MYMAT[my.mat]){root.setProperty('--mat-img',MYMAT[my.mat]);root.setProperty('--mat-size',my.mat==='dots'?'8px 8px':'auto');root.setProperty('--mat-highlight','.32')}
   else{
     const _art=(window.ZD_ART||{})[s.theme];
-    const _shp=THEME_SHAPE[s.theme],_meta=THEMES.find(t=>t.id===s.theme);
+    const _shp=((seriesOfTheme(s.theme)||{}).id==='minimal')?null:THEME_SHAPE[s.theme],_meta=THEMES.find(t=>t.id===s.theme);
     const _col=(_meta&&_meta.colors&&_meta.colors[1])||'#4f7cff';
     if(_art&&_art.svg){
       root.setProperty('--mat-img','url("data:image/svg+xml,'+encodeURIComponent(_art.svg).replace(/'/g,'%27')+'")');
