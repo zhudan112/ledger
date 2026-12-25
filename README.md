@@ -60,6 +60,12 @@ python -m http.server 5173
 
 ## 更新日志
 
+### 2026-12-25 修复版（三十二）：移除满色块卡片角标
+
+- `patterns.js` 中 23 套满色块手绘场景（ZD_ART）全部清空，`window.ZD_ART = {}` 兼容保留
+- `index.html`：`applySettings()` 中 ZD_ART 角标分支删除，`data-mat` 判定同步去掉 ZD_ART 项；角标只保留 `THEME_SHAPE` 的淡色线条几何（stroke 透明 .2），不再出现红墙/大门等大色块压住金额文字
+- `APP_VERSION` → `2026.12.25.32`，`sw.js` → `zhudan-pwa-v45`
+
 ### 2026-12-25 修复版（三十一）：东方古风重做 + 织物/数字/奇材/潮流 21 款氛围层
 
 - `zd-craft-life-css`：`#zdGf{display:none!important}` 隐藏旧手绘层，全部改为氛围层实现
