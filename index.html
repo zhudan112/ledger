@@ -2636,13 +2636,11 @@ try { history.pushState({ appDepth: i, __guard: 'layer' }, ''); } catch(e) {}
     exitModal.classList.remove('hidden','closing');
   }
 
-  /* 初始历史：一条本页基线 + 两条哨兵（被浏览器吃掉一条还剩一条） */
+  /* 初始历史将在刷新恢复完成后按真实页面层数重建 */
   try {
     history.replaceState({ appDepth: 0, __guard: 'base' }, '');
   } catch(e) {}
-  pushGuard(true);
-  pushGuard(true);
-  lastDepth = getDepth();
+  lastDepth = 0;
 
 
   /* 覆盖 switchTab，加入方向动画 */
@@ -2870,6 +2868,16 @@ if (standalone) {
   } catch(e) {}
 
   updateSubOpenClass();
+  const restoredDepth=getDepth();
+  try {
+    history.replaceState({ appDepth: 0, __guard: 'base' }, '');
+    for(let i=1;i<=restoredDepth;i++){
+      history.pushState({ appDepth:i, __guard:'restored-layer-'+i }, '');
+    }
+    pushGuard(true);
+    pushGuard(true);
+  } catch(e) {}
+  lastDepth=restoredDepth;
   scheduleSync();
 
 })();
