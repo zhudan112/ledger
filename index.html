@@ -79,6 +79,7 @@ window.addEventListener('error',function(e){try{var k='zd_err',a=JSON.parse(loca
 <link rel="manifest" href="./manifest.json?v=2">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <script src="./patterns.js"></script>
+<script src="./art2.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="猪蛋记账">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1319,7 +1320,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.33';
+const APP_VERSION='2026.12.25.34';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -1786,6 +1787,7 @@ function applySettings(){
   if($('accentPicker'))$('accentPicker').value=to6Hex(accent);
   if($('myBg'))$('myBg').value=my.bg||'#eef2ff';
   bindSkinFilter();renderFavList();renderThemeGrid();renderUI();
+  try{window.ZD_FX&&window.ZD_FX(s.theme)}catch(e){}
 }
 function currentTheme(){return THEMES.find(t=>t.id===settings().theme)||THEMES[0]}
 function seriesOfTheme(id){return SERIES.find(sr=>sr.themes.some(t=>t.id===id))||SERIES[0]}
@@ -5357,6 +5359,39 @@ html[data-theme="memphis"] .ambient{background-image:radial-gradient(rgba(0,0,0,
 html[data-theme="memphis"] .ambient::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,61,139,.42),rgba(255,61,139,.42)),linear-gradient(rgba(0,184,217,.4),rgba(0,184,217,.4)),linear-gradient(rgba(255,209,102,.5),rgba(255,209,102,.5)),linear-gradient(rgba(225,29,72,.36),rgba(225,29,72,.36)),radial-gradient(circle at 24% 30%,rgba(255,61,139,.4) 0 7px,transparent 8px),radial-gradient(circle at 72% 64%,rgba(0,184,217,.38) 0 9px,transparent 10px),radial-gradient(circle at 88% 20%,rgba(255,209,102,.55) 0 6px,transparent 7px);background-size:34px 12px,14px 34px,26px 26px,44px 4px,64px 64px,84px 84px,54px 54px;background-position:16% 12%,84% 28%,62% 80%,26% 88%,22% 32%,72% 64%,88% 20%;background-repeat:no-repeat}
 html[data-theme="vapor"] .ambient{background-image:radial-gradient(circle at 24% 20%,rgba(255,113,206,.26),transparent 46%),radial-gradient(circle at 80% 34%,rgba(1,205,254,.24),transparent 44%),linear-gradient(170deg,#1b0a30,#12081f 55%,#28113c)}
 html[data-theme="vapor"] .ambient::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,113,206,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(1,205,254,.14) 1px,transparent 1px);background-size:42px 42px;-webkit-mask-image:linear-gradient(0deg,#000 0 26%,transparent 62%);mask-image:linear-gradient(0deg,#000 0 26%,transparent 62%)}
+</style>
+
+<style id="zd-art2-css">
+#zdFx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#zdFx .fxsvg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#zdFx .fxsvg *{transform-box:fill-box}
+#zdFx .fa{animation:fxFa var(--d,15s) linear var(--dl,0s) infinite}
+@keyframes fxFa{0%{transform:translate(0,-80px) rotate(0);opacity:0}8%{opacity:1}100%{transform:translate(40px,900px) rotate(340deg);opacity:.15}}
+#zdFx .fl{animation:fxFl var(--d,8s) ease-in-out var(--dl,0s) infinite alternate}
+@keyframes fxFl{to{transform:translateY(-14px)}}
+#zdFx .dr{animation:fxDr var(--d,11s) ease-in-out var(--dl,0s) infinite alternate}
+@keyframes fxDr{to{transform:translateX(18px)}}
+#zdFx .sw{transform-origin:50% 100%;animation:fxSw var(--d,7s) ease-in-out var(--dl,0s) infinite alternate}
+@keyframes fxSw{to{transform:rotate(3.5deg)}}
+#zdFx .tw{animation:fxTw var(--d,3.2s) ease-in-out var(--dl,0s) infinite alternate}
+@keyframes fxTw{from{opacity:.2}to{opacity:1}}
+#zdFx .br{animation:fxBr var(--d,6s) ease-in-out var(--dl,0s) infinite alternate}
+@keyframes fxBr{from{transform:scale(.94);opacity:.55}to{transform:scale(1.07);opacity:1}}
+#zdFx .sp{transform-origin:50% 50%;animation:fxSp var(--d,60s) linear var(--dl,0s) infinite}
+#zdFx .spr{transform-origin:50% 50%;animation:fxSp var(--d,80s) linear var(--dl,0s) infinite reverse}
+@keyframes fxSp{to{transform:rotate(360deg)}}
+#zdFx .fk{animation:fxFk var(--d,4s) steps(1,end) var(--dl,0s) infinite}
+@keyframes fxFk{0%,100%{opacity:1}44%{opacity:.72}46%{opacity:.35}48%{opacity:.95}72%{opacity:.8}}
+#zdFx .bl{animation:fxBl var(--d,18s) linear var(--dl,0s) infinite}
+@keyframes fxBl{0%{transform:translate(-80px,0) rotate(0);opacity:0}10%{opacity:.9}100%{transform:translate(470px,50px) rotate(300deg);opacity:0}}
+#zdFx .wv{animation:fxWv var(--d,16s) ease-in-out var(--dl,0s) infinite alternate}
+@keyframes fxWv{to{transform:translateX(-36px)}}
+#zdFx .bm{animation:fxBm var(--d,7s) ease-in-out var(--dl,0s) infinite alternate}
+@keyframes fxBm{from{opacity:.2}to{opacity:.65}}
+#zdFx .sc{animation:fxSc var(--d,6s) linear infinite}
+@keyframes fxSc{from{transform:translateY(-80px)}to{transform:translateY(800px)}}
+#zdFx .pu{transform-origin:50% 50%;animation:fxPu var(--d,5s) ease-out var(--dl,0s) infinite}
+@keyframes fxPu{0%{transform:scale(.5);opacity:.8}100%{transform:scale(2.2);opacity:0}}
 </style>
 
 <script id="zd-onboard">
