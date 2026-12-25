@@ -1309,7 +1309,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.18';
+const APP_VERSION='2026.12.25.19';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -1509,7 +1509,9 @@ function settings(){return DB.settings}
 function accounts(){return DB.accounts}
 
 const PALETTE_COLORS=PALETTE;
-const getIcon=c=>ICONS[c]||'📌';
+const ICON_SETS={cute:{'餐饮':'🍰','交通':'🚌','购物':'🧸','娱乐':'🎠','居住':'🏡','医疗':'🩹','学习':'📚','工资':'💰','奖金':'🎁','理财':'🐷','兼职':'🧑‍🍳','其他':'✨'},neon:{'餐饮':'🍥','交通':'🚀','购物':'💠','娱乐':'🎮','居住':'🏙️','医疗':'💉','学习':'📘','工资':'💸','奖金':'🎁','理财':'📊','兼职':'💼','其他':'✨'}};
+function iconSetOf(){try{const t=THEMES.find(x=>x.id===settings().theme)||{};if(t.st==='cartoon')return 'cute';if(String(t.id||'').indexOf('neon')===0)return 'neon'}catch(e){}return ''}
+const getIcon=c=>{const s=iconSetOf();return (s&&ICON_SETS[s][c])||ICONS[c]||'📌'};
 function hashColor(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return PALETTE_COLORS[h%PALETTE_COLORS.length]}
 function getCats(t){const s=settings();return Array.from(new Set([...(DEFAULT_CATS[t]||[]),...((s.customCats&&s.customCats[t])||[])]))}
 function calcAmount(str){
@@ -2208,7 +2210,9 @@ function renderList(){
   if(search)rows=rows.filter(r=>(r.category||'').toLowerCase().includes(search)||(r.note||'').toLowerCase().includes(search)||(r.account||'').toLowerCase().includes(search));
   if(ft!=='all')rows=rows.filter(r=>r.type===ft);
   if($('listCount'))$('listCount').textContent=`共 ${rows.length} 笔`;
-  const wrap=$('list');if(!wrap)return;wrap.innerHTML='';
+  const wrap=$('list');if(!wrap)return;
+  const sig=rows.length+'#'+rows.map(r=>r.id+':'+r.type+':'+r.amount+':'+r.category+':'+(r.note||'')+':'+r.date).join('|');
+  if(wrap._sig===sig)return;wrap._sig=sig;wrap.innerHTML='';
   if(!rows.length){wrap.innerHTML='<div class="card empty">没有找到记录</div>';return}
   const groups={};rows.forEach(r=>{(groups[r.date]=groups[r.date]||[]).push(r)});
   Object.keys(groups).sort((a,b)=>b.localeCompare(a)).forEach(date=>{
@@ -3860,7 +3864,6 @@ if (standalone) {
     ['#tplList', '.tpl-item'],
     ['#recList', '.rec-item'],
     ['#bookList', '.book-row'],
-    ['#seriesList', '.series-row'],
     ['#seriesGrid', '.skin-card'],
     ['#favList', '.fav-chip'],
     ['#dueRecurringList', '.due-row'],
@@ -4913,6 +4916,12 @@ html[data-theme="noirgold"]{--bg:#0c0c0e;--surface:rgba(24,24,28,.78);--surface-
 html{scroll-behavior:smooth}
 .app,.tabbar{opacity:0;transition:opacity .26s ease}
 body.zd-ready .app,body.zd-ready .tabbar{opacity:1}
+#seriesList{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#seriesList .series-row{position:relative;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;min-height:92px;border-radius:18px;overflow:hidden;animation:none!important;opacity:1!important;transform:none!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+#seriesList .series-row .sr-desc,#seriesList .series-row .sr-arrow{display:none}
+#seriesList .series-row .sr-main{width:100%}
+#seriesList .series-row .sr-count{position:absolute;top:10px;right:12px;font-size:10px;opacity:.75}
+#seriesList .series-row .sr-dots{display:flex;gap:4px}
 .item{contain:layout paint}
 .rec-item{flex-wrap:wrap;row-gap:8px}
 .rec-item .item-main{flex:1 1 140px;min-width:0}
