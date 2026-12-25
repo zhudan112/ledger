@@ -60,6 +60,13 @@ python -m http.server 5173
   - 去掉按 hash 的 `view` 历史条目（之前切一个 tab 会 push 两条，需要退两次才回首页），改为「一层一条」由层数同步产生
 - Service Worker 缓存版本 `v14 → v15`
 
+### 2026-12-25 修复版（三）：旧条目仍被跳过 → 手势补哨兵
+
+- 现象：更新后仍有概率在刷新 / 重进后侧滑直接离开（日志里 `pushState OK` 后直接 `pagehide`，没有 `popstate`）
+- 原因：页面加载时补的哨兵没有用户手势，浏览器会把它标记为可跳过；如果当前条目此前也被旧版本的 `replaceState` 标记过，侧滑就会把两条一起跳过
+- 修复：新增 `guardStale` 状态——加载 / `popstate` 里补的哨兵记为“无手势”；一旦用户有手势（`pointerup / touchend / click / keydown`），立刻再压一条**带手势**的哨兵，侧滑返回时会落在它上面而不是越界
+- Service Worker 缓存版本 `v15 → v16`
+
 ### 2026-12-25 修复版
 
 - 修复「卡片圆角」设置无法保存：`normalizeDB()` 的取值白名单与实际值（`sharp / std / soft`）不一致，导致每次保存都被重置为标准圆角

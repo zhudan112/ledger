@@ -2598,13 +2598,30 @@ refreshInstallUI();
     try { return !!(history.state && history.state.__guard === 'guard'); } catch(e){ return false; }
   }
 
-  /* 往历史里补一条哨兵。force=true 一定补，false 只在哨兵丢了时补 */
+  /* 往历史里补一条哨兵。force=true 一定补，false 只在哨兵丢了时补。
+     guardStale 记录这条哨兵是不是“没有用户手势”时补的：浏览器会把这类条目
+     当作可跳过条目，系统侧滑返回时直接跳过去；用户一有手势就再压一条带手势的
+     哨兵（见 armGuardByGesture），保证侧滑能落在应用内部。 */
+  let guardStale = false;
+  const userActiveNow = () => {
+    try {
+      const ua = navigator.userActivation;
+      return ua ? !!ua.isActive : true;
+    } catch(e) { return true; }
+  };
   function pushGuard(force){
     try {
       if (!force && onGuard()) return;
       const st = history.state || {};
       history.pushState({ appDepth: st.appDepth || 0, __guard: 'guard' }, '');
+      guardStale = !userActiveNow();
     } catch(e) {}
+  }
+  /* 用户一旦产生手势，就把“可跳过”的哨兵替换成带手势的哨兵 */
+  function armGuardByGesture(){
+    if (allowExit) return;
+    if (!onGuard()) { pushGuard(true); return; }
+    if (guardStale) pushGuard(true);
   }
 
 
@@ -2775,9 +2792,10 @@ if (standalone) {
       }, 60);
     }, 900);
   });
-  /* 用户每次触摸页面：哨兵被浏览器吃掉的话，就在这次手势里补回来 */
-  document.addEventListener('pointerdown', () => { pushGuard(false); }, true);
-  document.addEventListener('touchstart', () => { pushGuard(false); }, { capture: true, passive: true });
+  /* 用户每次触摸 / 点击页面：哨兵被浏览器吃掉、或者是“可跳过”的，就在这次手势里换掉 */
+  ['pointerup','touchend','click','keydown'].forEach(t =>
+    document.addEventListener(t, armGuardByGesture, { capture: true, passive: true })
+  );
 
   /* 观察 class 变化，同步层数与历史 */
   const obs = new MutationObserver(() => {
