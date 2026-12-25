@@ -60,6 +60,13 @@ python -m http.server 5173
 
 ## 更新日志
 
+### 2026-12-25 修复版（二十一）：流畅度 F5 / F6 / F7
+
+- **F5 渲染合帧**：`renderAll()` 改为 `requestAnimationFrame` 合并（一帧内多次调用只渲染一次），内部实现改名 `_renderAllNow()`
+- **F6 手机省电**：粗指针（触摸设备）不再跑 `pointermove` 高光追踪；≤520px 时 `backdrop-filter` 从 24px/185% 降到 14px/160%
+- **F7 长列表懒渲染**：`.day-group` 加 `content-visibility:auto` + `contain-intrinsic-size:auto 140px`，滚动外分组不参与布局绘制
+- `APP_VERSION` → `2026.12.25.21`，`sw.js` → `zhudan-pwa-v34`
+
 ### 2026-12-25 修复版（二十）：自绘 SVG 纹样系列 + 皮肤检索新增「换图标 / 纹样」分类
 
 - 新增「纹样织造」系列 8 款：海浪纹、星点金、小心心、菱格、蜂巢、叶脉、彩纸屑、云朵（用内联 SVG data URI 作为 `--mat-img`，卡片/顶栏/底栏会铺上图案）

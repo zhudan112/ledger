@@ -1321,7 +1321,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.20';
+const APP_VERSION='2026.12.25.21';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -2759,7 +2759,9 @@ function autoPostRecurring(){
   bookData().recurring.forEach(r=>{if(r&&r.auto&&isRecDue(r,today)){bookData().records.push({id:newId(),type:r.type,amount:r.amount,category:r.category,note:r.note||r.name,account:r.account||accounts()[0]||'默认',date:today});r.lastDone=today;n++;}});
   if(n){saveDB();try{toast('已自动入账 '+n+' 笔周期账单')}catch(e){}}
 }
-function renderAll(){autoPostRecurring();renderBackupTip();
+let _raRaf=null;
+function renderAll(){if(_raRaf)return;_raRaf=requestAnimationFrame(function(){_raRaf=null;_renderAllNow()})}
+function _renderAllNow(){autoPostRecurring();renderBackupTip();
   renderBookHeader();
   renderSummary();renderList();renderCalendar();renderDueRecurring();
   if(activeTab==='stats')renderStats();
@@ -3857,8 +3859,9 @@ if (standalone) {
     el.style.setProperty('--gx', ((x - r.left) / r.width * 100).toFixed(2) + '%');
     el.style.setProperty('--gy', ((y - r.top) / r.height * 100).toFixed(2) + '%');
   }
+  const coarsePointer = () => window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   document.addEventListener('pointermove', e => {
-    if(reduceMotion() || !e.isPrimary) return;
+    if(reduceMotion() || !e.isPrimary || coarsePointer()) return;
     pmEvt = e;
     if(pmRaf) return;
     pmRaf = requestAnimationFrame(() => {
@@ -4948,6 +4951,8 @@ body.zd-ready .app,body.zd-ready .tabbar{opacity:1}
 #seriesList .series-row .sr-count{position:absolute;top:10px;right:12px;font-size:10px;opacity:.75}
 #seriesList .series-row .sr-dots{display:flex;gap:4px}
 .item{contain:layout paint}
+.day-group{content-visibility:auto;contain-intrinsic-size:auto 140px}
+@media (max-width:520px){:is(.glass,.card,.topbar-glass,.tabbar-glass,.modal,.sub-page-bar){backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%)}}
 .rec-item{flex-wrap:wrap;row-gap:8px}
 .rec-item .item-main{flex:1 1 140px;min-width:0}
 .rec-item .item-main .name{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
