@@ -1318,7 +1318,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.25';
+const APP_VERSION='2026.12.25.26';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -1779,8 +1779,10 @@ function applySettings(){
     const _shp=((seriesOfTheme(s.theme)||{}).id==='minimal')?null:THEME_SHAPE[s.theme],_meta=THEMES.find(t=>t.id===s.theme);
     const _col=(_meta&&_meta.colors&&_meta.colors[1])||'#4f7cff';
     if(_art&&_art.svg){
-      root.setProperty('--mat-img','url("data:image/svg+xml,'+encodeURIComponent(_art.svg).replace(/'/g,'%27')+'")');
-      root.setProperty('--mat-size',(_art.w||140)+'px '+(_art.h||140)+'px');root.setProperty('--mat-highlight',String(_art.hi||.3));
+      const _osvg=_art.svg.replace('<svg ',"<svg style='opacity:.55' ");
+      const _hh=72,_ww=Math.round(72*((_art.w||140)/(_art.h||140)));
+      root.setProperty('--mat-img','url("data:image/svg+xml,'+encodeURIComponent(_osvg).replace(/'/g,'%27')+'")');
+      root.setProperty('--mat-size',_ww+'px '+_hh+'px');root.setProperty('--mat-highlight','.2');
     }else if(_shp&&PAT[_shp]){
       root.setProperty('--mat-img','url("data:image/svg+xml,'+encodeURIComponent(PAT[_shp](_col)).replace(/'/g,'%27')+'")');
       root.setProperty('--mat-size','auto');root.setProperty('--mat-highlight','.3');
@@ -5200,6 +5202,11 @@ html[data-theme^="neon"] .brand-badge{box-shadow:0 0 18px var(--accent-soft)}
   sync();
 })();
 </script>
+
+<style id="zd-art-corner-css">
+html[data-mat="1"] :is(.topbar-glass,.tabbar-glass,.sub-page-bar,.glass){background-image:none,linear-gradient(145deg,var(--surface-strong,var(--surface)),var(--surface))!important}
+html[data-mat="1"] :is(.card,.modal){background-repeat:no-repeat,no-repeat!important;background-position:right 10px bottom 8px,0 0!important;background-size:var(--mat-size,72px 72px),100% 100%!important;background-image:var(--mat-img,none),linear-gradient(145deg,var(--surface-strong,var(--surface)),var(--surface))!important}
+</style>
 
 <script id="zd-onboard">
 (function(){
