@@ -49,6 +49,17 @@ python -m http.server 5173
 
 ## 更新日志
 
+### 2026-12-25 修复版（二）：刷新后侧滑返回直接退回桌面
+
+- 现象：在任意页面刷新后，用系统「侧滑返回」会一次性跳过所有历史条目，直接退出 PWA 回到桌面
+- 原因：刷新 / 冷启动时，脚本在没有用户手势的情况下调用了 `history.replaceState()` 和一批 `history.pushState()`。浏览器（Chrome / Android 的 History Manipulation Intervention 等）会把这类条目标记为「可跳过」，系统侧滑返回时一路跳过；而 `replaceState` 连本页的入口条目也改写了，跳过就继续越过本页 → 退回桌面
+- 修复：
+  - 不再在加载时 `replaceState` 当前条目（入口条目保持浏览器原生创建，不会被跳过）
+  - 移除刷新后批量 `pushState` 的哨兵堆栈，只补一条哨兵
+  - 每次处理 `popstate` 后都重新补哨兵，保证当前位置永远「有上一格可退」
+  - 去掉按 hash 的 `view` 历史条目（之前切一个 tab 会 push 两条，需要退两次才回首页），改为「一层一条」由层数同步产生
+- Service Worker 缓存版本 `v14 → v15`
+
 ### 2026-12-25 修复版
 
 - 修复「卡片圆角」设置无法保存：`normalizeDB()` 的取值白名单与实际值（`sharp / std / soft`）不一致，导致每次保存都被重置为标准圆角

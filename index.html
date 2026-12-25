@@ -2656,10 +2656,10 @@ try { history.pushState({ appDepth: i, __guard: 'layer' }, ''); } catch(e) {}
     exitModal.classList.remove('hidden','closing');
   }
 
-  /* 初始历史将在刷新恢复完成后按真实页面层数重建 */
-  try {
-    history.replaceState({ appDepth: 0, __guard: 'base' }, '');
-  } catch(e) {}
+  /* 初始历史不在这里改写：
+     无用户手势时调用 replaceState / pushState 产生的条目，浏览器会标记为“可跳过”，
+     系统侧滑返回时会一路跳过它们；如果连入口条目（本页的第一次导航）也被改写，
+     跳过就会越过本页，直接退回桌面。所以这里只记层数，把当前条目原样留作基线。 */
   lastDepth = 0;
 
 
@@ -2704,9 +2704,6 @@ if (tab === 'plan' && typeof setPlanTab === 'function') setPlanTab(planTab);
     try {
       sessionStorage.setItem('zhudan_last_tab', tab);
       localStorage.setItem('zhudan_last_tab', tab);
-      if(!window.__zdRestoringHistory && location.hash!==('#'+tab)){
-        history.pushState({appDepth:getDepth(),__guard:'view',view:tab},'', '#'+tab);
-      }
     } catch(e) {}
     scheduleSync();
   };
@@ -2800,24 +2797,14 @@ if (standalone) {
       return;
     }
 
-    /* 哈希视图历史：侧滑直接恢复对应标签页，不越过页面离开 */
-    if(ev.state && ev.state.__guard==='view' && ev.state.view){
-      window.__zdRestoringHistory=true;
-      window.switchTab(ev.state.view);
-      window.__zdRestoringHistory=false;
-      try{history.replaceState({appDepth:0,__guard:'view',view:ev.state.view},'', '#'+ev.state.view)}catch(e){}
-      return;
-    }
-
-    /* 指针已经退到本页最边缘（state 不是我们挂的，或落在最早的基线条目上）：
-       前方已经没有本页条目了，必须立刻补一条挡住，否则再退一次就离开页面 */
-    const st = ev.state;
-    const strayed = !st || st.__guard === 'base';
+    /* 每次处理完都要补一条哨兵：保证当前位置永远“有上一格可退”，
+       下一次侧滑仍然落在本页之内，而不是越过入口退回桌面。
+       （落点可能是被浏览器跳过后剩下的基线条目，state 为 null，按基线处理） */
 
     /* 退出确认框开着：返回 = 关闭确认框 */
     if (!exitModal.classList.contains('hidden') && !exitModal.classList.contains('closing')) {
       closeModalAnimated(exitModal);
-      if (strayed) pushGuard(true);
+      pushGuard(true);
       return;
     }
 
@@ -2827,7 +2814,7 @@ if (standalone) {
       const last = modals[modals.length - 1];
       try { if (last.id === 'confirmModal') confirmCb = null; } catch(_) {}
       closeModalAnimated(last);
-      if (strayed) pushGuard(true);
+      pushGuard(true);
       return;
     }
 
@@ -2835,7 +2822,7 @@ if (standalone) {
     const subs = document.querySelectorAll('.sub-page.open');
     if (subs.length) {
       subs[subs.length - 1].classList.remove('open');
-      if (strayed) pushGuard(true);
+      pushGuard(true);
       return;
     }
 
@@ -2845,8 +2832,7 @@ if (standalone) {
       window.__zdRestoringHistory=true;
       window.switchTab('home');
       window.__zdRestoringHistory=false;
-      try{history.replaceState({appDepth:0,__guard:'view',view:'home'},'', '#home')}catch(e){}
-      if (strayed) pushGuard(true);
+      pushGuard(true);
       return;
     }
 
@@ -2857,15 +2843,11 @@ if (standalone) {
   });
 
       window.addEventListener('pageshow', e => {
-    /* 从 bfcache 回来时把退出状态复位，重新挂哨兵 */
+    /* 从 bfcache 回来时把退出状态复位，重新挂哨兵（不改写历史条目，只补哨兵） */
     if (e.persisted) {
       allowExit = false;
       window.__exitTrying = false;
       exitTries = 0;
-      try {
-        history.replaceState({ appDepth: 0, __guard: 'base' }, '');
-      } catch(_) {}
-      pushGuard(true);
       pushGuard(true);
     }
     pushGuard(false);
@@ -2904,17 +2886,10 @@ if (standalone) {
 
   updateSubOpenClass();
   const restoredDepth=getDepth();
-  try {
-    const currentTab=document.querySelector('.tab.active')?.dataset.tab||'home';
-    history.replaceState({ appDepth:0, __guard:'base', view:'home' }, '', '#home');
-    if(currentTab!=='home'){
-      history.pushState({ appDepth:1, __guard:'view', view:currentTab }, '', '#'+currentTab);
-    }
-    for(let i=1;i<=Math.max(3,restoredDepth+2);i++){
-      history.pushState({ appDepth:i, __guard:'guard', view:currentTab }, '', '#'+currentTab);
-    }
-    pushGuard(true);
-  } catch(e) {}
+  /* 刷新 / 冷启动后只补一条哨兵，绝不改写当前条目、也不批量灌历史：
+     批量 pushState 没有用户手势，浏览器会判定为“可跳过”，侧滑时一次全被跳过；
+     而改写当前条目会连“入口条目”一起变成可跳过，于是侧滑直接越过本页退回桌面。 */
+  try { pushGuard(true); } catch(e) {}
   lastDepth=restoredDepth;
   scheduleSync();
 
