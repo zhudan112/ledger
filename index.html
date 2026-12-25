@@ -225,9 +225,11 @@ html[data-theme="ocean"] .topbar-glass::before,html[data-theme="dark"] .topbar-g
 .brand h1{margin:0;font-size:16px;font-weight:850;letter-spacing:.2px}
 .book-pill{margin-top:2px;display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:750;color:var(--muted);background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:2px 7px;max-width:150px}
 .book-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.month-wrap{display:flex;align-items:center;gap:2px;background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5);flex-shrink:0;position:relative;z-index:1}
-.month-wrap button{width:28px;height:28px;border-radius:9px;background:var(--surface);display:grid;place-items:center;font-size:16px;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.06)}
-.month-wrap input{border:0;background:transparent;outline:none;font-size:11px;font-weight:750;width:96px;text-align:center}
+.month-wrap{display:flex;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5);flex-shrink:0;position:relative;z-index:1}
+.month-wrap button{width:30px;height:30px;border-radius:10px;background:var(--surface);display:grid;place-items:center;font-size:16px;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.month-wrap input{border:0;background:transparent;outline:none;font-size:11.5px;font-weight:800;width:104px;min-width:104px;text-align:center;letter-spacing:.2px;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;padding:0}
+.month-wrap input::-webkit-datetime-edit{display:inline-flex;align-items:center;padding:0;margin:0}
+.month-wrap input::-webkit-calendar-picker-indicator{opacity:.45;width:12px;height:12px;margin:0 0 0 2px;padding:0}
 .card{position:relative;overflow:hidden;border-radius:var(--radius);padding:16px;margin-bottom:12px;transition:background .25s,border-color .25s,transform .2s var(--ease)}
 html[data-round="soft"]{--radius:30px;--radius-sm:20px}
 html[data-round="sharp"]{--radius:16px;--radius-sm:11px}
@@ -335,7 +337,7 @@ textarea.input{resize:vertical;min-height:82px;line-height:1.5}
 .item-icon{width:41px;height:41px;border-radius:14px;background:var(--surface2);border:1px solid var(--border);display:grid;place-items:center;font-size:19px;flex-shrink:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
 .item-main{flex:1;min-width:0}
 .item-cat{font-size:14px;font-weight:800;display:flex;gap:6px;align-items:center}
-.account-tag,.rec-badge{font-size:10px;color:var(--muted);background:var(--surface2);border:1px solid var(--border-soft);padding:2px 6px;border-radius:999px;font-weight:700}
+.account-tag,.rec-badge{display:inline-flex;align-items:center;justify-content:center;height:18px;line-height:1;font-size:10px;color:var(--muted);background:var(--surface2);border:1px solid var(--border-soft);padding:0 7px;border-radius:999px;font-weight:700;vertical-align:middle;white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums}
 .item-meta{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item-amt{font-weight:850;font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:30px 16px;line-height:1.7}
@@ -917,6 +919,12 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
       <div class="section-head" style="margin:0 0 6px"><h2>全部账本</h2><span id="bookCount"></span></div>
       <div id="bookList"></div>
     </div>
+    <div class="card">
+      <div class="section-head" style="margin:0 0 8px"><h2>账本间转账</h2><span>转出记支出 · 转入记收入</span></div>
+      <div class="grid-2"><select id="trFrom" class="input"></select><select id="trTo" class="input"></select></div>
+      <div class="input" style="display:flex;align-items:center;gap:4px;margin:8px 0"><span>¥</span><input type="number" id="trAmount" inputmode="decimal" placeholder="金额" style="border:0;background:transparent;outline:none;width:100%;font-size:18px;font-weight:800"></div>
+      <button class="btn-primary" id="doTransferBtn" style="width:100%">转账</button>
+    </div>
   </div>
 </div>
 
@@ -1291,7 +1299,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.14';
+const APP_VERSION='2026.12.25.15';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -2312,7 +2320,7 @@ function renderRecDayOptions(){
   if(cycle==='monthly'){for(let d=1;d<=31;d++){const o=document.createElement('option');o.value=d;o.textContent=`每月 ${d} 号`;sel.appendChild(o)}}
   else{['周日','周一','周二','周三','周四','周五','周六'].forEach((w,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`每${w}`;sel.appendChild(o)})}
 }
-function recDueText(r){return r.cycle==='monthly'?`每月${r.day}号`:`每${['周日','周一','周二','周三','周四','周五','周六'][Number(r.day)||0]}`}
+function recDueText(r){return r.cycle==='monthly'?`每月 ${r.day} 号`:`每${['周日','周一','周二','周三','周四','周五','周六'][Number(r.day)||0]}`}
 function isRecDue(r,today){
   if(!r.enabled)return false;const d=new Date(today+'T00:00:00'),ym=today.slice(0,7);
   if(r.cycle==='monthly'){if((r.lastDone||'').startsWith(ym))return false;const daysInMonth=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();const target=Math.min(Number(r.day)||1,daysInMonth);return d.getDate()>=target}
@@ -2487,7 +2495,25 @@ $('addAccountBtn').onclick=()=>{
 
 /* 二级页面 */
 document.querySelectorAll('[data-close-sub]').forEach(b=>b.onclick=()=>b.closest('.sub-page').classList.remove('open'));
-$('openBooks').onclick=()=>{$('subBooks').classList.add('open');renderBookList()};
+function renderTransferSelects(){
+  const f=$('trFrom'),t=$('trTo');if(!f||!t)return;
+  const cf=f.value,ct=t.value;f.innerHTML='';t.innerHTML='';
+  DB.books.forEach(b=>{const o=document.createElement('option');o.value=b.id;o.textContent=(b.icon||'🐷')+' '+b.name;f.appendChild(o);t.appendChild(o.cloneNode(true))});
+  if(DB.books.some(b=>b.id===cf))f.value=cf;
+  if(DB.books.some(b=>b.id===ct))t.value=ct;else if(DB.books.length>1)t.value=(DB.books.find(b=>b.id!==f.value)||DB.books[0]).id;
+}
+$('doTransferBtn').onclick=()=>{
+  const from=$('trFrom').value,to=$('trTo').value,v=parseFloat($('trAmount').value);
+  if(!from||!to||from===to)return toast('请选择不同的转出/转入账本');
+  if(!(v>0))return toast('请输入正确金额');
+  const fb=DB.books.find(b=>b.id===from),tb=DB.books.find(b=>b.id===to);if(!fb||!tb)return;
+  const date=todayStr(),amt=Math.round(v*100)/100;
+  if(!DB.data[from])DB.data[from]=defaultBookData({});if(!DB.data[to])DB.data[to]=defaultBookData({});
+  DB.data[from].records.push({id:newId(),type:'expense',amount:amt,category:'其他',note:'转出至「'+tb.name+'」',account:DB.accounts[0]||'默认',date});
+  DB.data[to].records.push({id:newId(),type:'income',amount:amt,category:'其他',note:'来自「'+fb.name+'」',account:DB.accounts[0]||'默认',date});
+  saveDB();$('trAmount').value='';renderAll();renderMeInfo();toast('已从「'+fb.name+'」转出 '+amt+' 到「'+tb.name+'」');vibrate();
+};
+$('openBooks').onclick=()=>{$('subBooks').classList.add('open');renderBookList();renderTransferSelects()};
 $('openAppearance').onclick=()=>{renderThemeGrid();$('subAppearance').classList.add('open')};
 $('openOrg').onclick=()=>$('subOrg').classList.add('open');
 $('openData').onclick=()=>{renderSnapInfo();$('subData').classList.add('open')};
