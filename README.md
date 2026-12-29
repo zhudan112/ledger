@@ -60,6 +60,23 @@ python -m http.server 5173
 
 ## 更新日志
 
+### 2026-12-25 修复版（三十七）：流畅度专项（P0 减负 + P1 动效内核 + P2 自适应性能 + P3 皮肤分级）
+
+- **P0 渲染减负**：
+  - 卡片 / 明细列表 / 二级页栏 **取消 `backdrop-filter`**（只留 顶栏 / 底栏 / 弹窗 的玻璃模糊），卡面改半透明底色，GPU 模糊层从 51 个降到个位数
+  - 液态 / 全息主题的「52px 模糊 + hue-rotate 无限转」改为**静态模糊 + 慢速 transform 旋转**（不再每帧重算全屏模糊）
+  - 主按钮流光由动画 `left` 改为 `transform:translateX`；底部 Tab 图标去掉无限浮动；滚动中自动冻结背景装饰动画（`body.fx-scrolling`）
+  - 手绘皮肤（art2）的星点闪烁 `tw` 在「均衡」档静态化、低档全冻结；古风皮肤雨/雾在均衡档静态化
+- **P1 动效内核**：`zd-joy-js` 的幅度/时长统一读取 `ZD_PERF.scale()`（按性能档缩放 ×0.68~1），`--zd-sp*` 统一 spring 曲线；`window.ZD_PERF` 暴露 `scale()/level()/apply()`
+- **P2 自适应性能模式**：
+  - 新增外观页 **「性能模式」**：自动 / 流畅 / 均衡 / 全特效（`settings.perf`，默认自动）
+  - 自动判定：`hardwareConcurrency / deviceMemory / prefers-reduced-motion` → `html[data-perf="low|mid|high"]`
+  - 运行中帧率监测（2.5s 窗口）：FPS < 46 或长帧 > 20% 自动降一级并 toast 提示，结果写入 `zhudan_perf_auto_v1`，下次启动沿用；手动切换会清掉自动记录
+  - 调试：`?perf=1` 显示 FPS/长帧/动画数 HUD；`?perf=low|mid|high` 临时强制档位
+- **P3 皮肤重量分级**：轻（玻璃/古风/极简）→ 全动效；重（146 款手绘场景 + 古风氛围）→ 低档自动变为静态画面（保留配色与构图），想要全开选「全特效」即可
+- 低档附加瘦身：去掉卡片反光伪元素、轻量阴影、入场动画改纯淡入、去掉点按光晕与进度条流光
+- `APP_VERSION` → `2026.12.25.37`，`sw.js` → `zhudan-pwa-v50`
+
 ### 2026-12-25 修复版（三十六）：Q弹动效包 + 真正的 App 化
 
 - **Q弹动效（新 `zd-joy-css` / `zd-joy-js`）**：

@@ -969,6 +969,7 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
       <div class="setting-row"><div><div>自定义背景</div><div class="desc">覆盖当前皮肤背景色</div></div><div style="display:flex;align-items:center;gap:8px"><input type="color" id="myBg" value="#eef2ff"><button class="chip-btn" id="resetBg">恢复</button></div></div>
       <div class="setting-row"><div><div>暗纹纹理</div><div class="desc">叠加在当前皮肤上的细纹</div></div><div class="chip-group" id="myMat"><button class="chip-btn" data-m="none">无</button><button class="chip-btn" data-m="lines">细纹</button><button class="chip-btn" data-m="dots">点阵</button><button class="chip-btn" data-m="grid">网格</button></div></div>
       <div class="setting-row"><div><div>动效强度</div><div class="desc">关闭 / 标准 / 灵动 / Q弹</div></div><div class="chip-group" id="motionGroup"><button class="chip-btn" data-mo="off">关闭</button><button class="chip-btn" data-mo="std">标准</button><button class="chip-btn" data-mo="lively">灵动</button><button class="chip-btn" data-mo="bouncy">Q弹</button></div></div>
+      <div class="setting-row"><div><div>性能模式</div><div class="desc">自动 / 流畅 / 均衡 / 全特效（自动按机型与帧率切换，低配会自动冻结皮肤动画）</div></div><div class="chip-group" id="perfGroup"><button class="chip-btn" data-pf="auto">自动</button><button class="chip-btn" data-pf="low">流畅</button><button class="chip-btn" data-pf="mid">均衡</button><button class="chip-btn" data-pf="high">全特效</button></div></div>
       <div class="setting-row"><div><div>按钮风格</div><div class="desc">自动 / 卡通 / 像素 / 霓虹 / 拟物 / 线稿</div></div><div class="chip-group" id="styleGroup"><button class="chip-btn" data-st="auto">自动</button><button class="chip-btn" data-st="cartoon">卡通</button><button class="chip-btn" data-st="pixel">像素</button><button class="chip-btn" data-st="neon">霓虹</button><button class="chip-btn" data-st="soft3d">拟物</button><button class="chip-btn" data-st="line">线稿</button></div></div>
 </div>
   </div>
@@ -1333,7 +1334,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.36';
+const APP_VERSION='2026.12.25.37';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -1412,6 +1413,7 @@ function normalizeDB(db){
   db.settings.notify=db.settings.notify===true;
   db.settings.vib=db.settings.vib!==false;
   db.settings.fs=['small','std','big'].includes(db.settings.fs)?db.settings.fs:'std';
+  db.settings.perf=['auto','low','mid','high'].includes(db.settings.perf)?db.settings.perf:'auto';
   if(!db.settings.customCats || typeof db.settings.customCats!== 'object')db.settings.customCats={expense:[],income:[]};
   db.settings.customCats.expense=Array.isArray(db.settings.customCats.expense)?db.settings.customCats.expense:[];
   db.settings.customCats.income=Array.isArray(db.settings.customCats.income)?db.settings.customCats.income:[];
@@ -1910,6 +1912,7 @@ function renderUI(){
   document.querySelectorAll('#roundGroup button').forEach(b=>b.classList.toggle('active',b.dataset.round===s.round));
   {const mym=(s.my||{}).mat||'none';document.querySelectorAll('#myMat button').forEach(b=>b.classList.toggle('active',b.dataset.m===mym));}
   {const mo=s.motion||'std';document.querySelectorAll('#motionGroup button').forEach(b=>b.classList.toggle('active',b.dataset.mo===mo));}
+{const pf=s.perf||'auto';document.querySelectorAll('#perfGroup button').forEach(b=>b.classList.toggle('active',b.dataset.pf===pf));}
   {const st=s.style||'auto';document.querySelectorAll('#styleGroup button').forEach(b=>b.classList.toggle('active',b.dataset.st===st));}
   document.querySelectorAll('#privacyGroup button').forEach(b=>b.classList.toggle('active',b.dataset.privacy===(s.privacy?'on':'off')));
  {const nt=s.notify?'on':'off';document.querySelectorAll('#notifyGroup button').forEach(b=>b.classList.toggle('active',b.dataset.nt===nt));}
@@ -5848,8 +5851,9 @@ html[data-motion="bouncy"] .sub-page.open .sub-page-body > .card{animation-durat
   function motion(){ try{ return (typeof settings==='function'&&settings().motion)||root.dataset.motion||'std'; }catch(e){ return root.dataset.motion||'std'; } }
   var mqR=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
   function reduce(){ if(mqR&&mqR.matches) return true; return motion()==='off'; }
-  function amp(){ return motion()==='bouncy'?1.4:1; }
-  function dur(ms){ return Math.round(ms*(motion()==='bouncy'?1.18:1)); }
+  function pscale(){ try{ if(window.ZD_PERF&&window.ZD_PERF.scale) return window.ZD_PERF.scale(); }catch(e){} return {amp:1,dur:1}; }
+  function amp(){ return (motion()==='bouncy'?1.4:1)*(pscale().amp||1); }
+  function dur(ms){ return Math.round(ms*(motion()==='bouncy'?1.18:1)*(pscale().dur||1)); }
   function anim(el,keys,opts){ try{ return el.animate(keys,opts); }catch(e){ return null; } }
 
   /* 1. 按下压扁 → 松手果冻回弹 */
@@ -6036,6 +6040,164 @@ html[data-motion="bouncy"] .sub-page.open .sub-page-body > .card{animation-durat
 })();
 </script>
 
+
+<style id="zd-perf-css">
+/* ===== 性能分级 perf-css（P0/P1/P3） ===== */
+/* 1) 卡面去模糊：只保留 顶栏 / 底栏 / 弹窗 的玻璃模糊 */
+html[data-perf] :is(.card,.item-list,.glass,.sub-page-bar){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-perf] :is(.card,.item-list){background-color:var(--surface-strong,var(--surface))}
+html[data-perf="mid"] :is(.topbar-glass,.tabbar-glass,.modal,#keypadPanel){backdrop-filter:blur(10px) saturate(150%)!important;-webkit-backdrop-filter:blur(10px) saturate(150%)!important}
+html[data-perf="low"] :is(.topbar-glass,.tabbar-glass,.modal,#keypadPanel,.modal-mask){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-perf="low"] .modal-mask{background:rgba(15,23,42,.5)!important}
+/* 2) 主按钮流光 / 底部 Tab：只动 transform */
+html[data-perf] .btn-primary::after{left:0!important;transform:translateX(-180%) skewX(-18deg)!important;animation:zdSheenX 4.6s ease-in-out infinite!important}
+@keyframes zdSheenX{0%,64%{transform:translateX(-180%) skewX(-18deg)}84%,100%{transform:translateX(340%) skewX(-18deg)}}
+html[data-perf] .tab.active svg{animation:none!important}
+/* 3) 液态 / 全息氛围光：静态模糊 + 慢旋转（不再每帧重算 52px 模糊 + hue-rotate） */
+html[data-perf][data-theme="liquid"] .ambient::after,html[data-perf][data-theme="hologram"] .ambient::after{inset:auto!important;left:50%!important;top:50%!important;width:130vmax!important;height:130vmax!important;margin:-65vmax 0 0 -65vmax!important;filter:blur(34px)!important;opacity:.7!important;animation:zdOrbSpin 56s linear infinite!important;will-change:transform}
+@keyframes zdOrbSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+/* 4) 背景装饰按档位减量 */
+html[data-perf="mid"] .orb.o3,html[data-perf="mid"] .orb.o4{display:none}
+html[data-perf="low"] .orb{animation:none!important;will-change:auto;opacity:.4!important}
+html[data-perf="low"] .orb.o3,html[data-perf="low"] .orb.o4{display:none}
+html[data-perf="low"][data-theme="liquid"] .ambient::after,html[data-perf="low"][data-theme="hologram"] .ambient::after{animation:none!important}
+html[data-perf="mid"] #zdFx .tw,html[data-perf="low"] #zdFx *{animation:none!important}
+html[data-perf="mid"] #zdFx .tw{opacity:.85}
+html[data-perf="low"] :is(#zdGf *,.empty::before,.fav-empty::before,.progress-fill::after,.brand-badge){animation:none!important}
+html[data-perf="mid"] #zdGf .gf-rain,html[data-perf="mid"] #zdGf .gf-mist{animation:none!important}
+/* 5) 滚动时冻结装饰动画：把 GPU 让给滚动 */
+body.fx-scrolling .orb,body.fx-scrolling .ambient::after,body.fx-scrolling #zdFx *,body.fx-scrolling #zdGf *,body.fx-scrolling .progress-fill::after,body.fx-scrolling .empty::before{animation-play-state:paused!important}
+/* 6) 低配瘦身：去层 / 轻阴影 / 入场不排队只淡入 */
+html[data-perf="low"] :is(.card,.topbar-glass,.tabbar-glass,.modal){box-shadow:0 6px 18px rgba(15,23,42,.09),inset 0 1px 0 rgba(255,255,255,.5)!important}
+html[data-perf="low"] :is(.card,.topbar-glass,.tabbar-glass,.modal)::after{display:none!important}
+@keyframes zdFadeOnly{from{opacity:0}to{opacity:1}}
+html[data-perf="low"] .zd-kin,html[data-perf="low"] .item-list>.item{animation-name:zdFadeOnly!important;animation-duration:.24s!important;animation-delay:0s!important}
+html[data-perf="low"] :is(.btn-primary::after,.progress-fill::after,.ui-tap-glow){display:none!important}
+html[data-perf="mid"] .zd-kin{animation-duration:.5s!important}
+html[data-perf="low"] .zd-vin-r,html[data-perf="low"] .zd-vin-l,html[data-perf="low"] .zd-vin-s{animation-duration:.3s!important}
+/* 7) 动效关闭档：确保高优先级规则也让位 */
+html[data-motion="off"][data-perf][data-theme="liquid"] .ambient::after,html[data-motion="off"][data-perf][data-theme="hologram"] .ambient::after{animation:none!important}
+html[data-motion="off"][data-perf] .btn-primary::after{display:none!important}
+html[data-motion="off"][data-perf] #zdFx *,html[data-motion="off"][data-perf] :is(.orb,.progress-fill::after,.tab.active svg,.empty::before){animation:none!important}
+/* 8) 帧率 HUD（?perf=1） */
+#zdPerfHud{position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top));z-index:99999;background:rgba(0,0,0,.78);color:#7CFFB2;font:11px/1.55 ui-monospace,Menlo,Consolas,monospace;padding:6px 9px;border-radius:9px;pointer-events:none;white-space:pre}
+</style>
+
+<script id="zd-perf-js">
+(function(){
+  if(window.__zdPerf) return; window.__zdPerf=true;
+  var KEY='zhudan_perf_auto_v1';
+  var root=document.documentElement;
+  var LABEL={low:'流畅',mid:'均衡',high:'全特效'};
+  var qp='';
+  try{ qp=new URLSearchParams(location.search).get('perf')||''; }catch(e){}
+  var hudOn=qp==='1';
+  var forced=(qp==='low'||qp==='mid'||qp==='high')?qp:'';
+
+  function pref(){
+    if(forced) return forced;
+    try{ return settings().perf||'auto'; }catch(e){ return 'auto'; }
+  }
+  function hw(){
+    try{
+      if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return 'low';
+      var hc=navigator.hardwareConcurrency||8, dm=navigator.deviceMemory||8;
+      if(hc<=4||dm<=2) return 'low';
+      if(hc<=6||dm<=4) return 'mid';
+      return 'high';
+    }catch(e){ return 'mid'; }
+  }
+  function stored(){ try{ return localStorage.getItem(KEY)||''; }catch(e){ return ''; } }
+  function resolve(){
+    var p=pref();
+    if(p==='low'||p==='mid'||p==='high') return p;
+    var s=stored();
+    if(s==='low'||s==='mid'||s==='high') return s;
+    return hw();
+  }
+  var cur='mid';
+  function scale(){
+    if(cur==='low') return {amp:.68,dur:.8};
+    if(cur==='mid') return {amp:.88,dur:.92};
+    return {amp:1,dur:1};
+  }
+  var hudEl=null, fps=0, fms=0, longN=0, animN=0;
+  function updateHud(){
+    if(!hudOn||!document.body) return;
+    if(!hudEl){ hudEl=document.createElement('div'); hudEl.id='zdPerfHud'; document.body.appendChild(hudEl); }
+    hudEl.textContent='FPS '+fps+'  '+fms+'ms\n长帧 '+longN+'  动画 '+animN+'\n模式 '+LABEL[cur]+'（'+cur+'）';
+  }
+  function apply(){
+    cur=resolve();
+    root.dataset.perf=cur;
+    updateHud();
+  }
+  window.ZD_PERF={scale:scale,level:function(){ return cur; },apply:apply,labels:LABEL};
+
+  /* 帧率采样：自动档掉帧自动降一级（写入 localStorage，下次启动仍生效） */
+  var last=0, winStart=0, frames=0, sum=0, coolUntil=0, monRaf=null;
+  function consider(){
+    if(forced||pref()!=='auto') return;
+    if(cur==='low') return;
+    var now=Date.now();
+    if(now<coolUntil) return;
+    if(fps<46||longN>Math.max(8,Math.round(frames*.2))){
+      var next=cur==='high'?'mid':'low';
+      try{ localStorage.setItem(KEY,next); }catch(e){}
+      coolUntil=now+8000;
+      apply();
+      try{ if(window.toast) toast('检测到掉帧，已自动切到「'+LABEL[next]+'」模式'); }catch(e){}
+    }
+  }
+  function sample(ts){
+    monRaf=requestAnimationFrame(sample);
+    if(document.hidden){ last=0; winStart=0; return; }
+    if(!last){ last=ts; return; }
+    var d=ts-last; last=ts;
+    if(d>220){ winStart=0; return; }
+    if(!winStart){ winStart=ts; frames=0; sum=0; longN=0; }
+    frames++; sum+=d;
+    if(d>34) longN++;
+    if(ts-winStart>=2500){
+      fps=Math.max(0,Math.round(1000*frames/Math.max(1,sum)));
+      fms=Math.round(sum/Math.max(1,frames));
+      try{ animN=document.getAnimations?document.getAnimations().length:0; }catch(e){}
+      updateHud();
+      consider();
+      winStart=ts; frames=0; sum=0;
+    }
+  }
+  function startMon(){
+    if(monRaf||!window.requestAnimationFrame||!(window.ZD_PERF)) return;
+    last=0; winStart=0; monRaf=requestAnimationFrame(sample);
+  }
+  document.addEventListener('visibilitychange',function(){ last=0; winStart=0; if(!document.hidden) startMon(); });
+
+  /* 链到 applySettings：切皮肤后重新判定 */
+  var _ap=window.applySettings;
+  if(typeof _ap==='function'){
+    window.applySettings=function(){ var r=_ap.apply(this,arguments); try{ apply(); }catch(e){} return r; };
+  }
+  apply();
+  startMon();
+  if(hudOn) setInterval(updateHud,600);
+
+  /* 设置页：性能模式切换 */
+  try{
+    document.querySelectorAll('#perfGroup button').forEach(function(b){
+      b.onclick=function(){
+        var v=b.dataset.pf||'auto';
+        try{ settings().perf=v; saveDB(); }catch(e){}
+        try{ localStorage.removeItem(KEY); }catch(e){}
+        apply();
+        try{ if(window.renderUI) renderUI(); }catch(e){}
+        try{ if(window.vibrate) vibrate(); }catch(e){}
+        try{ if(window.toast) toast(v==='auto'?('性能模式：自动（当前「'+LABEL[cur]+'」）'):('性能模式：'+(LABEL[v]||v))); }catch(e){}
+      };
+    });
+  }catch(e){}
+})();
+</script>
 
 </body>
 </html>
