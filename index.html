@@ -1159,6 +1159,29 @@ const SERIES=[
     {id:'prismsea',name:'海蓝棱镜',colors:['#eef8ff','#38bdf8','#8b5cf6','#fb7185']},
     {id:'prismnight',name:'夜光棱镜',colors:['#0b0c1e','#c084fc','#22d3ee','#fde68a']}
   ]},
+  {id:'flower',name:'花漾神域',desc:'樱吹雪、玫瑰园与花灵之环 · 整页图标主题',isNew:1,themes:[
+    {id:'blossom',name:'樱吹雪',colors:['#fff3f7','#ff7eb3','#ffc2d6','#7c5cff']},
+    {id:'rosegarden',name:'玫瑰园',colors:['#fff0f2','#e0355e','#ff8fa3','#2f855a']},
+    {id:'tulip',name:'郁金香',colors:['#fff6ee','#f26d5b','#ffb375','#2f9e6b']},
+    {id:'sunflower',name:'向日葵',colors:['#fffbea','#f5a300','#ffd85c','#3f7a2e']},
+    {id:'wisteria',name:'紫藤花瀑',colors:['#f6f1ff','#8b5cf6','#c4b5fd','#f472b6']},
+    {id:'bluelily',name:'蓝铃花语',colors:['#eef6ff','#3b82f6','#93c5fd','#f472b6']}
+  ]},
+  {id:'myth',name:'山海神兽',desc:'青龙、朱雀、白虎、玄武 · 整页图标主题',isNew:1,themes:[
+    {id:'qinglong',name:'青龙',colors:['#06211c','#3ddc97','#f6c453','#22d3ee']},
+    {id:'zhuque',name:'朱雀',colors:['#1a0708','#ff4d4d','#f6c453','#fb923c']},
+    {id:'baihu',name:'白虎',colors:['#0a0f18','#e2e8f0','#94a3b8','#f6c453']},
+    {id:'xuanwu',name:'玄武',colors:['#04121a','#37c7d4','#f6c453','#8b5cf6']},
+    {id:'qilin',name:'麒麟',colors:['#140d06','#f6c453','#ff8a3d','#34d399']},
+    {id:'jiuwei',name:'九尾',colors:['#140a16','#f472b6','#c084fc','#f6c453']}
+  ]},
+  {id:'gear',name:'齿轮工坊',desc:'黄铜齿轮、钟楼与蒸汽飞艇 · 整页图标主题',isNew:1,themes:[
+    {id:'brassgear',name:'黄铜齿轮',colors:['#171006','#d9a441','#f6d78a','#8a5a2b']},
+    {id:'clocktower',name:'午夜钟楼',colors:['#0c0d12','#c9a227','#e2c97e','#7c8cff']},
+    {id:'airship',name:'蒸汽飞艇',colors:['#0f1418','#b87333','#e8c39e','#38bdf8']},
+    {id:'mechheart',name:'机械之心',colors:['#12070a','#ff5a5f','#f6c453','#22d3ee']},
+    {id:'pocketwatch',name:'蓝钢怀表',colors:['#0a1220','#7aa2f7','#c0caf5','#f6c453']}
+  ]},
   {id:'cafe',name:'咖啡甜点',desc:'拿铁拉花、汽水气泡与午后暖光',isNew:1,themes:[
     {id:'latte',name:'拿铁拉花',colors:['#f6efe6','#a9713f','#dfc1a0','#b4532a']},
     {id:'bubbletea',name:'珍珠奶茶',colors:['#f7efe3','#7a5233','#c9a27e','#a06a3c']},
@@ -1401,7 +1424,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.43';
+const APP_VERSION='2026.12.25.44';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -1702,7 +1725,11 @@ suede:'noise',canvas:'denim',cork:'cork',slate:'terra',copper:'metal',paper:'noi
 neonpink:'diag',neoncyan:'diag',neonlime:'diag',neonamber:'diag',neonviolet:'diag',neonred:'diag',neonblue:'diag',neonwhite:'diag',
 panda:'dots',bear:'dots',bunny:'heart',kitty:'paw',penguin:'dots',fox:'leaf',
 waves:'wave',stars:'star',hearts:'heart',argyle:'argyle',hex:'hex',leaves:'leaf',confetti:'confetti',clouds:'cloud',
-sanctumgold:'star',sanctumrose:'star',sanctumjade:'star',corecyan:'hex',corered:'circuit',corelime:'hex',prismrose:'crystal',prismsea:'crystal',prismnight:'diamond'};
+sanctumgold:'star',sanctumrose:'star',sanctumjade:'star',corecyan:'hex',corered:'circuit',corelime:'hex',prismrose:'crystal',prismsea:'crystal',prismnight:'diamond',
+blossom:'petal',rosegarden:'petal',tulip:'petal',sunflower:'sun',wisteria:'petal',bluelily:'petal',
+qinglong:'wave',zhuque:'flame',baihu:'diamond',xuanwu:'circles',qilin:'star',jiuwei:'moon',
+brassgear:'hex',clocktower:'fan',airship:'cloud',mechheart:'circuit',pocketwatch:'radial',
+silk:'diag',velvet:'stripe',enamel:'radial',onyx:'diamond',rosegold:'radial',graphite:'metal',emerald:'diamond',sapphire:'diamond',opal:'radial',bronze:'metal',cloudjade:'cloud',noirgold:'diag'};
 function iconSetOf(){try{const t=THEMES.find(x=>x.id===settings().theme)||{};if(t.st==='cartoon')return 'cute';if(String(t.id||'').indexOf('neon')===0)return 'neon';const sr=seriesOfTheme(t.id);return SERIES_ICONS[sr&&sr.id]||''}catch(e){}return ''}
 const getIcon=c=>{const s=iconSetOf();return (s&&ICON_SETS[s][c])||ICONS[c]||'📌'};
 function hashColor(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return PALETTE_COLORS[h%PALETTE_COLORS.length]}
@@ -1878,7 +1905,7 @@ function applySettings(){
   try{
     var _sr=seriesOfTheme(s.theme);
     if(window.ZD_FX){window.ZD_FX(s.theme)}
-    else if(_sr&&['glass','guofeng','minimal'].indexOf(_sr.id)<0&&!window.__zdFxLoading){
+    else if(_sr&&['guofeng','minimal'].indexOf(_sr.id)<0&&!window.__zdFxLoading){
       window.__zdFxLoading=true;
       var _sc=document.createElement('script');_sc.src='./art2.js';
       _sc.onload=function(){window.__zdFxLoading=false;try{window.ZD_FX&&window.ZD_FX(settings().theme)}catch(e){}};
@@ -7593,6 +7620,8 @@ html[data-ip] .cat-btn.active .ico .zi{filter:drop-shadow(0 2px 6px var(--accent
   /* ===== 套用 / 还原 ===== */
   var ORIG={};
   try{ Object.keys(ICONS).forEach(function(k){ ORIG[k]=ICONS[k]; }); }catch(e){}
+  var ORIG_SETS={};
+  try{ Object.keys(ICON_SETS).forEach(function(k){ ORIG_SETS[k]=ICON_SETS[k]; }); }catch(e){}
   try{ SERIES_ICONS.sanctum='star'; SERIES_ICONS.core='mecha'; SERIES_ICONS.prism='prism'; }catch(e){}
   try{ ICON_SETS.star=PACKS.star.cats; ICON_SETS.mecha=PACKS.mecha.cats; ICON_SETS.prism=PACKS.prism.cats; }catch(e){}
   var curPack='';
@@ -7624,6 +7653,10 @@ html[data-ip] .cat-btn.active .ico .zi{filter:drop-shadow(0 2px 6px var(--accent
     try{ Object.keys(ORIG).forEach(function(c){ ICONS[c]=ORIG[c]; }); }catch(e){}
     var pk=PACKS[curPack];
     if(pk){ try{ Object.keys(pk.cats).forEach(function(c){ ICONS[c]=pk.cats[c]; }); }catch(e){} }
+    try{
+      Object.keys(ORIG_SETS).forEach(function(k){ ICON_SETS[k]=ORIG_SETS[k]; });
+      if(pk) ICON_SETS[curPack]=pk.cats;
+    }catch(e){}
     try{
       doc.querySelectorAll('.tab').forEach(function(b){
         var k=b.dataset.tab;
@@ -7663,8 +7696,109 @@ html[data-ip] .cat-btn.active .ico .zi{filter:drop-shadow(0 2px 6px var(--accent
     if(p0) applyPack(p0);
     else doc.documentElement.dataset.ip='';
   }catch(e){}
-  window.ZD_ICONPACK={packs:Object.keys(PACKS), apply:applyPack, current:function(){ return curPack; }};
+  window.ZD_ICONPACK={packs:Object.keys(PACKS), apply:applyPack, current:function(){ return curPack; },
+    register:function(id,pk){ PACKS[id]=pk; },
+    mapSeries:function(srId,packId){ SERIES_PACK[srId]=packId; },
+    refresh:function(){ try{ applyPack(packOfTheme()); }catch(e){} }};
 })();
 </script>
+<script id="zd-packs2-js">
+(function(){
+  if(window.__zdPacks2) return; window.__zdPacks2=true;
+  var API=window.ZD_ICONPACK; if(!API||!API.register) return;
+  function sv(i,sw){ return '<svg class="zi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(sw||1.7)+'" stroke-linecap="round" stroke-linejoin="round">'+i+'</svg>'; }
+  var BASE_CATS={
+    '餐饮':'<path d="M7.4 3.4h9.2v5.2a3.6 3.6 0 01-7.2 0V3.4z"/><path d="M12 12.4v6.6M8.6 19.6h6.8"/>',
+    '交通':'<path d="M3.4 12h7.4"/><path d="M3.4 8.2L9.6 12l-6.2 3.8z"/><circle cx="16.4" cy="12" r="3.6"/>',
+    '购物':'<path d="M6.2 8h11.6l-1.1 10.8H7.3z"/><path d="M9.2 8V6.4a2.8 2.8 0 015.6 0V8"/>',
+    '娱乐':'<path d="M4.8 17.2l2.1-9 5.1 3.8 5.1-3.8 2.1 9z"/><circle cx="12" cy="6.6" r="1.5"/>',
+    '居住':'<path d="M12 3.2L20 8H4z"/><path d="M6.4 8v10.8M10 8v10.8M14 8v10.8M17.6 8v10.8"/><path d="M4.2 19.2h15.6"/>',
+    '医疗':'<circle cx="12" cy="12" r="8"/><path d="M12 8.2v7.6M8.2 12h7.6"/>',
+    '学习':'<path d="M12 6.2C10 4.6 7.2 4.2 4.4 4.2V17c2.8 0 5.6.4 7.6 2 2-1.6 4.8-2 7.6-2V4.2c-2.8 0-5.6.4-7.6 2z"/><path d="M12 6.2V19"/>',
+    '工资':'<circle cx="12" cy="12" r="8.2"/><path d="M12 7.8v8.4M9.4 9.6h4.2a1.5 1.5 0 010 3H9.4M9.4 12.6h5.6"/>',
+    '奖金':'<rect x="4.2" y="9.2" width="15.6" height="10.8" rx="1.8"/><path d="M4.2 13.2h15.6M12 9.2v10.8"/><path d="M12 9.2c-2.4 0-3.8-1-3.8-2.3S9.8 5 12 9.2zM12 9.2c2.4 0 3.8-1 3.8-2.3S14.2 5 12 9.2z"/>',
+    '理财':'<path d="M4.2 19.4V5M4.2 19.4h15.8"/><path d="M7.2 15l4-4 2.8 2 4-4.8"/><path d="M18 8.2l-2.2.2M18 8.2l-.2 2.2"/>',
+    '兼职':'<path d="M4.2 9.4L12 4.6l7.8 4.8L12 14.2z"/><path d="M4.2 14.8L12 19.6l7.8-4.8"/>',
+    '其他':'<path d="M12 3.2l2.2 5.5 5.8 1.7-5.6 1.8L12 17.8l-2.4-5.6L4 10.4l5.8-1.7z"/><circle cx="18.8" cy="4.8" r="1.1"/>'
+  };
+  var BASE_TABS={
+    home:'<path d="M4 11l8-6.2 8 6.2"/><path d="M6 11v9h12v-9"/><path d="M10.6 20v-5h2.8v5"/>',
+    cal:'<rect x="3.6" y="5" width="16.8" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.6 10h16.8"/>',
+    stats:'<path d="M3.6 20h16.8"/><path d="M6.6 17V11.2M10.6 17V6M14.6 17v-5M18.6 17V8.4"/>',
+    plan:'<path d="M5.2 6.4h13.6M5.2 12h9.4M5.2 17.6h6.2"/><circle cx="18" cy="17" r="2.8"/>',
+    me:'<circle cx="12" cy="8.2" r="3.8"/><path d="M4.2 20c1.4-4 4.4-6 7.8-6s6.4 2 7.8 6"/>'
+  };
+  var BASE_MENU={
+    books:'<path d="M4.4 6.2h6.8v13.6H4.4zM12.8 6.2h6.8v13.6h-6.8z"/><path d="M12 5.2v15.6"/>',
+    appearance:'<path d="M12 3.6c-4.6 0-8.2 3.4-8.2 7.6 0 3.6 2.8 6 6 6h1.4c1 0 1.6.8 1.2 1.8-.4 1 .3 1.6 1.4 1.6 3.4 0 6.2-3 6.2-6.8 0-5.6-3.8-10.2-8-10.2z"/><circle cx="8.4" cy="11.2" r="1.2"/><circle cx="12" cy="8.2" r="1.2"/><circle cx="15.6" cy="11.2" r="1.2"/>',
+    org:'<path d="M9.2 4.4h5.6l-1 4.8h-3.6z"/><path d="M10 9.2l-5.6 3.8 1.8 6.6h11.6l1.8-6.6L14 9.2"/><circle cx="12" cy="15.2" r="1.6"/>',
+    data:'<path d="M5.2 6.2c0-1.4 3-2.4 6.8-2.4s6.8 1 6.8 2.4v11.6c0 1.4-3 2.4-6.8 2.4s-6.8-1-6.8-2.4z"/><path d="M5.2 6.2c0 1.4 3 2.4 6.8 2.4s6.8-1 6.8-2.4M5.2 12c0 1.4 3 2.4 6.8 2.4s6.8-1 6.8-2.4"/>',
+    install:'<rect x="7" y="2.8" width="10" height="18.4" rx="2.4"/><path d="M11 18.2h2"/><path d="M12 7v5M9.8 9.8L12 12l2.2-2.2"/>'
+  };
+  var STYLES={
+    glass:{sw:1.5,
+      pre:'<circle cx="18.6" cy="5.6" r="1.9" fill="#ffffff" fill-opacity=".82" stroke="none"/><circle cx="18.6" cy="5.6" r="3.1" stroke-opacity=".32"/>',
+      em:'<path d="M12 2.4c4 0 6.9 2.7 6.9 6.4 0 4.3-3.5 7.6-6.9 12.4-3.4-4.8-6.9-8.1-6.9-12.4 0-3.7 2.9-6.4 6.9-6.4z" fill="var(--accent2)" stroke="none" opacity=".88"/><circle cx="9.6" cy="8.6" r="2.2" fill="#fff" stroke="none" opacity=".9"/>'},
+    ink:{sw:2.1,
+      pre:'<circle cx="12" cy="12" r="9.4" stroke-opacity=".22" stroke-dasharray="40 20"/><rect x="16.8" y="16.4" width="4.4" height="4.4" rx="1" fill="var(--accent3,#a63f45)" stroke="none" opacity=".82"/>',
+      em:'<circle cx="12" cy="12" r="9" stroke-width="2.4" stroke-dasharray="46 15"/><rect x="8.4" y="8.4" width="7.2" height="7.2" rx="1.4" fill="var(--accent2)" stroke="none"/>'},
+    lux:{sw:1.6,
+      pre:'<path d="M12 1.8l10.2 10.2L12 22.2 1.8 12z" stroke-opacity=".3"/>',
+      em:'<path d="M12 2.4l9.6 9.6-9.6 9.6L2.4 12z" fill="var(--accent2)" stroke="none" opacity=".88"/><path d="M12 6.4l5.6 5.6-5.6 5.6L6.4 12z" fill="#fff" stroke="none" opacity=".4"/>'},
+    flower:{sw:1.7,
+      pre:'<path d="M12 1.6c1.8 1.4 1.8 3.6 0 5-1.8-1.4-1.8-3.6 0-5z" fill="var(--accent2)" stroke="none" opacity=".82"/><path d="M20.8 5.2c-.6 2.2-2.6 3.2-4.4 2.2-.6-2.2 1.4-4 4.4-2.2z" fill="var(--accent2)" stroke="none" opacity=".5"/>',
+      em:'<g fill="var(--accent2)" stroke="none" opacity=".85"><ellipse cx="12" cy="6" rx="3" ry="4.2"/><ellipse cx="18" cy="12" rx="4.2" ry="3"/><ellipse cx="12" cy="18" rx="3" ry="4.2"/><ellipse cx="6" cy="12" rx="4.2" ry="3"/></g><circle cx="12" cy="12" r="2.6" fill="#fff" stroke="none"/>'},
+    myth:{sw:1.7,
+      pre:'<path d="M12 2.2l8.4 4.8v10L12 21.8 3.6 17V7z" stroke-opacity=".3"/>',
+      em:'<circle cx="12" cy="12" r="8.6" stroke-width="1.6"/><path d="M12 4.4c3 2.6 3 5.8 0 8.2-3-2.4-3-5.6 0-8.2zM12 19.6c-3-2.6-3-5.8 0-8.2 3 2.4 3 5.6 0 8.2z" fill="var(--accent2)" stroke="none" opacity=".85"/>'},
+    gear:{sw:1.6,
+      pre:'<circle cx="19" cy="5" r="2.2" stroke-width="1.4"/><path d="M19 1.6v1.2M19 7.2v1.2M15.6 5h1.2M21.2 5h1.2" stroke-width="1.4"/>',
+      em:'<circle cx="12" cy="12" r="7.2"/><circle cx="12" cy="12" r="2.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/>'}
+  };
+  function buildPack(st){
+    function wrap(inner){ return sv((st.pre||'')+inner+(st.suf||''), st.sw); }
+    var p={cats:{},tabs:{},menu:{},emblem:sv(st.em,st.sw)};
+    Object.keys(BASE_CATS).forEach(function(k){ p.cats[k]=wrap(BASE_CATS[k]); });
+    Object.keys(BASE_TABS).forEach(function(k){ p.tabs[k]=wrap(BASE_TABS[k]); });
+    Object.keys(BASE_MENU).forEach(function(k){ p.menu[k]=wrap(BASE_MENU[k]); });
+    return p;
+  }
+  var MAP={glass:'glass',guofeng:'ink',luxe:'lux',flower:'flower',myth:'myth',gear:'gear'};
+  Object.keys(STYLES).forEach(function(id){
+    var pk=buildPack(STYLES[id]);
+    API.register(id,pk);
+    try{ ICON_SETS[id]=pk.cats; }catch(e){}
+  });
+  Object.keys(MAP).forEach(function(sr){ try{ API.mapSeries(sr,MAP[sr]); }catch(e){} });
+  try{ API.refresh(); }catch(e){}
+  window.ZD_PACKS2={styles:Object.keys(STYLES), map:MAP};
+})();
+</script>
+<style id="zd-super-css">
+/* ===== 全方位升级 v44：液态玻璃 / 东方古风 / 高级质感 / 新超级系列 ===== */
+/* 液态玻璃：卡片扫光 + 锐利玻璃高光 */
+html[data-series="glass"] .card{position:relative;overflow:hidden;border-color:rgba(255,255,255,.9);box-shadow:0 18px 40px rgba(55,65,110,.12),0 3px 10px rgba(55,65,110,.06),inset 0 1.5px 0 rgba(255,255,255,1),inset 0 -1px 0 rgba(15,23,42,.05)}
+html[data-series="glass"] .card::after{content:"";position:absolute;top:0;left:0;width:42%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:translateX(-130%) skewX(-16deg);animation:zdCardSweep 7.5s ease-in-out infinite;pointer-events:none;z-index:0;opacity:.85}
+@keyframes zdCardSweep{0%,62%{transform:translateX(-130%) skewX(-16deg)}82%,100%{transform:translateX(330%) skewX(-16deg)}}
+html[data-series="glass"] .tabbar-glass{border-color:rgba(255,255,255,.9);box-shadow:0 -10px 30px rgba(15,23,42,.08),inset 0 1.5px 0 rgba(255,255,255,.95)}
+/* 东方古风：宣纸内框卡片 + 水墨氛围缓慢浮动 */
+html[data-series="guofeng"] .card{position:relative;border-color:rgba(120,95,60,.2);box-shadow:0 10px 26px rgba(90,70,40,.10),inset 0 1px 0 rgba(255,255,255,.7)}
+html[data-series="guofeng"] .card::after{content:"";position:absolute;inset:5px;border:1px solid rgba(120,95,60,.14);border-radius:calc(var(--radius) - 8px);pointer-events:none;z-index:0}
+html[data-series="guofeng"] .ambient::after{content:"";position:absolute;inset:-10%;background:radial-gradient(38% 30% at 22% 24%,rgba(90,90,90,.10),transparent 70%),radial-gradient(44% 34% at 78% 70%,rgba(120,100,70,.10),transparent 70%),radial-gradient(30% 26% at 60% 16%,rgba(60,90,80,.08),transparent 70%);animation:gfInkWash 26s ease-in-out infinite alternate;pointer-events:none}
+@keyframes gfInkWash{from{transform:translate3d(-2%,-1%,0) scale(1.02)}to{transform:translate3d(2%,2%,0) scale(1.06)}}
+/* 高级质感：金属描边 */
+html[data-series="luxe"] .card{border-color:rgba(255,255,255,.5);box-shadow:0 16px 36px rgba(20,20,30,.16),inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 1px rgba(255,255,255,.2)}
+html[data-series="luxe"] .tabbar-glass{box-shadow:0 -10px 30px rgba(15,23,42,.14),inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.18)}
+/* 花漾神域 / 山海神兽 / 齿轮工坊：各自卡片语言 */
+html[data-series="flower"] .card{position:relative;border-color:rgba(255,255,255,.8);box-shadow:0 14px 32px rgba(190,90,140,.14),inset 0 1px 0 rgba(255,255,255,.9)}
+html[data-series="flower"] .card::after{content:"";position:absolute;right:-18px;bottom:-18px;width:70px;height:70px;border-radius:50%;background:radial-gradient(circle at 36% 36%,rgba(255,255,255,.5),var(--accent-soft) 58%,transparent 72%);pointer-events:none;z-index:0}
+html[data-series="myth"] .card{position:relative;border-color:rgba(246,196,83,.35);box-shadow:0 14px 32px rgba(0,0,0,.34),inset 0 0 0 1px rgba(246,196,83,.18),inset 0 1px 0 rgba(255,255,255,.14)}
+html[data-series="myth"] .card::after{content:"";position:absolute;inset:4px;border:1px solid rgba(246,196,83,.22);border-radius:calc(var(--radius) - 7px);pointer-events:none;z-index:0}
+html[data-series="gear"] .card{position:relative;border-color:rgba(255,255,255,.16);box-shadow:0 14px 30px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.14)}
+html[data-series="gear"] .card::after{content:"";position:absolute;left:8px;top:8px;width:14px;height:14px;border-left:2px solid var(--accent-soft);border-top:2px solid var(--accent-soft);border-radius:4px 0 0 0;pointer-events:none;z-index:0}
+/* 低配 / 关闭动效：停掉新增无限装饰 */
+html[data-perf="low"] [data-series="glass"] .card::after,html[data-perf="low"] [data-series="guofeng"] .ambient::after{animation:none!important}
+html[data-motion="off"] [data-series="glass"] .card::after{display:none!important}
+</style>
 </body>
 </html>
