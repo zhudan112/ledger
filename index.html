@@ -1334,7 +1334,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.38';
+const APP_VERSION='2026.12.25.39';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -3288,7 +3288,7 @@ refreshInstallUI();
     const homeTab = document.querySelector('.tab[data-tab="home"]');
     if (!homeTab || !homeTab.classList.contains('active')) d++;
     d += document.querySelectorAll('.sub-page.open').length;
-    d += document.querySelectorAll('.modal-mask:not(.hidden):not(.closing):not(#exitModal)').length;
+    d += document.querySelectorAll('.modal-mask:not(.hidden):not(.closing):not(#exitModal):not(.zd-sheet-mask)').length;
     return d;
   }
 
@@ -6288,7 +6288,8 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
   var doc=document;
   function fire(el,type){ try{ el.dispatchEvent(new Event(type,{bubbles:true})); }catch(e){} }
   function mk(tag,cls,html){ var d=doc.createElement(tag); if(cls) d.className=cls; if(html!=null) d.innerHTML=html; return d; }
-  function showSheet(m){ if(!m) return; clearTimeout(m._zh); m.classList.remove('hidden','closing'); }
+  function showSheet(m){ if(!m) return; clearTimeout(m._zh); m._openedAt=Date.now(); m.classList.remove('hidden','closing'); }
+  function maskCloseOK(m){ return Date.now() - ((m&&m._openedAt)||0) > 450; }
   function hideSheet(m){
     if(!m||m.classList.contains('hidden')||m.classList.contains('closing')) return;
     m.classList.add('closing');
@@ -6393,7 +6394,7 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
     pickList=pickMask.querySelector('#zdPickList');
     pickTitle=pickMask.querySelector('#zdPickTitle');
     pickMask.querySelector('#zdPickX').addEventListener('click',function(){ hideSheet(pickMask); pickTarget=null; });
-    pickMask.addEventListener('click',function(e){ if(e.target===pickMask){ hideSheet(pickMask); pickTarget=null; } });
+    pickMask.addEventListener('click',function(e){ if(e.target===pickMask && maskCloseOK(pickMask)){ hideSheet(pickMask); pickTarget=null; } });
     pickList.addEventListener('click',function(e){
       var b=e.target.closest&&e.target.closest('.zd-opt'); if(!b||!pickTarget) return;
       var sel=pickTarget;
@@ -6432,7 +6433,7 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
     dateMask.innerHTML='<div class="modal zd-sheet"><div class="kp-grab"></div><div class="kp-head"><div class="kp-expr" id="zdDateTitle">选择日期</div><button type="button" class="zd-sheet-x" id="zdDateX">取消</button></div><div class="zd-dp-nav"><button type="button" class="zd-dp-arw" id="zdDatePrev">‹</button><div class="zd-dp-title" id="zdDateLabel"></div><button type="button" class="zd-dp-arw" id="zdDateNext">›</button></div><div class="zd-dp-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div><div class="zd-dp-grid" id="zdDateGrid"></div><div class="zd-dp-quick"><button type="button" class="chip-btn" data-q="0">今天</button><button type="button" class="chip-btn" data-q="1">昨天</button><button type="button" class="chip-btn" data-q="2">前天</button></div></div>';
     doc.body.appendChild(dateMask);
     dateMask.querySelector('#zdDateX').addEventListener('click',function(){ hideSheet(dateMask); dTarget=null; });
-    dateMask.addEventListener('click',function(e){ if(e.target===dateMask){ hideSheet(dateMask); dTarget=null; } });
+    dateMask.addEventListener('click',function(e){ if(e.target===dateMask && maskCloseOK(dateMask)){ hideSheet(dateMask); dTarget=null; } });
     dateMask.querySelector('#zdDatePrev').addEventListener('click',function(){ dMon--; if(dMon<1){ dMon=12; dYear--; } renderDate(); });
     dateMask.querySelector('#zdDateNext').addEventListener('click',function(){ dMon++; if(dMon>12){ dMon=1; dYear++; } renderDate(); });
     dateMask.querySelector('#zdDateGrid').addEventListener('click',function(e){
@@ -6448,7 +6449,9 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
   function setDate(v){
     if(!dTarget) return;
     var t=dTarget;
-    t.value=v; fire(t,'input'); fire(t,'change');
+    try{
+      t.value=v; fire(t,'input'); fire(t,'change');
+    }catch(e){}
     if(typeof vibrate==='function') vibrate();
     hideSheet(dateMask); dTarget=null;
   }
@@ -6486,7 +6489,7 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
     monMask.innerHTML='<div class="modal zd-sheet"><div class="kp-grab"></div><div class="kp-head"><div class="kp-expr" id="zdMonthTitle">选择月份</div><button type="button" class="zd-sheet-x" id="zdMonthX">取消</button></div><div class="zd-dp-nav"><button type="button" class="zd-dp-arw" id="zdMonPrevY">‹</button><div class="zd-dp-title" id="zdMonthYear"></div><button type="button" class="zd-dp-arw" id="zdMonNextY">›</button></div><div class="zd-mo-grid" id="zdMonthGrid"></div><div class="zd-dp-quick"><button type="button" class="chip-btn" data-mo="0">本月</button><button type="button" class="chip-btn" data-mo="-1">上月</button><button type="button" class="chip-btn" data-mo="1">下月</button></div></div>';
     doc.body.appendChild(monMask);
     monMask.querySelector('#zdMonthX').addEventListener('click',function(){ hideSheet(monMask); mTarget=null; });
-    monMask.addEventListener('click',function(e){ if(e.target===monMask){ hideSheet(monMask); mTarget=null; } });
+    monMask.addEventListener('click',function(e){ if(e.target===monMask && maskCloseOK(monMask)){ hideSheet(monMask); mTarget=null; } });
     monMask.querySelector('#zdMonPrevY').addEventListener('click',function(){ mYear--; renderMon(); });
     monMask.querySelector('#zdMonNextY').addEventListener('click',function(){ mYear++; renderMon(); });
     monMask.querySelector('#zdMonthGrid').addEventListener('click',function(e){
@@ -6501,7 +6504,10 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
   }
   function setMonth(v){
     if(!mTarget) return;
-    var t=mTarget; t.value=v; fire(t,'input'); fire(t,'change');
+    var t=mTarget;
+    try{
+      t.value=v; fire(t,'input'); fire(t,'change');
+    }catch(e){}
     if(typeof vibrate==='function') vibrate();
     hideSheet(monMask); mTarget=null;
   }
@@ -6525,14 +6531,18 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
   function prepDate(el){
     if(el._zdDate) return; el._zdDate=1;
     el.setAttribute('readonly',''); el.setAttribute('inputmode','none');
-    el.addEventListener('click',function(){ openDate(el); });
-    el.addEventListener('focus',function(){ openDate(el); });
+    function open(){ el._zdOpenAt=Date.now(); openDate(el); }
+    el.addEventListener('click',function(e){ try{ e.preventDefault(); }catch(_){} open(); });
+    el.addEventListener('pointerup',function(){ setTimeout(function(){ if(Date.now()-(el._zdOpenAt||0)>280) open(); },60); });
+    el.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ try{ e.preventDefault(); }catch(_){} open(); } });
   }
   function prepMonth(el){
     if(el._zdMon) return; el._zdMon=1;
     el.setAttribute('readonly',''); el.setAttribute('inputmode','none');
-    el.addEventListener('click',function(){ openMon(el); });
-    el.addEventListener('focus',function(){ openMon(el); });
+    function open(){ el._zdOpenAt=Date.now(); openMon(el); }
+    el.addEventListener('click',function(e){ try{ e.preventDefault(); }catch(_){} open(); });
+    el.addEventListener('pointerup',function(){ setTimeout(function(){ if(Date.now()-(el._zdOpenAt||0)>280) open(); },60); });
+    el.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ try{ e.preventDefault(); }catch(_){} open(); } });
   }
   function prep(el){
     if(!el||el.nodeType!==1) return;
@@ -6561,8 +6571,7 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
     var inp=t.closest('input');
     if(inp){
       var ty=(inp.getAttribute('type')||'text').toLowerCase();
-      if(ty==='date'&&inp._zdDate){ e.preventDefault(); openDate(inp); return; }
-      if(ty==='month'&&inp._zdMon){ e.preventDefault(); openMon(inp); return; }
+      if(ty==='date'||ty==='month') return;
       if(isNumeric(inp)&&!inp._zdKp) prepNum(inp);
       else if(isTextual(inp)&&!inp._zdTxt) prepText(inp);
     }

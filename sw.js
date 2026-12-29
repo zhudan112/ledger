@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zhudan-pwa-v51';
+const CACHE_NAME = 'zhudan-pwa-v52';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './patterns.js', './art2.js'];
 const NET_TIMEOUT = 3500;
 
