@@ -1144,6 +1144,21 @@ const SERIES=[
     {id:'chrome',name:'液态铬',colors:['#e9ecf1','#6b7280','#c7ced9','#b8444a']},
     {id:'plasma',name:'等离子',colors:['#0a0616','#a855f7','#f472b6','#22d3ee']}
   ]},
+  {id:'sanctum',name:'星穹圣殿',desc:'鎏金穹顶、星轨与琉璃圣徽 · 整页图标主题',isNew:1,themes:[
+    {id:'sanctumgold',name:'鎏金星穹',colors:['#0b0a1a','#f6c453','#a78bfa','#f472b6']},
+    {id:'sanctumrose',name:'玫瑰圣殿',colors:['#180b16','#ff7ab8','#f6c453','#a78bfa']},
+    {id:'sanctumjade',name:'碧玉圣殿',colors:['#06140f','#34d399','#f6c453','#22d3ee']}
+  ]},
+  {id:'core',name:'机甲核心',desc:'HUD 瞄准环、能量核心与扫描线 · 整页图标主题',isNew:1,themes:[
+    {id:'corecyan',name:'极光核心',colors:['#040b12','#22d3ee','#f472b6','#fde68a']},
+    {id:'corered',name:'猩红核心',colors:['#130508','#ff3b5c','#fbbf24','#22d3ee']},
+    {id:'corelime',name:'酸绿核心',colors:['#08110a','#a3e635','#22d3ee','#f472b6']}
+  ]},
+  {id:'prism',name:'棱镜幻界',desc:'彩虹棱镜、琉璃光斑与水晶碎片 · 整页图标主题',isNew:1,themes:[
+    {id:'prismrose',name:'粉晶棱镜',colors:['#fff0f7','#ff5ea8','#a855f7','#38bdf8']},
+    {id:'prismsea',name:'海蓝棱镜',colors:['#eef8ff','#38bdf8','#8b5cf6','#fb7185']},
+    {id:'prismnight',name:'夜光棱镜',colors:['#0b0c1e','#c084fc','#22d3ee','#fde68a']}
+  ]},
   {id:'cafe',name:'咖啡甜点',desc:'拿铁拉花、汽水气泡与午后暖光',isNew:1,themes:[
     {id:'latte',name:'拿铁拉花',colors:['#f6efe6','#a9713f','#dfc1a0','#b4532a']},
     {id:'bubbletea',name:'珍珠奶茶',colors:['#f7efe3','#7a5233','#c9a27e','#a06a3c']},
@@ -1386,7 +1401,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.42';
+const APP_VERSION='2026.12.25.43';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -1686,7 +1701,8 @@ dawn:'sun',dusk:'star',misty:'cloud',glowlight:'radial',rose:'petal',deepsea:'bu
 suede:'noise',canvas:'denim',cork:'cork',slate:'terra',copper:'metal',paper:'noise',ash:'noise',salt:'dots',
 neonpink:'diag',neoncyan:'diag',neonlime:'diag',neonamber:'diag',neonviolet:'diag',neonred:'diag',neonblue:'diag',neonwhite:'diag',
 panda:'dots',bear:'dots',bunny:'heart',kitty:'paw',penguin:'dots',fox:'leaf',
-waves:'wave',stars:'star',hearts:'heart',argyle:'argyle',hex:'hex',leaves:'leaf',confetti:'confetti',clouds:'cloud'};
+waves:'wave',stars:'star',hearts:'heart',argyle:'argyle',hex:'hex',leaves:'leaf',confetti:'confetti',clouds:'cloud',
+sanctumgold:'star',sanctumrose:'star',sanctumjade:'star',corecyan:'hex',corered:'circuit',corelime:'hex',prismrose:'crystal',prismsea:'crystal',prismnight:'diamond'};
 function iconSetOf(){try{const t=THEMES.find(x=>x.id===settings().theme)||{};if(t.st==='cartoon')return 'cute';if(String(t.id||'').indexOf('neon')===0)return 'neon';const sr=seriesOfTheme(t.id);return SERIES_ICONS[sr&&sr.id]||''}catch(e){}return ''}
 const getIcon=c=>{const s=iconSetOf();return (s&&ICON_SETS[s][c])||ICONS[c]||'📌'};
 function hashColor(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return PALETTE_COLORS[h%PALETTE_COLORS.length]}
@@ -1818,7 +1834,7 @@ function bindSkinFilter(){
   const si=$('skinSearch'),chips=$('skinFilterChips');
   if(si&&!si._bound){
     si._bound=true;
-    si.addEventListener('input',()=>{skinQuery=si.value.trim();renderThemeGrid()});
+    si.addEventListener('input',e=>{ if(e&&e.isComposing)return; clearTimeout(si._zt); si._zt=setTimeout(()=>{skinQuery=si.value.trim();renderThemeGrid()},80); });
   }
   if(chips&&!chips._bound){
     chips._bound=true;
@@ -1857,7 +1873,7 @@ function applySettings(){
   }
   if($('accentPicker'))$('accentPicker').value=to6Hex(accent);
   if($('myBg'))$('myBg').value=my.bg||'#eef2ff';
-  bindSkinFilter();renderFavList();renderThemeGrid();renderUI();
+  bindSkinFilter();renderUI();if(window.__zdSkinRefresh)window.__zdSkinRefresh();
   document.documentElement.dataset.fs=s.fs||'std';
   try{
     var _sr=seriesOfTheme(s.theme);
@@ -5556,7 +5572,6 @@ html[data-theme^="neon"] .brand-badge{box-shadow:0 0 18px var(--accent-soft)}
     if(taps>=5){taps=0;var box=document.getElementById('zdDbgBox');if(box)box.style.display=(box.style.display==='none'?'block':'none')}
   },true);
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class'],subtree:true});
-  setInterval(sync,1500);
   sync();
 })();
 </script>
@@ -6203,7 +6218,8 @@ html[data-motion="off"][data-perf] #zdFx *,html[data-motion="off"][data-perf] :i
   function updateHud(){
     if(!hudOn||!document.body) return;
     if(!hudEl){ hudEl=document.createElement('div'); hudEl.id='zdPerfHud'; document.body.appendChild(hudEl); }
-    hudEl.textContent='FPS '+fps+'  '+fms+'ms\n长帧 '+longN+'  动画 '+animN+'\n模式 '+LABEL[cur]+'（'+cur+'）';
+    var tm=window.__zdT||{};
+    hudEl.textContent='FPS '+fps+'  '+fms+'ms\n长帧 '+longN+'  动画 '+animN+'\n模式 '+LABEL[cur]+'（'+cur+'）\n耗时 切页 '+(tm.sw||0)+' / 明细 '+(tm.rl||0)+' / 换肤 '+(tm.ap||0)+' ms\n暂停 '+((doc.documentElement.classList.contains('zd-scrolling')?'滚动 ':'')+(doc.documentElement.classList.contains('zd-hidden')?'后台':'')||'无');
   }
   function apply(){
     cur=resolve();
@@ -6242,6 +6258,7 @@ html[data-motion="off"][data-perf] #zdFx *,html[data-motion="off"][data-perf] :i
       try{ animN=document.getAnimations?document.getAnimations().length:0; }catch(e){}
       updateHud();
       consider();
+      try{ if(window.__zdRecFps) window.__zdRecFps(fps,cur); }catch(e){}
       winStart=ts; frames=0; sum=0;
     }
   }
@@ -7067,6 +7084,8 @@ html[data-motion="off"] #zdTabPill{display:none}
   /* ===== 当前皮肤 + 最近使用 ===== */
   function renderSkinNow(){
     var box=byId('skinNowCard'); if(!box) return;
+    var app0=byId('subAppearance');
+    if(!box.firstChild && !(app0&&app0.classList.contains('open'))) return;
     var cur=(typeof currentTheme==='function')?currentTheme():null; if(!cur) return;
     var sr=(typeof seriesOfTheme==='function')?seriesOfTheme(cur.id):{name:''};
     var recent=getRecent().filter(function(id){ return id!==cur.id&&THEMES.some(function(x){ return x.id===id; }); }).slice(0,7);
@@ -7170,8 +7189,32 @@ html[data-motion="off"] #zdTabPill{display:none}
       return r;
     };
   }
-  try{ pushRecent(settings().theme); renderSkinNow(); window.renderThemeGrid(); }catch(e){}
-  window.ZD_SKIN2={renderSkinNow:renderSkinNow, applyTheme:applyTheme, pushRecent:pushRecent};
+  /* ===== 外观页懒渲染：只有打开外观页时才构建网格/收藏 ===== */
+  window.__zdSkinRefresh=function(){
+    try{
+      var app=byId('subAppearance'); if(!app) return;
+      var sub=byId('subSeries');
+      if(sub&&sub.classList.contains('open')) return;
+      if(!app.classList.contains('open')) return;
+      if(window.__zdSkinT) return;
+      window.__zdSkinT=setTimeout(function(){
+        window.__zdSkinT=null;
+        try{ renderFavList(); window.renderThemeGrid(); renderSkinNow(); }catch(e){}
+      },0);
+    }catch(e){}
+  };
+  try{
+    var sa=byId('subAppearance');
+    if(sa&&window.MutationObserver){
+      new MutationObserver(function(){ if(sa.classList.contains('open')) window.__zdSkinRefresh(); }).observe(sa,{attributes:true,attributeFilter:['class']});
+    }
+    var ss=byId('subSeries');
+    if(ss&&window.MutationObserver){
+      new MutationObserver(function(){ if(!ss.classList.contains('open')) window.__zdSkinRefresh(); }).observe(ss,{attributes:true,attributeFilter:['class']});
+    }
+  }catch(e){}
+  try{ pushRecent(settings().theme); }catch(e){}
+  window.ZD_SKIN2={renderSkinNow:renderSkinNow, applyTheme:applyTheme, pushRecent:pushRecent, refresh:function(){ window.__zdSkinRefresh(); }};
 })();
 </script>
 <style id="zd-gf2-css">
@@ -7352,6 +7395,275 @@ html[data-theme="pinecloud"] .ambient{background-image:radial-gradient(circle at
     };
   }
   try{ apply((typeof settings==='function')?settings().theme:''); }catch(e){}
+})();
+</script>
+<style id="zd-flow2-css">
+/* ===== A/C 流畅度：滚动/切页/后台暂停背景装饰 + 布局隔离 + 图标包样式 ===== */
+html.zd-scrolling .ambient::after,html.zd-scrolling .orb,html.zd-scrolling #zdFx *,html.zd-scrolling #zdGf *,html.zd-scrolling .progress-fill::after,html.zd-scrolling .empty::before,html.zd-scrolling .fav-empty::before,html.zd-scrolling .btn-primary::after,
+html.zd-switching .ambient::after,html.zd-switching .orb,html.zd-switching #zdFx *,html.zd-switching #zdGf *,html.zd-switching .progress-fill::after,html.zd-switching .empty::before,html.zd-switching .fav-empty::before,
+html.zd-hidden .ambient::after,html.zd-hidden .orb,html.zd-hidden #zdFx *,html.zd-hidden #zdGf *,html.zd-hidden .progress-fill::after,html.zd-hidden .empty::before,html.zd-hidden .fav-empty::before,html.zd-hidden .btn-primary::after{animation-play-state:paused!important}
+:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me){contain:layout style}
+.card{contain:layout style}
+.item-list{contain:layout style}
+#zdFx,#zdGf{contain:layout paint}
+#seriesList .series-row{content-visibility:auto;contain-intrinsic-size:auto 128px}
+#seriesList .mini-skin{content-visibility:auto;contain-intrinsic-size:auto 112px}
+/* 整页图标主题 */
+.zi{width:1.15em;height:1.15em;display:inline-block;vertical-align:-.2em;overflow:visible}
+html[data-ip] .cat-btn .ico{display:grid;place-items:center}
+html[data-ip] .cat-btn .ico .zi{width:24px;height:24px}
+html[data-ip] .item-icon .zi{width:22px;height:22px}
+html[data-ip] .sub-row .ico .zi{width:21px;height:21px}
+html[data-ip] .brand-badge .zi{width:25px;height:25px}
+html[data-ip] .tab.active svg{filter:drop-shadow(0 0 6px rgba(255,255,255,.65))}
+html[data-ip] .brand-badge{box-shadow:0 8px 18px var(--accent-soft),inset 0 1px 0 rgba(255,255,255,.5),0 0 0 1.5px rgba(255,255,255,.22)}
+html[data-ip] .cat-btn.active .ico .zi{filter:drop-shadow(0 2px 6px var(--accent-soft))}
+</style>
+<script id="zd-flow2-js">
+(function(){
+  if(window.__zdFlow2) return; window.__zdFlow2=true;
+  var root=document.documentElement;
+  function now(){ try{ return (window.performance&&performance.now)?performance.now():Date.now(); }catch(e){ return Date.now(); } }
+  /* 1) 滚动状态：滚动期间暂停背景装饰（交互动效不受影响） */
+  var st=null;
+  window.addEventListener('scroll',function(){
+    if(!root.classList.contains('zd-scrolling')) root.classList.add('zd-scrolling');
+    clearTimeout(st);
+    st=setTimeout(function(){ root.classList.remove('zd-scrolling'); },140);
+  },{passive:true});
+  /* 2) 页面不可见时暂停全部背景动画 */
+  document.addEventListener('visibilitychange',function(){ root.classList.toggle('zd-hidden', document.hidden); });
+  try{ root.classList.toggle('zd-hidden', document.hidden); }catch(e){}
+  /* 3) 计时 + 切页瞬间暂停背景（把帧预算让给入场动画） */
+  window.__zdT=window.__zdT||{sw:0,rl:0,ap:0};
+  function wrap(name,key,extra){
+    var old=window[name];
+    if(typeof old!=='function') return;
+    window[name]=function(){
+      var t0=now(), r;
+      try{ r=old.apply(this,arguments); }
+      finally{
+        try{ window.__zdT[key]=Math.round(now()-t0); }catch(e){}
+        if(extra){ try{ extra(); }catch(e){} }
+      }
+      return r;
+    };
+  }
+  wrap('switchTab','sw',function(){
+    root.classList.add('zd-switching');
+    clearTimeout(window.__zdSwT);
+    window.__zdSwT=setTimeout(function(){ root.classList.remove('zd-switching'); },460);
+  });
+  wrap('renderList','rl');
+  wrap('applySettings','ap');
+  /* 4) 明细搜索去抖（含中文输入法组合过滤） */
+  try{
+    var si=document.getElementById('searchInput');
+    if(si&&typeof si.oninput==='function'&&!si._zdDeb){
+      var oldIn=si.oninput; si._zdDeb=1;
+      si.oninput=function(e){
+        if(e&&e.isComposing) return;
+        clearTimeout(si._zt);
+        si._zt=setTimeout(function(){ try{ oldIn.call(si); }catch(err){} },90);
+      };
+    }
+  }catch(e){}
+  /* 5) 帧率历史（每 2.5s 窗口记录，最多 12 条） */
+  try{
+    var lastRec=Date.now();
+    window.__zdRecFps=function(fps,lvl){
+      var n=Date.now();
+      if(n-lastRec<2000) return;
+      lastRec=n;
+      try{
+        var h=JSON.parse(localStorage.getItem('zhudan_perf_hist')||'[]');
+        h.push({l:lvl,f:fps,t:n});
+        localStorage.setItem('zhudan_perf_hist', JSON.stringify(h.slice(-12)));
+      }catch(e){}
+    };
+  }catch(e){}
+})();
+</script>
+<script id="zd-iconpack-js">
+(function(){
+  if(window.__zdIconPack) return; window.__zdIconPack=true;
+  var doc=document;
+  var TAB_LABEL={home:'记账',cal:'日历',stats:'统计',plan:'计划',me:'我的'};
+  var MENU=[{id:'openBooks',k:'books'},{id:'openAppearance',k:'appearance'},{id:'openOrg',k:'org'},{id:'openData',k:'data'},{id:'installRow',k:'install'}];
+  var SERIES_PACK={sanctum:'star',core:'mecha',prism:'prism'};
+  function sv(inner){ return '<svg class="zi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+inner+'</svg>'; }
+  var PACKS={};
+
+  /* ===== 星穹圣殿：星徽 / 圣杯 / 月桂 ===== */
+  PACKS.star={
+    emblem: sv('<path d="M12 2.8l2.7 6.4L21 11l-6.3 1.8L12 19.2l-2.7-6.4L3 11l6.3-1.8z" style="fill:var(--accent2);stroke:none"/><circle cx="19" cy="4.6" r="1.3" style="fill:#fff;stroke:none"/>'),
+    cats:{
+      '餐饮': sv('<path d="M8 3h8l-1 6a3 3 0 01-6 0z"/><path d="M12 13v6M8.5 20h7"/><path d="M12 5.3l.8 1.7 1.9.2-1.4 1.3.4 1.9-1.7-1-1.7 1 .4-1.9-1.4-1.3 1.9-.2z" style="fill:var(--accent2);stroke:none"/>'),
+      '交通': sv('<path d="M3 12h7"/><path d="M3 8l6 4-6 4z"/><circle cx="16.5" cy="12" r="4"/><path d="M16.5 10.2l.6 1.2 1.3.2-.9.9.2 1.3-1.2-.6-1.2.6.2-1.3-.9-.9 1.3-.2z" style="fill:var(--accent2);stroke:none"/>'),
+      '购物': sv('<path d="M6 8h12l-1.2 11H7.2z"/><path d="M9 8V6.4a3 3 0 016 0V8"/><path d="M12 10.8l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" style="fill:var(--accent2);stroke:none"/>'),
+      '娱乐': sv('<path d="M4.5 17.5l2-9.5 5.5 4 5.5-4 2 9.5z"/><circle cx="12" cy="6.6" r="1.7" style="fill:var(--accent2);stroke:none"/>'),
+      '居住': sv('<path d="M12 3l8 5H4z"/><path d="M6 8v11M10 8v11M14 8v11M18 8v11"/><path d="M4 19.5h16"/>'),
+      '医疗': sv('<circle cx="12" cy="12" r="8.2"/><path d="M12 8v8M8 12h8" style="stroke:var(--accent2)"/>'),
+      '学习': sv('<path d="M12 6c-2-1.6-5-2-8-2v13c3 0 6 .4 8 2 2-1.6 5-2 8-2V4c-3 0-6 .4-8 2z"/><path d="M12 6v13"/>'),
+      '工资': sv('<circle cx="12" cy="12" r="8.4"/><path d="M12 7.4l1.4 2.7 3 .4-2.2 2.1.5 3L12 14.1l-2.7 1.5.5-3-2.2-2.1 3-.4z" style="fill:var(--accent2);stroke:none"/>'),
+      '奖金': sv('<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M4 13h16M12 9v11"/><path d="M12 9c-2.6 0-4-1-4-2.4S10 5 12 9zM12 9c2.6 0 4-1 4-2.4S14 5 12 9z"/>'),
+      '理财': sv('<path d="M4 19.5V5M4 19.5h16"/><path d="M7 15l4-4 3 2 4-5"/><path d="M18 8l-2.4.3M18 8l-.2 2.4"/>'),
+      '兼职': sv('<path d="M4 9.2l8-4.8 8 4.8-8 4.8z"/><path d="M4 15l8 4.8 8-4.8"/>'),
+      '其他': sv('<path d="M12 3l2.3 5.6L20 10.3l-5.7 1.8L12 17.7l-2.3-5.6L4 10.3l5.7-1.7z" style="fill:var(--accent2);stroke:none"/><circle cx="19" cy="4.6" r="1.1" style="fill:var(--accent2);stroke:none"/>')
+    },
+    tabs:{
+      home: sv('<path d="M4 11l8-6.2 8 6.2"/><path d="M6 11v9h12v-9"/><path d="M12 9.4l1 2 2.1.3-1.5 1.4.4 2.1-2-1-2 1 .4-2.1-1.5-1.4 2.1-.3z" style="fill:var(--accent2);stroke:none"/>'),
+      cal: sv('<path d="M15.5 4a8 8 0 100 16 6.4 6.4 0 010-16z"/><path d="M18 5.4l.8 1.8 1.8.8-1.8.8L18 10.6l-.8-1.8-1.8-.8 1.8-.8z" style="fill:var(--accent2);stroke:none"/>'),
+      stats: sv('<path d="M4 20V7M9.5 20V4M15 20v-8M20.5 20V9"/><path d="M3 20h18.5"/>'),
+      plan: sv('<path d="M6 4h12v16H6z"/><path d="M9 8h6M9 11.6h6"/><path d="M12 13.6l.8 1.6 1.7.2-1.3 1.2.3 1.7-1.5-.8-1.5.8.3-1.7-1.3-1.2 1.7-.2z" style="fill:var(--accent2);stroke:none"/>'),
+      me: sv('<path d="M4 18h16l1-9.6-5 3.8L12 5 8 12.2l-5-3.8z"/><path d="M4 21h16"/>')
+    },
+    menu:{
+      books: sv('<path d="M4 6h7v14H4zM13 6h7v14h-7z"/><path d="M12 5v16"/>'),
+      appearance: sv('<path d="M12 3.6c-4.6 0-8.2 3.4-8.2 7.6 0 3.6 2.8 6 6 6h1.4c1 0 1.6.8 1.2 1.8-.4 1 .3 1.6 1.4 1.6 3.4 0 6.2-3 6.2-6.8 0-5.6-3.8-10.2-8-10.2z"/><circle cx="8" cy="11" r="1.2" style="fill:var(--accent2);stroke:none"/><circle cx="12" cy="8" r="1.2" style="fill:var(--accent2);stroke:none"/><circle cx="16" cy="11" r="1.2" style="fill:var(--accent2);stroke:none"/>'),
+      org: sv('<path d="M9 4h6l-1 5H10z"/><path d="M10 9l-6 4 2 7h12l2-7-6-4"/><circle cx="12" cy="15" r="1.6"/>'),
+      data: sv('<path d="M5 6c0-1.4 3.1-2.4 7-2.4s7 1 7 2.4v12c0 1.4-3.1 2.4-7 2.4s-7-1-7-2.4z"/><path d="M5 6c0 1.4 3.1 2.4 7 2.4s7-1 7-2.4M5 12c0 1.4 3.1 2.4 7 2.4s7-1 7-2.4"/>'),
+      install: sv('<rect x="7" y="2.6" width="10" height="18.8" rx="2.4"/><path d="M11 18.4h2"/><path d="M12 7v5M9.8 9.8L12 12l2.2-2.2"/>')
+    }
+  };
+  /* ===== 机甲核心：六边 / 准星 / HUD ===== */
+  PACKS.mecha={
+    emblem: sv('<path d="M12 2.6l8 4.4v9.6L12 21.4 4 16.6V7z"/><path d="M12 8.2v7.6M8.2 12h7.6" style="stroke:var(--accent2)"/>'),
+    cats:{
+      '餐饮': sv('<path d="M7 4h10v6H7z"/><path d="M9 10v3M15 10v3"/><rect x="9" y="16" width="6" height="4" rx="1"/><path d="M10 7h4"/>'),
+      '交通': sv('<path d="M12 3.4l6.4 12.6-6.4-3-6.4 3z"/><path d="M9 19.4h6"/>'),
+      '购物': sv('<path d="M5 8l7-4 7 4v8l-7 4-7-4z"/><path d="M5 8l7 4 7-4M12 12v8"/>'),
+      '娱乐': sv('<rect x="5" y="7.6" width="14" height="8.8" rx="2"/><path d="M9 12h6M12 9v6"/><path d="M4 19.4h16"/>'),
+      '居住': sv('<path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/>'),
+      '医疗': sv('<path d="M9 4h6v5h5v6h-5v5H9v-5H4V9h5z"/>'),
+      '学习': sv('<rect x="5.6" y="4.4" width="12.8" height="15.2" rx="2"/><path d="M9 9h6M9 12.6h6M9 16.2h3.6"/>'),
+      '工资': sv('<circle cx="12" cy="12" r="8.2"/><path d="M12 7.6v8.8M9.2 9.6h4.4a1.5 1.5 0 010 3H9.2M9.2 12.6h6"/>'),
+      '奖金': sv('<rect x="4" y="9.6" width="16" height="9.4" rx="1.6"/><path d="M12 9.6v9.4M4 14h16M12 9.6l-2.2-4 2.2 1 2.2-1z"/>'),
+      '理财': sv('<path d="M4 19.6h16M6.4 16V9.6M10.8 16V5M15.2 16v-5.4M19.6 16V7.4"/>'),
+      '兼职': sv('<rect x="4" y="8" width="16" height="11.4" rx="2"/><path d="M9 8V6h6v2"/><path d="M4 13.2h16"/>'),
+      '其他': sv('<path d="M12 3l7.4 4.6v8.8L12 21l-7.4-4.6V7.6z"/><path d="M12 8.2v7.6M8.2 12h7.6" style="stroke:var(--accent2)"/>')
+    },
+    tabs:{
+      home: sv('<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M12 8v8M8 12h8" style="stroke:var(--accent2)"/>'),
+      cal: sv('<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M8 13.6h2M12 13.6h2M16 13.6h.1M8 17h2M12 17h2"/>'),
+      stats: sv('<path d="M3 20h18"/><path d="M6 17V11M10 17V7M14 17V13M18 17V5"/><path d="M4 8l4-2M20 4l-3 2"/>'),
+      plan: sv('<path d="M5 6h14M5 12h9M5 18h6"/><circle cx="18" cy="17" r="3"/><path d="M18 15.2v1.9l1.3.8"/>'),
+      me: sv('<circle cx="12" cy="8" r="3.8"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M3 6V3h3M21 6V3h-3"/>')
+    },
+    menu:{
+      books: sv('<path d="M4 6h7v14H4zM13 6h7v14h-7z"/><path d="M8 10h-1M17 10h-1M12 5v16"/>'),
+      appearance: sv('<path d="M12 3.4l7.6 4.4v8.4L12 20.6 4.4 16.2V7.8z"/><path d="M8 12h8M12 8v8" style="stroke:var(--accent2)"/>'),
+      org: sv('<path d="M4 8h16l-2 12H6z"/><path d="M9 8V6h6v2"/><path d="M10 12h4M10 16h4"/>'),
+      data: sv('<path d="M5 6c0-1.4 3.1-2.4 7-2.4s7 1 7 2.4v12c0 1.4-3.1 2.4-7 2.4s-7-1-7-2.4z"/><path d="M5 12c0 1.4 3.1 2.4 7 2.4s7-1 7-2.4"/><path d="M9.6 9.6h4.8"/>'),
+      install: sv('<rect x="7" y="2.6" width="10" height="18.8" rx="2.4"/><path d="M10.4 10l1.6 1.8 1.6-1.8"/><path d="M12 8v5.4"/>')
+    }
+  };
+  /* ===== 棱镜幻界：切面水晶 / 折光 ===== */
+  PACKS.prism={
+    emblem: sv('<path d="M12 2.6l4.4 6.4-4.4 12.4-4.4-12.4z"/><path d="M7.6 9h8.8M12 2.6v18.8" style="stroke:var(--accent2)"/>'),
+    cats:{
+      '餐饮': sv('<path d="M12 3.2l5.6 7.4L12 20.8 6.4 10.6z"/><path d="M6.4 10.6h11.2M12 3.2v17.6" style="stroke:var(--accent2)"/>'),
+      '交通': sv('<path d="M3.6 17l6-9.6 5 4.2L20 4.4"/><path d="M16 4.4h4v4"/>'),
+      '购物': sv('<path d="M7 4h10l4 5-9 11.4L3 9z"/><path d="M3 9h18M9 4l3 5 3-5"/>'),
+      '娱乐': sv('<path d="M12 3l2.8 6 6.4-2-3 6.2 3 6.2-6.4-2L12 21l-2.8-5.6-6.4 2 3-6.2-3-6.2 6.4 2z"/>'),
+      '居住': sv('<path d="M12 3l7 6v10l-7 2-7-2V9z"/><path d="M12 3v18M5 9h14"/>'),
+      '医疗': sv('<path d="M12 3.6l7.2 4.2v8.4L12 20.4 4.8 16.2V7.8z"/><path d="M12 9v6M9 12h6" style="stroke:var(--accent2)"/>'),
+      '学习': sv('<path d="M4 6l8 3 8-3v12l-8-3-8 3z"/><path d="M12 9v12"/>'),
+      '工资': sv('<circle cx="12" cy="12" r="8.2"/><path d="M8.4 12l2.5 2.6L15.8 9.6" style="stroke:var(--accent2)"/>'),
+      '奖金': sv('<path d="M5 12l7-7 7 7-7 7z"/><path d="M9 12h6M12 9v6"/>'),
+      '理财': sv('<path d="M3.6 18l5-7 4 3 7.4-9.6"/><path d="M17 4.4h3.4V8"/>'),
+      '兼职': sv('<path d="M4 20l6-6M14 4l6 6-4 4-6-6z"/><path d="M7 13l4 4"/>'),
+      '其他': sv('<path d="M12 3.6l4.4 4.4L12 20.4 7.6 8z"/><path d="M7.6 8h8.8" style="stroke:var(--accent2)"/>')
+    },
+    tabs:{
+      home: sv('<path d="M4 11l8-6.4 8 6.4"/><path d="M6.4 11v8.6h11.2V11"/><path d="M9.6 15.6l2.4-2.4 2.4 2.4" style="stroke:var(--accent2)"/>'),
+      cal: sv('<path d="M12 3.4l6.4 8.6L12 20.6 5.6 12z"/><path d="M5.6 12h12.8M12 3.4v17.2" style="stroke:var(--accent2)"/>'),
+      stats: sv('<path d="M4 20h16"/><path d="M7 17V12M11 17V7M15 17v-6M19 17V9" style="stroke:var(--accent2)"/>'),
+      plan: sv('<path d="M6 4h12v16l-6-3.4L6 20z"/><path d="M9 9h6M9 13h4"/>'),
+      me: sv('<path d="M12 3l2.6 4.4L19 8l-2.8 3.6.4 4.8L12 14.8 7.4 16.4l.4-4.8L5 8l4.4-.6z"/>')
+    },
+    menu:{
+      books: sv('<path d="M4 6l6-2v15l-6 2zM20 6l-6-2v15l6 2z"/><path d="M10 19v-15"/>'),
+      appearance: sv('<path d="M12 3l7 4v10l-7 4-7-4V7z"/><path d="M12 7.4l3 4.6-3 4.6-3-4.6z" style="stroke:var(--accent2)"/>'),
+      org: sv('<path d="M3.6 12L12 4l8.4 8-8.4 8z"/><circle cx="12" cy="12" r="2.4"/>'),
+      data: sv('<path d="M12 3l7.6 4.4v9.2L12 21l-7.6-4.4V7.4z"/><path d="M12 8l4 2.4v3.2L12 16l-4-2.4v-3.2z" style="stroke:var(--accent2)"/>'),
+      install: sv('<path d="M12 3.4l6 10.4-6 6.8-6-6.8z"/><path d="M12 10.4v6.4M10 12.8l2 2 2-2"/>')
+    }
+  };
+  /* ===== 套用 / 还原 ===== */
+  var ORIG={};
+  try{ Object.keys(ICONS).forEach(function(k){ ORIG[k]=ICONS[k]; }); }catch(e){}
+  try{ SERIES_ICONS.sanctum='star'; SERIES_ICONS.core='mecha'; SERIES_ICONS.prism='prism'; }catch(e){}
+  try{ ICON_SETS.star=PACKS.star.cats; ICON_SETS.mecha=PACKS.mecha.cats; ICON_SETS.prism=PACKS.prism.cats; }catch(e){}
+  var curPack='';
+  function packOfTheme(){
+    try{
+      var t=(typeof currentTheme==='function')?currentTheme():null; if(!t) return '';
+      var sr=(typeof seriesOfTheme==='function')?seriesOfTheme(t.id):null;
+      return (sr&&SERIES_PACK[sr.id])||'';
+    }catch(e){ return ''; }
+  }
+  var _rbh=window.renderBookHeader;
+  function syncBadge(restore){
+    var b=doc.getElementById('bookBadge'); if(!b) return;
+    if(curPack&&PACKS[curPack]&&PACKS[curPack].emblem){ b.innerHTML=PACKS[curPack].emblem; }
+    else if(restore){ try{ if(typeof _rbh==='function') _rbh(); }catch(e){} }
+  }
+  if(typeof _rbh==='function'){
+    window.renderBookHeader=function(){
+      var r=_rbh.apply(this,arguments);
+      try{ if(curPack) syncBadge(false); }catch(e){}
+      return r;
+    };
+  }
+  function applyPack(id){
+    id=id||'';
+    if(id===curPack) return;
+    curPack=id;
+    try{ doc.documentElement.dataset.ip=curPack; }catch(e){}
+    try{ Object.keys(ORIG).forEach(function(c){ ICONS[c]=ORIG[c]; }); }catch(e){}
+    var pk=PACKS[curPack];
+    if(pk){ try{ Object.keys(pk.cats).forEach(function(c){ ICONS[c]=pk.cats[c]; }); }catch(e){} }
+    try{
+      doc.querySelectorAll('.tab').forEach(function(b){
+        var k=b.dataset.tab;
+        if(!b._zdOrig) b._zdOrig=b.innerHTML;
+        if(pk&&pk.tabs&&pk.tabs[k]) b.innerHTML=pk.tabs[k]+(TAB_LABEL[k]||'');
+        else b.innerHTML=b._zdOrig;
+      });
+    }catch(e){}
+    try{
+      MENU.forEach(function(m){
+        var el=doc.querySelector('#'+m.id+' .ico'); if(!el) return;
+        if(!el._zdOrig) el._zdOrig=el.innerHTML;
+        if(pk&&pk.menu&&pk.menu[m.k]) el.innerHTML=pk.menu[m.k];
+        else el.innerHTML=el._zdOrig;
+      });
+    }catch(e){}
+    try{ syncBadge(!curPack); }catch(e){}
+    try{ renderCats(); }catch(e){}
+    try{ renderAll(); }catch(e){}
+    if(pk){
+      try{ renderQuickTemplates(); }catch(e){}
+      try{ renderTplList(); }catch(e){}
+      try{ renderRecList(); }catch(e){}
+      try{ renderCatBudgetInputs(); }catch(e){}
+    }
+  }
+  var _ap=window.applySettings;
+  if(typeof _ap==='function'){
+    window.applySettings=function(){
+      var r=_ap.apply(this,arguments);
+      try{ applyPack(packOfTheme()); }catch(e){}
+      return r;
+    };
+  }
+  try{
+    var p0=packOfTheme();
+    if(p0) applyPack(p0);
+    else doc.documentElement.dataset.ip='';
+  }catch(e){}
+  window.ZD_ICONPACK={packs:Object.keys(PACKS), apply:applyPack, current:function(){ return curPack; }};
 })();
 </script>
 </body>
