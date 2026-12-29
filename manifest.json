@@ -1,22 +1,67 @@
 {
   "name": "猪蛋记账",
   "short_name": "猪蛋记账",
-  "description": "液态玻璃质感的本地记账本",
+  "description": "Q弹动效 · 本地记账本，数据只存在你的手机里",
   "lang": "zh-CN",
+  "dir": "ltr",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
-  "id": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui", "browser"],
-  "orientation": "portrait",
+  "orientation": "portrait-primary",
   "background_color": "#eef2ff",
   "theme_color": "#eef2ff",
+  "categories": ["finance", "productivity", "utilities"],
+  "launch_handler": { "client_mode": "focus-existing" },
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "记一笔",
+      "short_name": "记一笔",
+      "description": "直接打开记账输入框",
+      "url": "./?tab=home&act=add",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "本月统计",
+      "short_name": "统计",
+      "description": "查看本月收支统计",
+      "url": "./?tab=stats",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "日历",
+      "short_name": "日历",
+      "description": "按天查看账目",
+      "url": "./?tab=cal",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

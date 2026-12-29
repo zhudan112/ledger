@@ -60,6 +60,22 @@ python -m http.server 5173
 
 ## 更新日志
 
+### 2026-12-25 修复版（三十六）：Q弹动效包 + 真正的 App 化
+
+- **Q弹动效（新 `zd-joy-css` / `zd-joy-js`）**：
+  - 按下压扁 → 松手果冻回弹（Web Animations API，按钮 / Tab / 键盘键 / 分类 / 列表项 / 日历格通用）
+  - 切换 Tab 方向弹簧弹入（越界回弹）+ 卡片依次弹起；二级页滑入带回弹，卡片错峰
+  - 弹窗下沉弹入、Toast 上弹晃动、Tab 选中果冻挤压、日历网格换月依次弹出、分类标签弹入、进度条弹性增长、FAB 图标浮动、金额变化弹跳
+  - 动效强度新增第 4 档 **「Q弹」**（新用户默认），原本 关闭 / 标准 / 灵动 保留；`prefers-reduced-motion` 与「关闭」档自动静默
+  - App 壳手感：禁选字 / 禁长按菜单 / 禁双击缩放 / 禁下拉刷新回弹（`overscroll-behavior`、`touch-action`、`-webkit-touch-callout`）
+- **真正的 App 化**：
+  - Manifest：新增 PNG 图标 `icon-192.png` / `icon-512.png` / `icon-maskable-512.png`（SVG 生成，maskable 留安全区）、`categories`、`launch_handler`、`orientation: portrait-primary`、`prefer_related_applications:false`
+  - **长按桌面图标快捷方式**：记一笔（`?tab=home&act=add`，自动滚到金额框并聚焦）/ 本月统计（`?tab=stats`）/ 日历（`?tab=cal`），由 `zd-joy-js` 深链处理
+  - **独立窗口启动闪屏**：🐷 弹跳 + 名称 + 进度条，约 0.7s 后放大淡出（仅 `display-mode: standalone` 或 `?splash=1`）
+  - `theme-color` 随皮肤背景实时同步（独立 App 状态栏同色）；`apple-touch-icon`、`mobile-web-app-capable`、`application-name` 补齐
+  - `sw.js` -> `zhudan-pwa-v49`（预缓存新图标）；`manifest.json?v=3`
+- `APP_VERSION` → `2026.12.25.36`
+
 ### 2026-12-25 修复版（三十五）：数据兜底 · 明细检索 · CSV 账单导入 · 提醒与月报
 
 - **数据兜底**：启动申请 `navigator.storage.persist()` 持久化存储；「数据与备份」显示 `storage.estimate()` 本地用量/配额与提醒；新增「分享备份」按钮（`navigator.share({files})`，不支持自动降级为下载）

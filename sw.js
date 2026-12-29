@@ -1,5 +1,5 @@
-const CACHE_NAME = 'zhudan-pwa-v48';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './patterns.js', './art2.js'];
+const CACHE_NAME = 'zhudan-pwa-v49';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './patterns.js', './art2.js'];
 const NET_TIMEOUT = 3500;
 
 self.addEventListener('install', event => {

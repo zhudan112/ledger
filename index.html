@@ -76,12 +76,16 @@ window.addEventListener('error',function(e){try{var k='zd_err',a=JSON.parse(loca
 })();
 </script>
 
-<link rel="manifest" href="./manifest.json?v=2">
+<link rel="manifest" href="./manifest.json?v=3">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <script src="./patterns.js"></script>
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="猪蛋记账">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="application-name" content="猪蛋记账">
 <style>
 :root{
   --bg:#eef2ff; --surface:rgba(255,255,255,.64); --surface-strong:rgba(255,255,255,.84);
@@ -964,7 +968,7 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
  <div class="setting-row"><div><div>字体大小</div><div class="desc">整体缩放，标准为默认</div></div><div class="chip-group" id="fsGroup"><button class="chip-btn" data-fs="small">小</button><button class="chip-btn" data-fs="std">标准</button><button class="chip-btn" data-fs="big">大</button></div></div>
       <div class="setting-row"><div><div>自定义背景</div><div class="desc">覆盖当前皮肤背景色</div></div><div style="display:flex;align-items:center;gap:8px"><input type="color" id="myBg" value="#eef2ff"><button class="chip-btn" id="resetBg">恢复</button></div></div>
       <div class="setting-row"><div><div>暗纹纹理</div><div class="desc">叠加在当前皮肤上的细纹</div></div><div class="chip-group" id="myMat"><button class="chip-btn" data-m="none">无</button><button class="chip-btn" data-m="lines">细纹</button><button class="chip-btn" data-m="dots">点阵</button><button class="chip-btn" data-m="grid">网格</button></div></div>
-      <div class="setting-row"><div><div>动效强度</div><div class="desc">关闭 / 标准 / 灵动</div></div><div class="chip-group" id="motionGroup"><button class="chip-btn" data-mo="off">关闭</button><button class="chip-btn" data-mo="std">标准</button><button class="chip-btn" data-mo="lively">灵动</button></div></div>
+      <div class="setting-row"><div><div>动效强度</div><div class="desc">关闭 / 标准 / 灵动 / Q弹</div></div><div class="chip-group" id="motionGroup"><button class="chip-btn" data-mo="off">关闭</button><button class="chip-btn" data-mo="std">标准</button><button class="chip-btn" data-mo="lively">灵动</button><button class="chip-btn" data-mo="bouncy">Q弹</button></div></div>
       <div class="setting-row"><div><div>按钮风格</div><div class="desc">自动 / 卡通 / 像素 / 霓虹 / 拟物 / 线稿</div></div><div class="chip-group" id="styleGroup"><button class="chip-btn" data-st="auto">自动</button><button class="chip-btn" data-st="cartoon">卡通</button><button class="chip-btn" data-st="pixel">像素</button><button class="chip-btn" data-st="neon">霓虹</button><button class="chip-btn" data-st="soft3d">拟物</button><button class="chip-btn" data-st="line">线稿</button></div></div>
 </div>
   </div>
@@ -1329,7 +1333,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.35';
+const APP_VERSION='2026.12.25.36';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -1419,7 +1423,7 @@ function normalizeDB(db){
   if(!db.settings.my||typeof db.settings.my!=='object')db.settings.my={bg:'',mat:'none'};
   db.settings.my.bg=typeof db.settings.my.bg==='string'?db.settings.my.bg:'';
   db.settings.my.mat=['none','lines','dots','grid'].includes(db.settings.my.mat)?db.settings.my.mat:'none';
-  db.settings.motion=['off','std','lively'].includes(db.settings.motion)?db.settings.motion:'std';
+  db.settings.motion=['off','std','lively','bouncy'].includes(db.settings.motion)?db.settings.motion:'bouncy';
   db.settings.style=['auto','cartoon','pixel','neon','soft3d','line'].includes(db.settings.style)?db.settings.style:'auto';
   db.books.forEach(b=>{
     const d=db.data[b.id];
@@ -5752,6 +5756,286 @@ setTimeout(function(){
   document.body.insertBefore(d, document.body.firstChild);
 })();
 </script>
+
+<style id="zd-joy-css">
+/* ===== Q弹动效包 Q-v1 ===== */
+:root{--zd-sp:cubic-bezier(.34,1.56,.64,1);--zd-sp2:cubic-bezier(.22,1.61,.36,1);--zd-sp3:cubic-bezier(.18,1.28,.34,1)}
+/* 0. App 壳：禁选字 / 禁长按菜单 / 禁下拉刷新 / 双击缩放 */
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{touch-action:manipulation;-webkit-touch-callout:none}
+button,.tab,.sub-row,.item,.chip-btn,.mini-btn,.btn-primary,.btn-ghost,.kp-key,.cal-cell,.cat-btn,.ch-item,.tpl-chip,.sf-chip,.skin-card,.series-row,.fav-chip,.sub-back,.modal-close,.book-pill,.cal-add-btn,.credit-repay-btn,.smart-mini,.eye-btn{-webkit-user-select:none;user-select:none}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+/* 1. 关键帧 */
+@keyframes zdCardIn{0%{opacity:0;transform:translate3d(0,26px,0) scale(.92)}58%{opacity:1;transform:translate3d(0,-7px,0) scale(1.022)}80%{transform:translate3d(0,2px,0) scale(.994)}100%{opacity:1;transform:none}}
+@keyframes zdItemIn{0%{opacity:0;transform:translate3d(-18px,0,0) scale(.94)}55%{opacity:1;transform:translate3d(5px,0,0) scale(1.015)}78%{transform:translate3d(-2px,0,0) scale(.997)}100%{opacity:1;transform:none}}
+@keyframes zdCellIn{0%{opacity:0;transform:scale(.5) rotate(-8deg)}60%{opacity:1;transform:scale(1.1) rotate(3deg)}82%{transform:scale(.96) rotate(-1.5deg)}100%{opacity:1;transform:none}}
+@keyframes zdModalIn{0%{opacity:0;transform:translate3d(0,46px,0) scale(.88)}54%{opacity:1;transform:translate3d(0,-10px,0) scale(1.024)}76%{transform:translate3d(0,4px,0) scale(.992)}100%{opacity:1;transform:none}}
+@keyframes zdToastIn{0%{opacity:0;transform:translateX(-50%) translateY(34px) scale(.66)}55%{opacity:1;transform:translateX(-50%) translateY(-7px) scale(1.07)}78%{transform:translateX(-50%) translateY(2px) scale(.985)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+@keyframes zdTabJellyOn{0%{transform:translateY(-1px) scale(1,1)}24%{transform:translateY(1px) scale(1.16,.84)}44%{transform:translateY(-4px) scale(.88,1.14)}64%{transform:translateY(-1px) scale(1.09,.93)}82%{transform:translateY(-1px) scale(.98,1.02)}100%{transform:translateY(-1px) scale(1,1)}}
+@keyframes zdSubIn{0%{opacity:0;transform:translate3d(0,18px,0) scale(.97)}60%{opacity:1;transform:translate3d(0,-6px,0) scale(1.012)}82%{transform:translate3d(0,2px,0) scale(.997)}100%{opacity:1;transform:none}}
+@keyframes zdChipIn{0%{opacity:0;transform:scale(.42)}62%{opacity:1;transform:scale(1.1)}80%{transform:scale(.96)}100%{opacity:1;transform:none}}
+@keyframes zdViewRight{0%{opacity:0;transform:translate3d(30px,6px,0) scale(.955)}62%{opacity:1;transform:translate3d(-4px,-1px,0) scale(1.008)}100%{opacity:1;transform:none}}
+@keyframes zdViewLeft{0%{opacity:0;transform:translate3d(-30px,6px,0) scale(.955)}62%{opacity:1;transform:translate3d(4px,-1px,0) scale(1.008)}100%{opacity:1;transform:none}}
+@keyframes zdViewSoft{0%{opacity:0;transform:translate3d(0,16px,0) scale(.972)}60%{opacity:1;transform:translate3d(0,-4px,0) scale(1.008)}100%{opacity:1;transform:none}}
+@keyframes zdFloatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+@keyframes zdPigBob{0%,100%{transform:translateY(0) scale(1,1)}28%{transform:translateY(-16px) scale(.93,1.07)}48%{transform:translateY(2px) scale(1.1,.9)}62%{transform:translateY(-6px) scale(.97,1.03)}76%{transform:translateY(0) scale(1.04,.96)}100%{transform:translateY(0) scale(1,1)}}
+@keyframes zdSplashBar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+/* 2. 视图：方向弹簧弹入 + 卡片错峰 */
+:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-r{animation:zdViewRight .5s var(--zd-sp3) both}
+:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-l{animation:zdViewLeft .5s var(--zd-sp3) both}
+:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-s{animation:zdViewSoft .46s var(--zd-sp) both}
+.zd-kin{animation:zdCardIn .56s var(--zd-sp) backwards!important;animation-delay:calc(var(--vi,0)*42ms)!important}
+/* 3. 二级页：滑入带回弹，卡片依次弹起 */
+.sub-page{transition:transform .5s var(--zd-sp3),opacity .3s ease,visibility 0s linear .5s}
+.sub-page.open{transition:transform .5s var(--zd-sp3),opacity .3s ease,visibility 0s}
+.sub-page.open .sub-page-body{animation:zdSubIn .46s var(--zd-sp) backwards}
+.sub-page.open .sub-page-body > .card{animation:zdCardIn .56s var(--zd-sp) backwards}
+.sub-page.open .sub-page-body > .card:nth-child(2){animation-delay:.05s}
+.sub-page.open .sub-page-body > .card:nth-child(3){animation-delay:.1s}
+.sub-page.open .sub-page-body > .card:nth-child(n+4){animation-delay:.15s}
+/* 4. 弹窗 / Toast / Tab */
+.modal-mask:not(.hidden):not(.closing) .modal{animation:zdModalIn .54s var(--zd-sp) both}
+#keypadModal:not(.hidden) .modal{animation:zdModalIn .54s var(--zd-sp) both}
+.toast.show{animation:zdToastIn .56s var(--zd-sp) backwards;transform-origin:50% 100%}
+.tab.active{animation:zdTabJellyOn .6s var(--zd-sp) backwards}
+
+/* 5. 列表 / 日历 / 标签 */
+.item-list > .item{animation:zdItemIn .5s var(--zd-sp2) backwards}
+.item-list > .item:nth-child(2){animation-delay:.03s}
+.item-list > .item:nth-child(3){animation-delay:.06s}
+.item-list > .item:nth-child(4){animation-delay:.09s}
+.item-list > .item:nth-child(5){animation-delay:.12s}
+.item-list > .item:nth-child(6){animation-delay:.15s}
+.item-list > .item:nth-child(7){animation-delay:.18s}
+.item-list > .item:nth-child(8){animation-delay:.21s}
+.item-list > .item:nth-child(9){animation-delay:.24s}
+.item-list > .item:nth-child(n+10){animation-delay:.27s}
+.day-head{animation:zdSubIn .42s var(--zd-sp2) backwards}
+#calGrid.zd-cal-in .cal-cell{animation:zdCellIn .5s var(--zd-sp) backwards;animation-delay:calc(var(--ci,0)*11ms)}
+.cat-tag{animation:zdChipIn .44s var(--zd-sp) backwards}
+/* 6. 细部：进度条 / FAB */
+.progress-fill{transition:width .85s var(--zd-sp3)}
+#zdFab svg{animation:zdFloatY 2.8s ease-in-out infinite}
+/* 7. Q弹档加强 */
+html[data-motion="bouncy"] .zd-kin{animation-duration:.68s!important;animation-delay:calc(var(--vi,0)*54ms)!important}
+html[data-motion="bouncy"] :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-r,html[data-motion="bouncy"] :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-l{animation-duration:.58s}
+html[data-motion="bouncy"] :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-s{animation-duration:.54s}
+html[data-motion="bouncy"] .modal-mask:not(.hidden):not(.closing) .modal,html[data-motion="bouncy"] #keypadModal:not(.hidden) .modal{animation-duration:.66s}
+html[data-motion="bouncy"] .item-list > .item{animation-duration:.62s}
+html[data-motion="bouncy"] .toast.show{animation-duration:.68s}
+html[data-motion="bouncy"] .tab.active{animation-duration:.72s}
+html[data-motion="bouncy"] .sub-page.open .sub-page-body > .card{animation-duration:.68s}
+/* 8. 启动闪屏 */
+#zdSplash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 34%,var(--accent-soft),transparent 62%),var(--bg);transition:opacity .42s ease,transform .5s var(--zd-sp2);will-change:opacity,transform}
+#zdSplash.zd-out{opacity:0;transform:scale(1.16);pointer-events:none}
+#zdSplash .zs-pig{font-size:82px;line-height:1;animation:zdPigBob 1.2s var(--zd-sp) infinite;filter:drop-shadow(0 14px 18px rgba(15,23,42,.18))}
+#zdSplash .zs-name{font-size:21px;font-weight:850;color:var(--text);letter-spacing:.5px}
+#zdSplash .zs-sub{font-size:12px;color:var(--muted)}
+#zdSplash .zs-bar{width:96px;height:4px;border-radius:999px;background:var(--surface2);overflow:hidden;margin-top:8px}
+#zdSplash .zs-bar i{display:block;width:40%;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));animation:zdSplashBar 1.1s ease-in-out infinite}
+/* 9. 无障碍：减少动态效果 */
+@media (prefers-reduced-motion:reduce){
+.zd-kin,.item-list>.item,.day-head,#calGrid.zd-cal-in .cal-cell,.cat-tag,.modal-mask:not(.hidden):not(.closing) .modal,#keypadModal:not(.hidden) .modal,.toast.show,.tab.active,.sub-page.open .sub-page-body,.sub-page.open .sub-page-body>.card,:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-r,:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-l,:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-s,#zdFab svg{animation:none!important}
+#zdSplash{display:none!important}
+}
+</style>
+
+
+<script id="zd-joy-js">
+(function(){
+  if(window.__zdJoy) return; window.__zdJoy=true;
+  var root=document.documentElement;
+  function motion(){ try{ return (typeof settings==='function'&&settings().motion)||root.dataset.motion||'std'; }catch(e){ return root.dataset.motion||'std'; } }
+  var mqR=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
+  function reduce(){ if(mqR&&mqR.matches) return true; return motion()==='off'; }
+  function amp(){ return motion()==='bouncy'?1.4:1; }
+  function dur(ms){ return Math.round(ms*(motion()==='bouncy'?1.18:1)); }
+  function anim(el,keys,opts){ try{ return el.animate(keys,opts); }catch(e){ return null; } }
+
+  /* 1. 按下压扁 → 松手果冻回弹 */
+  var SEL='button,.tab,.sub-row,.cat-btn,.kp-key,.ch-item,.book-pill,.cal-cell,.chip-btn,.sf-chip,.tpl-chip,.mini-btn,.btn-primary,.btn-ghost,.sub-back,.modal-close,.skin-card,.series-row,.fav-chip,.cal-add-btn,.credit-repay-btn,.item,.smart-mini,.eye-btn';
+  var downEl=null,downAnim=null;
+  function jelly(el){
+    if(reduce()||!el||!el.animate) return;
+    var r; try{ r=el.getBoundingClientRect(); }catch(e){ return; }
+    var k=Math.min(1,Math.max(.5,(r.width||0)/190))*amp();
+    anim(el,[
+      {transform:'scale(1,1)'},
+      {transform:'scale('+(1+.12*k).toFixed(3)+','+(1-.09*k).toFixed(3)+')',offset:.26},
+      {transform:'scale('+(1-.08*k).toFixed(3)+','+(1+.12*k).toFixed(3)+')',offset:.52},
+      {transform:'scale('+(1+.04*k).toFixed(3)+','+(1-.03*k).toFixed(3)+')',offset:.76},
+      {transform:'scale(1,1)'}
+    ],{duration:dur(540),easing:'cubic-bezier(.34,1.56,.64,1)'});
+  }
+  function unpress(jellyIt){
+    if(downAnim){ try{ downAnim.cancel(); }catch(e){} downAnim=null; }
+    var el=downEl; downEl=null;
+    if(el&&jellyIt) jelly(el);
+  }
+  document.addEventListener('pointerdown',function(e){
+    if(!e.isPrimary||reduce()) return;
+    var t=e.target&&e.target.closest&&e.target.closest(SEL);
+    if(!t||t.disabled||downEl===t) return;
+    unpress(false);
+    downEl=t;
+    downAnim=anim(t,[{transform:'scale(1,1)'},{transform:'scale(.9,.93)'}],{duration:110,easing:'cubic-bezier(.3,.9,.4,1)',fill:'forwards'});
+  },{passive:true});
+  document.addEventListener('pointerup',function(){ unpress(true); },{passive:true});
+  document.addEventListener('pointercancel',function(){ unpress(false); },{passive:true});
+  window.addEventListener('blur',function(){ unpress(false); });
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) unpress(false); });
+
+  /* 2. 切换视图：方向弹簧弹入 + 卡片依次弹起 */
+  var ORDER=['home','cal','stats','plan','me'];
+  function joyView(prev,tab){
+    if(reduce()) return;
+    var v=document.getElementById('view-'+tab); if(!v) return;
+    var pi=ORDER.indexOf(prev),ni=ORDER.indexOf(tab);
+    var cls=(pi!==-1&&ni!==-1&&pi!==ni)?(ni<pi?'zd-vin-l':'zd-vin-r'):'zd-vin-s';
+    v.classList.remove('zd-vin-l','zd-vin-r','zd-vin-s');
+    void v.offsetWidth;
+    v.classList.add(cls);
+    var kids=v.children;
+    for(var i=0;i<kids.length;i++){
+      var k=kids[i];
+      if(k.classList.contains('hidden')) continue;
+      if(!(k.classList.contains('card')||k.classList.contains('section-head')||k.id==='listHome'||k.classList.contains('backup-tip')||k.classList.contains('btn-ghost'))) continue;
+      k.style.setProperty('--vi',String(Math.min(i,7)));
+      k.classList.remove('zd-kin'); void k.offsetWidth; k.classList.add('zd-kin');
+    }
+  }
+  var _sw=window.switchTab;
+  if(typeof _sw==='function'){
+    window.switchTab=function(tab){
+      var prev='';
+      try{ var a=document.querySelector('.tab.active'); prev=a?a.dataset.tab:''; }catch(e){}
+      var r=_sw.apply(this,arguments);
+      try{ joyView(prev,tab); }catch(e){}
+      return r;
+    };
+  }
+
+
+  /* 3. 月历：换月时网格依次弹出，点日期弹当天 */
+  var calKey='';
+  var _rc=window.renderCalendar;
+  if(typeof _rc==='function'){
+    window.renderCalendar=function(){
+      var r=_rc.apply(this,arguments);
+      try{
+        var grid=document.getElementById('calGrid'); if(!grid) return r;
+        var key=((document.getElementById('month')||{}).value||'')+'|';
+        if(key!==calKey){
+          calKey=key;
+          if(!reduce()){
+            var cells=grid.querySelectorAll('.cal-cell');
+            for(var i=0;i<cells.length;i++) cells[i].style.setProperty('--ci',String(i%7+((i/7)|0)*2));
+            grid.classList.remove('zd-cal-in'); void grid.offsetWidth; grid.classList.add('zd-cal-in');
+            clearTimeout(grid._zct); grid._zct=setTimeout(function(){ grid.classList.remove('zd-cal-in'); },1200);
+          }
+        }else if(!reduce()){
+          var sel=grid.querySelector('.cal-cell.selected');
+          if(sel) requestAnimationFrame(function(){ jelly(sel); });
+        }
+      }catch(e){}
+      return r;
+    };
+  }
+
+  /* 4. 金额数字变完弹一下 */
+  function popNum(el){
+    if(!el||reduce()) return;
+    clearTimeout(el._zpp);
+    el._zpp=setTimeout(function(){
+      if(reduce()) return;
+      var k=amp();
+      anim(el,[{transform:'scale(1)'},{transform:'scale('+(1+.18*k).toFixed(3)+')',offset:.42},{transform:'scale('+(1-.05*k).toFixed(3)+')',offset:.72},{transform:'scale(1)'}],{duration:dur(430),easing:'cubic-bezier(.34,1.56,.64,1)'});
+    },260);
+  }
+  var _rs=window.renderSummary;
+  if(typeof _rs==='function'){
+    window.renderSummary=function(){
+      var r=_rs.apply(this,arguments);
+      try{
+        ['sumBalance','sumIncome','sumExpense','creditHomeTotal'].forEach(function(id){
+          var el=document.getElementById(id); if(!el) return;
+          var t=el.textContent;
+          if(el._zvt!==t){ el._zvt=t; popNum(el); }
+        });
+      }catch(e){}
+      return r;
+    };
+  }
+
+  /* 5. 主题色跟随皮肤（独立 App 状态栏同色） */
+  function syncThemeColor(){
+    try{
+      var cs=getComputedStyle(document.documentElement);
+      var bg=(cs.getPropertyValue('--bg')||'').trim();
+      var m=document.querySelector('meta[name="theme-color"]');
+      if(bg&&m) m.setAttribute('content',bg);
+    }catch(e){}
+  }
+  var _ap=window.applySettings;
+  if(typeof _ap==='function'){
+    window.applySettings=function(){ var r=_ap.apply(this,arguments); syncThemeColor(); return r; };
+  }
+  syncThemeColor();
+
+  /* 6. 独立 App 启动闪屏 */
+  var standalone=false;
+  try{ standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true; }catch(e){}
+  root.dataset.standalone=standalone?'1':'0';
+  if(standalone||/[?&]splash=1/.test(location.search)){
+    try{
+      var sp=document.createElement('div');
+      sp.id='zdSplash'; sp.setAttribute('aria-hidden','true');
+      sp.innerHTML='<div class="zs-pig">🐷</div><div class="zs-name">猪蛋记账</div><div class="zs-sub">数据只存在这台设备</div><div class="zs-bar"><i></i></div>';
+      document.body.appendChild(sp);
+      var t0=Date.now(), hid=false;
+      var hide=function(){
+        if(hid) return; hid=true;
+        var wait=Math.max(0,700-(Date.now()-t0));
+        setTimeout(function(){
+          sp.classList.add('zd-out');
+          setTimeout(function(){ try{ sp.remove(); }catch(e){} },540);
+        },wait);
+      };
+      if(document.readyState==='complete') hide();
+      else window.addEventListener('load',hide);
+      setTimeout(hide,2600);
+    }catch(e){}
+  }
+
+  /* 7. 深链：?tab=stats / act=add（桌面快捷方式用） */
+  try{
+    var q=new URLSearchParams(location.search);
+    var qt=q.get('tab');
+    if(qt&&ORDER.indexOf(qt)>=0&&typeof window.switchTab==='function'){
+      setTimeout(function(){ try{ window.switchTab(qt); }catch(e){} },140);
+    }
+    if(q.get('act')==='add'){
+      setTimeout(function(){
+        var a=document.getElementById('amount');
+        if(a){
+          try{ a.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){}
+          setTimeout(function(){ try{ a.focus(); }catch(e){} },280);
+        }
+      },360);
+    }
+  }catch(e){}
+
+  /* 8. 长按菜单 / 双指缩放：像原生 App 一样安静 */
+  document.addEventListener('contextmenu',function(e){
+    var t=e.target;
+    if(t&&t.closest&&t.closest('button,.tab,.sub-row,.item,.card,.kp-key,.cal-cell,.chip-btn,.sub-page,.modal,.tabbar')){ try{ e.preventDefault(); }catch(_){} }
+  });
+  ['gesturestart','gesturechange'].forEach(function(ev){
+    document.addEventListener(ev,function(e){ try{ e.preventDefault(); }catch(_){} },{passive:false});
+  });
+})();
+</script>
+
 
 </body>
 </html>
