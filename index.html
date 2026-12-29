@@ -1334,7 +1334,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.39';
+const APP_VERSION='2026.12.25.40';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -6288,7 +6288,7 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
   var doc=document;
   function fire(el,type){ try{ el.dispatchEvent(new Event(type,{bubbles:true})); }catch(e){} }
   function mk(tag,cls,html){ var d=doc.createElement(tag); if(cls) d.className=cls; if(html!=null) d.innerHTML=html; return d; }
-  function showSheet(m){ if(!m) return; clearTimeout(m._zh); m._openedAt=Date.now(); m.classList.remove('hidden','closing'); }
+  function showSheet(m){ if(!m) return; clearTimeout(m._zh); m._openedAt=Date.now(); m.classList.remove('hidden','closing'); try{ var pn=m.querySelector('.zd-sheet'); if(pn){ pn.style.transition=''; pn.style.transform=''; } m.style.opacity=''; }catch(e){} }
   function maskCloseOK(m){ return Date.now() - ((m&&m._openedAt)||0) > 450; }
   function hideSheet(m){
     if(!m||m.classList.contains('hidden')||m.classList.contains('closing')) return;
@@ -6403,6 +6403,7 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
       if(typeof vibrate==='function') vibrate();
       hideSheet(pickMask); pickTarget=null;
     });
+    try{ if(window.ZD_FLUID) window.ZD_FLUID.dragSheet(pickMask, function(){ pickMask.classList.add('hidden'); pickMask.classList.remove('closing'); pickTarget=null; }); }catch(e){}
   }
   function openPick(sel){
     if(!sel||!sel.options) return;
@@ -6445,6 +6446,7 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
       var d=new Date(); d.setDate(d.getDate()-parseInt(b.getAttribute('data-q'),10));
       setDate(ymd(d.getFullYear(),d.getMonth()+1,d.getDate()));
     });
+    try{ if(window.ZD_FLUID) window.ZD_FLUID.dragSheet(dateMask, function(){ dateMask.classList.add('hidden'); dateMask.classList.remove('closing'); dTarget=null; }); }catch(e){}
   }
   function setDate(v){
     if(!dTarget) return;
@@ -6501,6 +6503,7 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
       var d=new Date(); d.setDate(1); d.setMonth(d.getMonth()+parseInt(b.getAttribute('data-mo'),10));
       setMonth(d.getFullYear()+'-'+pad2(d.getMonth()+1));
     });
+    try{ if(window.ZD_FLUID) window.ZD_FLUID.dragSheet(monMask, function(){ monMask.classList.add('hidden'); monMask.classList.remove('closing'); mTarget=null; }); }catch(e){}
   }
   function setMonth(v){
     if(!mTarget) return;
@@ -6618,6 +6621,296 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
     mo.observe(doc.body,{childList:true,subtree:true});
   }catch(e){}
   window.ZD_FORM={openPick:openPick,openDate:openDate,openMonth:openMon};
+})();
+</script>
+<style id="zd-fluid-css">
+/* ===== 流体手感 fluid v1：滑动指示条 / 横向跟手 / 橡皮筋 / 飞行数字 ===== */
+/* 1) 底部导航：滑动指示条 */
+.tabbar-glass.zd-pill .tab{position:relative;z-index:1;background:transparent!important;box-shadow:none!important}
+.tabbar-glass.zd-pill .tab.active{color:#fff!important}
+#zdTabPill{position:absolute;left:0;top:0;width:0;height:0;z-index:0;pointer-events:none;border-radius:17px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 6px 16px var(--accent-soft),inset 0 1px 0 rgba(255,255,255,.45);opacity:0;transition:transform .46s cubic-bezier(.34,1.56,.64,1),width .46s cubic-bezier(.34,1.56,.64,1),height .3s ease,top .3s ease,opacity .25s ease;will-change:transform,width}
+.tabbar-glass.zd-pill.on #zdTabPill{opacity:1}
+#zdTabPill.zd-nt{transition:none!important}
+html[data-motion="off"] .tabbar-glass.zd-pill .tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2))!important;color:#fff!important}
+html[data-motion="off"] #zdTabPill{display:none}
+/* 2) 记账成功：飞行数字 */
+.zd-fly{position:fixed;z-index:9998;left:0;top:0;pointer-events:none;transform:translate(-50%,-50%);font-size:20px;font-weight:900;color:var(--expense);font-variant-numeric:tabular-nums;text-shadow:0 8px 20px rgba(15,23,42,.2),0 1px 0 rgba(255,255,255,.55);white-space:nowrap}
+.zd-fly.income{color:var(--income)}
+/* 3) 底部面板拖拽手柄：提示可下拉 */
+.zd-sheet .kp-head,.zd-sheet .kp-grab,#keypadPanel .kp-head,#keypadPanel .kp-grab{touch-action:none}
+#keypadPanel,#zdPick .zd-sheet,#zdDate .zd-sheet,#zdMonth .zd-sheet{will-change:transform}
+</style>
+<script id="zd-fluid-js">
+(function(){
+  if(window.__zdFluid) return; window.__zdFluid=true;
+  var doc=document;
+  function noMotion(){
+    try{
+      if(doc.documentElement.dataset.motion==='off') return true;
+      if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+    }catch(e){}
+    return false;
+  }
+  function anyModal(){ return !!doc.querySelector('.modal-mask:not(.hidden):not(.closing)'); }
+  function anySub(){ return !!doc.querySelector('.sub-page.open'); }
+  function vib(ms){ try{ if(typeof settings==='function'&&settings().vib===false) return; navigator.vibrate&&navigator.vibrate(ms||6); }catch(e){} }
+
+  /* ===== 1. 底部 Tab 滑动指示条 ===== */
+  var glass=doc.querySelector('.tabbar-glass');
+  var pill=null;
+  function placePill(instant){
+    if(!pill||!glass) return;
+    var t=glass.querySelector('.tab.active'); if(!t) return;
+    if(instant) pill.classList.add('zd-nt');
+    pill.style.width=t.offsetWidth+'px';
+    pill.style.height=t.offsetHeight+'px';
+    pill.style.top=t.offsetTop+'px';
+    pill.style.transform='translate3d('+t.offsetLeft+'px,0,0)';
+    glass.classList.add('on');
+    if(instant){ void pill.offsetWidth; requestAnimationFrame(function(){ pill.classList.remove('zd-nt'); }); }
+  }
+  function initPill(){
+    if(!glass||pill) return;
+    pill=doc.createElement('div'); pill.id='zdTabPill';
+    glass.insertBefore(pill, glass.firstChild);
+    glass.classList.add('zd-pill');
+    placePill(true);
+    try{ new ResizeObserver(function(){ placePill(true); }).observe(glass); }catch(e){}
+    window.addEventListener('resize', function(){ placePill(true); });
+  }
+  var _sw=window.switchTab;
+  if(typeof _sw==='function'){
+    window.switchTab=function(){
+      var r=_sw.apply(this,arguments);
+      try{ placePill(false); }catch(e){}
+      return r;
+    };
+  }
+  var _ap=window.applySettings;
+  if(typeof _ap==='function'){
+    window.applySettings=function(){ var r=_ap.apply(this,arguments); try{ setTimeout(function(){ placePill(true); },80); }catch(e){} return r; };
+  }
+  initPill();
+  setTimeout(function(){ placePill(true); },300);
+  setTimeout(function(){ placePill(true); },1200);
+
+  /* ===== 2. 主视图左右滑动切换 Tab（跟手） ===== */
+  var ORDER=['home','cal','stats','plan','me'];
+  function inHScroll(el){
+    var n=el,i=0;
+    while(n&&n.nodeType===1&&i<6){
+      try{
+        var cs=getComputedStyle(n);
+        if((cs.overflowX==='auto'||cs.overflowX==='scroll')&&n.scrollWidth>n.clientWidth+8) return true;
+      }catch(e){}
+      n=n.parentElement; i++;
+    }
+    return false;
+  }
+  var sw={on:false,decided:0,active:false,sx:0,sy:0,cx:0,cy:0,t0:0,idx:-1,dir:0,view:null};
+  doc.addEventListener('touchstart',function(e){
+    if(noMotion()||e.touches.length!==1) return;
+    sw.on=false; sw.decided=0; sw.active=false; sw.dir=0;
+    var t=e.target; if(!t||!t.closest) return;
+    if(t.closest('.tabbar,.modal-mask,.sub-page,.zd-kb-bar,input,textarea,select,.zd-sheet')) return;
+    if(anyModal()||anySub()) return;
+    if(inHScroll(t)) return;
+    var x=e.touches[0].clientX, y=e.touches[0].clientY;
+    if(x<28||x>window.innerWidth-28) return;
+    var a=doc.querySelector('.tab.active'); if(!a) return;
+    var idx=ORDER.indexOf(a.dataset.tab); if(idx<0) return;
+    var v=doc.getElementById('view-'+a.dataset.tab); if(!v) return;
+    sw.on=true; sw.sx=x; sw.sy=y; sw.cx=x; sw.cy=y; sw.t0=Date.now(); sw.idx=idx; sw.view=v;
+  },{passive:true});
+  doc.addEventListener('touchmove',function(e){
+    if(!sw.on) return;
+    var tt=e.touches[0]; if(!tt) return;
+    sw.cx=tt.clientX; sw.cy=tt.clientY;
+    var dx=sw.cx-sw.sx, dy=sw.cy-sw.sy;
+    if(!sw.decided){
+      if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.25){ sw.decided=1; sw.active=true; sw.view.style.transition='none'; sw.view.style.willChange='transform,opacity'; }
+      else if(Math.abs(dy)>10){ sw.on=false; return; }
+      else return;
+    }
+    try{ if(e.cancelable) e.preventDefault(); }catch(_){}
+    sw.dir=dx<0?1:-1;
+    var tgt=sw.idx+sw.dir, eff=dx;
+    if(tgt<0||tgt>=ORDER.length){ eff=dx*0.22; sw.dir=0; }
+    var ad=Math.abs(eff);
+    sw.view.style.transform='translate3d('+eff+'px,0,0) scale('+(1-Math.min(.022,ad/3200)).toFixed(4)+')';
+    sw.view.style.opacity=String(Math.max(.7,1-ad/900));
+  },{passive:false});
+  function endSwipe(){
+    if(!sw.on) return;
+    var was=sw.active, view=sw.view, dx=sw.cx-sw.sx, dt=Math.max(1,Date.now()-sw.t0), v=Math.abs(dx)/dt;
+    var tgt=sw.idx+sw.dir;
+    sw.on=false; sw.active=false;
+    if(!view) return;
+    if(was&&sw.dir&&tgt>=0&&tgt<ORDER.length&&(Math.abs(dx)>78||(v>0.45&&Math.abs(dx)>28))){
+      view.style.transition=''; view.style.transform=''; view.style.opacity=''; view.style.willChange='';
+      try{ window.switchTab(ORDER[tgt]); }catch(e){}
+      vib(8);
+    } else if(was){
+      view.style.transition='transform .44s cubic-bezier(.34,1.4,.4,1),opacity .32s ease';
+      view.style.transform=''; view.style.opacity='';
+      setTimeout(function(){ view.style.transition=''; view.style.willChange=''; },460);
+    }
+  }
+  doc.addEventListener('touchend',endSwipe,{passive:true});
+  doc.addEventListener('touchcancel',function(){
+    if(!sw.on) return;
+    var view=sw.view;
+    if(sw.active&&view){ view.style.transition=''; view.style.transform=''; view.style.opacity=''; view.style.willChange=''; }
+    sw.on=false; sw.active=false;
+  },{passive:true});
+  /* ===== 3. 顶部橡皮筋下拉 ===== */
+  var appEl=doc.querySelector('.app');
+  var band={on:false,pulled:false,sy:0};
+  function endBand(){
+    band.on=false;
+    if(!band.pulled||!appEl) return;
+    band.pulled=false;
+    appEl.style.transition='transform .54s cubic-bezier(.22,1.45,.36,1),border-radius .54s ease';
+    appEl.style.transform=''; appEl.style.borderRadius='';
+    setTimeout(function(){ if(!band.pulled){ appEl.style.transition=''; appEl.style.transform=''; appEl.style.borderRadius=''; } },580);
+  }
+  doc.addEventListener('touchstart',function(e){
+    if(noMotion()||!appEl||e.touches.length!==1) return;
+    if(anyModal()||anySub()) return;
+    var t=e.target; if(t&&t.closest&&t.closest('.tabbar,input,textarea,select,.modal-mask,.zd-kb-bar')) return;
+    if((window.scrollY||doc.documentElement.scrollTop||0)>2) return;
+    band.on=true; band.sy=e.touches[0].clientY;
+  },{passive:true});
+  doc.addEventListener('touchmove',function(e){
+    if(!band.on||!appEl) return;
+    var tt=e.touches[0]; if(!tt) return;
+    var dy=tt.clientY-band.sy;
+    if(dy<=2||(window.scrollY||doc.documentElement.scrollTop||0)>2){ if(band.pulled) endBand(); band.on=false; return; }
+    band.pulled=true;
+    var dist=Math.min(dy*0.42,86);
+    appEl.style.transition='none';
+    appEl.style.transform='translate3d(0,'+dist.toFixed(1)+'px,0) scale('+(1-Math.min(.012,dist/6000)).toFixed(4)+')';
+    appEl.style.borderRadius=Math.min(dist*0.55,24).toFixed(1)+'px';
+  },{passive:true});
+  doc.addEventListener('touchend',endBand,{passive:true});
+  doc.addEventListener('touchcancel',endBand,{passive:true});
+
+  /* ===== 4. 记账成功：飞行数字 + 按钮脉冲 ===== */
+  function flyChip(text, isIncome){
+    if(noMotion()) return;
+    var anchor=doc.querySelector('#quickCard .amount-box')||doc.getElementById('quickCard');
+    if(!anchor) return;
+    var r=anchor.getBoundingClientRect();
+    var c=doc.createElement('div');
+    c.className='zd-fly'+(isIncome?' income':'');
+    c.textContent=text;
+    c.style.left=(r.left+r.width/2)+'px';
+    c.style.top=(r.top+r.height/2)+'px';
+    doc.body.appendChild(c);
+    try{
+      var a=c.animate([
+        {transform:'translate(-50%,-50%) scale(.55)',opacity:0},
+        {transform:'translate(-50%,-56px) scale(1.12)',opacity:1,offset:.34},
+        {transform:'translate(-50%,-86px) scale(1)',opacity:1,offset:.66},
+        {transform:'translate(-50%,-124px) scale(.9)',opacity:0}
+      ],{duration:920,easing:'cubic-bezier(.22,1.25,.32,1)'});
+      a.onfinish=function(){ try{ c.remove(); }catch(e){} };
+      a.oncancel=function(){ try{ c.remove(); }catch(e){} };
+    }catch(e){ setTimeout(function(){ try{ c.remove(); }catch(_){} },900); }
+    setTimeout(function(){ try{ if(c.parentNode) c.remove(); }catch(_){} },1300);
+    var b=doc.getElementById('addBtn');
+    if(b&&b.animate){
+      try{
+        b.animate([
+          {transform:'scale(1)'},
+          {transform:'scale(.94)',offset:.25},
+          {transform:'scale(1.04)',offset:.55},
+          {transform:'scale(1)'}
+        ],{duration:420,easing:'cubic-bezier(.34,1.56,.64,1)'});
+      }catch(_){}
+    }
+  }
+  try{
+    var ab=doc.getElementById('addBtn');
+    if(ab&&typeof ab.onclick==='function'&&!ab._zdFly){
+      ab._zdFly=1;
+      var oldAdd=ab.onclick;
+      ab.onclick=function(){
+        var amt=NaN, isInc=false, before=0;
+        try{ amt=calcAmount(doc.getElementById('amount').value); }catch(e){}
+        try{ isInc=doc.getElementById('btnIncome').classList.contains('active'); }catch(e){}
+        try{ before=bookData().records.length; }catch(e){}
+        var r=oldAdd.apply(this,arguments);
+        try{
+          if(bookData().records.length>before&&amt>0){
+            flyChip((isInc?'+':'-')+'¥'+(Math.round(amt*100)/100).toFixed(2), isInc);
+          }
+        }catch(e){}
+        return r;
+      };
+    }
+  }catch(e){}
+  /* ===== 5. 底部面板下拉手势（跟手关闭） ===== */
+  function dragSheet(mask, onDismiss){
+    if(!mask||mask._zdDrag) return;
+    var panel=mask.querySelector('#keypadPanel, .zd-sheet, .modal');
+    if(!panel) return;
+    mask._zdDrag=1;
+    var sy=0, dy=0, pid=null, t0=0, dragging=false, armed=false;
+    panel.addEventListener('pointerdown', function(e){
+      if(!e.isPrimary) return;
+      var tg=e.target;
+      armed=!!(tg&&tg.closest&&(tg.closest('.kp-grab')||tg.closest('.kp-head')||tg===panel));
+      if(!armed) return;
+      sy=e.clientY; dy=0; t0=Date.now(); dragging=false; pid=e.pointerId;
+    },{passive:true});
+    window.addEventListener('pointermove', function(e){
+      if(!armed||e.pointerId!==pid) return;
+      dy=e.clientY-sy;
+      if(dy<0) dy=0;
+      if(!dragging){
+        if(dy>8){ dragging=true; panel.style.transition='none'; }
+        else return;
+      }
+      panel.style.transform='translate3d(0,'+dy.toFixed(1)+'px,0)';
+      mask.style.opacity=String(Math.max(.4,1-dy/420));
+    },{passive:true});
+    function finish(e){
+      if(!armed||!e||e.pointerId!==pid) return;
+      if(!dragging){ armed=false; return; }
+      var v=dy/Math.max(1,Date.now()-t0);
+      var close=dy>92||v>0.55;
+      armed=false; dragging=false;
+      if(close){
+        panel.style.transition='transform .2s cubic-bezier(.4,0,1,1)';
+        panel.style.transform='translate3d(0,112%,0)';
+        mask.style.opacity='0';
+        setTimeout(function(){
+          try{ onDismiss&&onDismiss(); }catch(err){}
+          panel.style.transition=''; panel.style.transform=''; mask.style.opacity='';
+        },200);
+      } else {
+        panel.style.transition='transform .52s cubic-bezier(.34,1.56,.64,1)';
+        panel.style.transform='translate3d(0,0,0)';
+        mask.style.opacity='';
+        setTimeout(function(){ panel.style.transition=''; panel.style.transform=''; },540);
+      }
+    }
+    window.addEventListener('pointerup', finish,{passive:true});
+    window.addEventListener('pointercancel', finish,{passive:true});
+  }
+  function hookSheets(){
+    ['zdPick','zdDate','zdMonth'].forEach(function(id){
+      var m=doc.getElementById(id);
+      if(m&&!m._zdDrag){
+        dragSheet(m, function(){ m.classList.add('hidden'); m.classList.remove('closing'); });
+      }
+    });
+    var kp=doc.getElementById('keypadModal');
+    if(kp&&!kp._zdDrag){ dragSheet(kp, function(){ try{ if(window.ZD_KP) window.ZD_KP.close(); }catch(e){} }); }
+  }
+  hookSheets();
+  window.ZD_FLUID={dragSheet:dragSheet, hookSheets:hookSheets, refreshPill:function(){ placePill(true); }};
 })();
 </script>
 </body>
