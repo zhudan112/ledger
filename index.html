@@ -1144,6 +1144,38 @@ const SERIES=[
     {id:'chrome',name:'液态铬',colors:['#e9ecf1','#6b7280','#c7ced9','#b8444a']},
     {id:'plasma',name:'等离子',colors:['#0a0616','#a855f7','#f472b6','#22d3ee']}
   ]},
+  {id:'cafe',name:'咖啡甜点',desc:'拿铁拉花、汽水气泡与午后暖光',isNew:1,themes:[
+    {id:'latte',name:'拿铁拉花',colors:['#f6efe6','#a9713f','#dfc1a0','#b4532a']},
+    {id:'bubbletea',name:'珍珠奶茶',colors:['#f7efe3','#7a5233','#c9a27e','#a06a3c']},
+    {id:'lemonade',name:'柠檬汽水',colors:['#f7fbee','#f2b705','#cfe86b','#e08a1e']},
+    {id:'strawcake',name:'草莓蛋糕',colors:['#fff1f4','#e85d86','#ffb3c6','#c93a62']},
+    {id:'icecream',name:'冰淇淋球',colors:['#fdf4ea','#f08a5d','#ffd6a5','#c96b3a']},
+    {id:'mintchoco',name:'薄荷巧克力',colors:['#eafaef','#2f8f6b','#6b4a35','#1f6b4f']}
+  ]},
+  {id:'city',name:'城市灯火',desc:'天际线、霓虹与窗里的灯',isNew:1,themes:[
+    {id:'tokyo',name:'东京夜',colors:['#0d1020','#ff5d8f','#5ad1ff','#ffd166']},
+    {id:'paris',name:'巴黎黄昏',colors:['#1b1226','#f0a35e','#b06ab3','#ffd9a0']},
+    {id:'shanghai',name:'上海霓虹',colors:['#120a1c','#ff4fa8','#38e8ff','#ffd166']},
+    {id:'kyoto',name:'京都雨夜',colors:['#141018','#c9453d','#8a6f5a','#f0c060']},
+    {id:'harbor',name:'港口灯塔',colors:['#081826','#38bdf8','#fbbf24','#60a5fa']},
+    {id:'metro',name:'地铁末班',colors:['#0b1220','#22d3ee','#818cf8','#f472b6']}
+  ]},
+  {id:'camp',name:'山野露营',desc:'松林、篝火与帐篷里的夜',isNew:1,themes:[
+    {id:'pinecamp',name:'松林营地',colors:['#eef5ec','#3f7a5a','#9cc4a4','#c26a3a']},
+    {id:'campfire',name:'篝火夜',colors:['#1a120c','#ff8a3d','#ffd166','#f05d23']},
+    {id:'laketent',name:'湖畔帐篷',colors:['#e8f1f6','#4a88a8','#a7cbd9','#e07a5f']},
+    {id:'autumncamp',name:'秋日营地',colors:['#f8efe0','#c2662f','#e8b06a','#8a4a2a']},
+    {id:'starcamp',name:'星空露营',colors:['#080d1c','#8b9cff','#c4b5fd','#fb7185']},
+    {id:'mistvalley',name:'晨雾山谷',colors:['#eef3f3','#5f8f8a','#b8d3d0','#c98a5a']}
+  ]},
+  {id:'music',name:'音乐现场',desc:'黑胶、声浪与舞台灯光',isNew:1,themes:[
+    {id:'vinyl',name:'黑胶唱片',colors:['#141210','#d4a373','#a67c52','#f0e0c8']},
+    {id:'eqwave',name:'声波均衡',colors:['#0a0f1c','#22d3ee','#a78bfa','#f472b6']},
+    {id:'stage',name:'舞台追光',colors:['#120b1c','#f472b6','#a855f7','#fde68a']},
+    {id:'piano',name:'黑白琴键',colors:['#f4f4f4','#1f2937','#9aa3b2','#e11d48']},
+    {id:'guitar',name:'木吉他',colors:['#f6eddd','#b5651d','#e0a96d','#8b4513']},
+    {id:'synth',name:'合成器复古',colors:['#0c0a1a','#ff2ea6','#00e5ff','#ffd166']}
+  ]},
   {id:'scifi',name:'星舰科幻',desc:'冷光、霓虹与深空',themes:[
     {id:'starship',name:'星舰深蓝',colors:['#070d1a','#3b82f6','#22d3ee','#fb7185']},
     {id:'quantum',name:'量子紫光',colors:['#0a0714','#a855f7','#22d3ee','#fb7185']},
@@ -1354,7 +1386,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.25.41';
+const APP_VERSION='2026.12.25.42';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
