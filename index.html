@@ -830,6 +830,7 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
 <div id="statsList"></div>
       <button class="btn-ghost" id="shareStatsBtn" style="width:100%;margin-top:10px">分享成图</button>
     </div>
+    <div id="zhStatsViz"></div>
     <div class="card">
       <div class="section-head" style="margin:0 0 4px"><h2>近 6 个月趋势</h2><span class="mom-badge" id="momBadge">—</span></div>
       <div class="trend-legend"><span><i class="legend-dot" style="background:var(--income)"></i>收入</span><span><i class="legend-dot" style="background:var(--expense)"></i>支出</span></div>
@@ -919,6 +920,16 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
   </div>
 </div>
 
+<div class="zh-dpmask" id="zhDayMask" aria-hidden="true">
+  <div class="zh-dppage" id="zhDayPage" role="dialog" aria-modal="true">
+    <div class="zh-dp-head">
+      <button class="zh-dp-close" id="zhDayClose" type="button" aria-label="关闭">‹</button>
+      <div class="zh-dp-ttl"><div class="zh-dp-title" id="zhDayPTitle">—</div><div class="zh-dp-sub" id="zhDayPSub"></div></div>
+      <button class="zh-dp-add" id="zhDayPAdd" type="button" aria-label="这天记一笔">＋</button>
+    </div>
+    <div class="zh-dp-body" id="zhDayPBody"></div>
+  </div>
+</div>
 <div class="tabbar"><div class="tabbar-glass">
   <button class="tab active" data-tab="home"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M12 8v8M8 12h8"/></svg>记账</button>
   <button class="tab" data-tab="cal"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>日历</button>
@@ -1442,7 +1453,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.30.51';
+const APP_VERSION='2026.12.30.52';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -6855,7 +6866,7 @@ html[data-motion="off"] #zdTabPill{display:none}
     sw.on=false; sw.decided=0; sw.active=false; sw.dir=0;
     try{ doc.removeEventListener('touchmove',swMove); }catch(_){}
     var t=e.target; if(!t||!t.closest) return;
-    if(t.closest('.tabbar,.modal-mask,.sub-page,.zd-kb-bar,input,textarea,select,.zd-sheet,.zh-scrub,.zh-daycard')) return;
+    if(t.closest('.tabbar,.modal-mask,.sub-page,.zd-kb-bar,input,textarea,select,.zd-sheet,.zh-scrub,.zh-daycard,.zh-dpmask')) return;
     if(anyModal()||anySub()) return;
     if(inHScroll(t)) return;
     var x=e.touches[0].clientX, y=e.touches[0].clientY;
@@ -8070,6 +8081,84 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
 @keyframes zhDayRow{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
 .zh-daycard .zh-all{width:100%;margin:10px 0 0}
 .zh-daycard .empty{padding:22px 16px}
+/* 固定高度当日卡（摘要 + 2 行预览，点击进二级页） */
+.zh-daycard{height:176px;box-sizing:border-box;padding:13px 15px 11px;border-radius:22px;position:relative;overflow:hidden;cursor:pointer;
+  background:linear-gradient(160deg,var(--surface-strong,var(--surface)),var(--surface));border:1px solid var(--border);
+  box-shadow:0 10px 26px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.55);
+  display:flex;flex-direction:column;
+  transition:transform .16s var(--ease),box-shadow .2s ease}
+.zh-daycard:active{transform:scale(.985)}
+.zh-daycard.zh-in{animation:zhDayIn .3s cubic-bezier(.22,1,.36,1)}
+.zh-daycard .zh-dc-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 6px}
+.zh-daycard .zh-dc-title{font-size:14px;font-weight:850;color:var(--text)}
+.zh-daycard .zh-dc-sub{font-size:11px;color:var(--muted);font-weight:700}
+.zh-daycard .zh-dc-main{display:flex;gap:14px;margin:0 2px 8px;align-items:baseline}
+.zh-daycard .zh-dc-main .k{font-size:10px;color:var(--muted);font-weight:700;margin-right:4px}
+.zh-daycard .zh-dc-main b{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums}
+.zh-daycard .zh-dc-exp b{color:var(--expense)}
+.zh-daycard .zh-dc-inc b{color:var(--income)}
+.zh-daycard .zh-dc-prev{border-top:1px dashed var(--border);padding-top:7px;flex:1;min-height:0;overflow:hidden}
+.zh-daycard .zh-pv{display:flex;align-items:center;gap:7px;height:24px;font-size:12px}
+.zh-daycard .zh-pv-i{width:20px;height:20px;border-radius:7px;display:grid;place-items:center;font-size:11px;background:var(--surface2);border:1px solid var(--border-soft);flex:none}
+.zh-daycard .zh-pv-t{flex:1;min-width:0;color:var(--text);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zh-daycard .zh-pv-a{font-weight:850;font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
+.zh-daycard .zh-pv-a.expense{color:var(--expense)}
+.zh-daycard .zh-pv-a.income{color:var(--income)}
+.zh-daycard .zh-dc-more{font-size:10.5px;color:var(--muted);font-weight:650;margin-top:1px}
+.zh-daycard .zh-dc-empty{font-size:12px;color:var(--muted);padding:6px 0}
+/* 当日明细二级页（背景虚化） */
+.zh-dpmask{position:fixed;inset:0;z-index:300;display:flex;align-items:flex-end;justify-content:center;touch-action:none;
+  background:rgba(15,23,42,.30);-webkit-backdrop-filter:blur(14px) saturate(130%);backdrop-filter:blur(14px) saturate(130%);
+  opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s linear .28s}
+.zh-dpmask.open{opacity:1;visibility:visible;transition:opacity .28s ease,visibility 0s}
+.zh-dppage{width:100%;max-width:520px;max-height:86vh;display:flex;flex-direction:column;border-radius:28px 28px 0 0;border:1px solid var(--border);border-bottom:0;
+  background:linear-gradient(170deg,var(--surface-strong,var(--surface)),var(--surface));
+  box-shadow:0 -18px 50px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.6);
+  transform:translate3d(0,100%,0);transition:transform .4s cubic-bezier(.22,1,.36,1);will-change:transform;
+  padding-bottom:calc(14px + var(--zd-bot,env(safe-area-inset-bottom,0px)))}
+.zh-dpmask.open .zh-dppage{transform:none}
+.zh-dpmask.zh-closing .zh-dppage{transition:transform .26s cubic-bezier(.4,0,1,1)}
+.zh-dp-head{display:flex;align-items:center;gap:10px;padding:13px 14px 8px}
+.zh-dp-close{width:34px;height:34px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);font-size:20px;line-height:1;color:var(--text);display:grid;place-items:center;flex:none}
+.zh-dp-ttl{flex:1;min-width:0}
+.zh-dp-title{font-size:16px;font-weight:850;color:var(--text)}
+.zh-dp-sub{font-size:11.5px;color:var(--muted);font-weight:650;margin-top:2px}
+.zh-dp-add{width:34px;height:34px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:20px;display:grid;place-items:center;box-shadow:0 8px 18px var(--accent-soft);flex:none}
+.zh-dp-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 14px 8px;touch-action:pan-y;flex:1}
+.zh-dp-body .item-list{border-radius:20px;background:var(--surface-strong,var(--surface));box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.zh-dp-body .empty{background:var(--surface2);border-radius:18px}
+.zh-dp-sum{display:flex;gap:8px;margin:2px 0 10px}
+.zh-dp-chip{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:8px 10px;min-width:0}
+.zh-dp-chip .k{font-size:10.5px;color:var(--muted);font-weight:700}
+.zh-dp-chip .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
+.zh-dp-chip .v.expense{color:var(--expense)}
+.zh-dp-chip .v.income{color:var(--income)}
+body.zh-dp-open{overflow:hidden}
+body.zh-dp-open .modal-mask{z-index:400}
+body.zh-dp-open .toast{z-index:430}
+/* 统计页可视化 */
+.zh-viz{margin-bottom:12px}
+.zh-viz .zh-vz-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.zh-viz .zh-vz-title{font-size:14px;font-weight:850;color:var(--text)}
+.zh-viz .zh-vz-sub{font-size:11px;color:var(--muted);font-weight:650;white-space:nowrap}
+.zh-bars{position:relative;display:flex;align-items:flex-end;gap:3px;height:92px;padding-top:14px}
+.zh-bars .zh-bar{flex:1;min-width:3px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,var(--accent),var(--accent2));opacity:.4}
+.zh-bars .zh-bar.on{opacity:1;box-shadow:0 4px 12px var(--accent-soft)}
+.zh-bars .zh-bar.zero{opacity:.1}
+.zh-bars .zh-cum{position:absolute;left:0;right:0;top:14px;bottom:0;width:100%;height:calc(100% - 14px);pointer-events:none;overflow:visible}
+.zh-bars .zh-cum .line{fill:none;stroke:var(--text);stroke-opacity:.5;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.zh-bars .zh-avg{position:absolute;left:0;right:0;border-top:1px dashed var(--muted);opacity:.5;pointer-events:none}
+.zh-bars .zh-avg b{position:absolute;right:0;top:-7px;font-size:9px;line-height:14px;color:var(--muted);font-weight:700;background:var(--surface-strong,var(--surface));padding:0 4px;border-radius:6px}
+.zh-bx{display:flex;gap:3px;margin-top:4px}
+.zh-bx span{flex:1;text-align:center;font-size:9px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;min-height:12px}
+.zh-week{display:flex;align-items:flex-end;gap:6px;padding:2px 2px 0}
+.zh-week .zh-wb{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.zh-week .zh-wb .zh-wv{font-size:9px;color:var(--muted);font-variant-numeric:tabular-nums;height:12px;white-space:nowrap}
+.zh-week .zh-wb .zh-wbar{width:100%;max-width:24px;border-radius:8px 8px 4px 4px;background:var(--surface2);border:1px solid var(--border);position:relative;overflow:hidden}
+.zh-week .zh-wb .zh-wbar i{position:absolute;inset:0;background:linear-gradient(180deg,var(--accent),var(--accent2));opacity:.5}
+.zh-week .zh-wb.on .zh-wbar i{opacity:1}
+.zh-week .zh-wb b{font-size:10.5px;color:var(--muted);font-weight:750;height:14px}
+.zh-week .zh-wb.on b{color:var(--accent)}
 </style>
 <script id="zh-art-js">
 (function(){
@@ -8117,6 +8206,7 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
         if(k===sel) els[k].classList.add('zh-today'); else els[k].classList.remove('zh-today');
       }
     }
+    var lastVib=0;
     function setSel(i, animate){
       if(i<0) i=0; if(i>days.length-1) i=days.length-1;
       var changed = i!==sel;
@@ -8125,40 +8215,97 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
       if(animate) setOff(cellCenter(sel), true);
       if(changed){
         zhRenderDay();
+        if(dpOpen) zhRenderDayPage();
         try{ var di=document.getElementById('date'); if(di) di.value=days[sel]; }catch(e){}
+        try{
+          var nt=Date.now();
+          if(nt-lastVib>36){
+            lastVib=nt;
+            if(typeof vibrate==='function') vibrate();
+            else if(navigator.vibrate) navigator.vibrate(5);
+          }
+        }catch(e){}
       }
+    }
+    function zhDayRecords(ds){
+      var rs=[];
+      try{ rs=(bookData().records||[]).filter(function(r){ return r.date===ds; }); }catch(e){}
+      return rs.slice().sort(function(a,b){ return (b.id||0)-(a.id||0); });
+    }
+    function zhDayTotals(rs){
+      var exp=0, inc=0;
+      rs.forEach(function(r){ if(r.type==='income') inc+=Number(r.amount||0); else exp+=Number(r.amount||0); });
+      return {exp:exp, inc:inc};
+    }
+    function zhDayLabel(ds){
+      var y=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1));
+      var wd2=['周日','周一','周二','周三','周四','周五','周六'][new Date(ds.replace(/-/g,'/')).getDay()];
+      return (ds===todayS?'今天':ds===y?'昨天':wd2)+' · '+(+ds.slice(5,7))+'月'+(+ds.slice(8,10))+'日';
     }
     function zhRenderDay(){
       if(!card) return;
-      var ds=days[sel]; var rs=[];
-      try{ rs=(bookData().records||[]).filter(function(r){ return r.date===ds; }); }catch(e){}
-      rs=rs.slice().sort(function(a,b){ return (b.id||0)-(a.id||0); });
-      var exp=0, inc=0;
-      rs.forEach(function(r){ if(r.type==='income') inc+=Number(r.amount||0); else exp+=Number(r.amount||0); });
-      var y=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1));
-      var wd2=['周日','周一','周二','周三','周四','周五','周六'][new Date(ds.replace(/-/g,'/')).getDay()];
-      var label=(ds===todayS?'今天':ds===y?'昨天':wd2)+' · '+(+ds.slice(5,7))+'月'+(+ds.slice(8,10))+'日';
-      var sub=rs.length ? ('支出 '+fmtMask(exp)+(inc>0?' · 收入 '+fmtMask(inc):'')+' · 共 '+rs.length+' 笔') : '共 0 笔';
-      var html='<div class="zh-dc-head"><div class="zh-dc-title">'+esc(label)+'</div><div class="zh-dc-sub">'+esc(sub)+'</div></div>';
+      var ds=days[sel], rs=zhDayRecords(ds), tt=zhDayTotals(rs);
+      var html='<div class="zh-dc-head"><div class="zh-dc-title">'+esc(zhDayLabel(ds))+'</div><div class="zh-dc-sub">共 '+rs.length+' 笔 ›</div></div>';
+      html+='<div class="zh-dc-main"><div class="zh-dc-exp"><span class="k">支出</span><b>'+fmtMask(tt.exp)+'</b></div><div class="zh-dc-inc"><span class="k">收入</span><b>'+fmtMask(tt.inc)+'</b></div></div>';
+      html+='<div class="zh-dc-prev">';
       if(!rs.length){
-        html+='<div class="card empty">这天还没有记账<br>划一划上面的刻度尺看看别的日子，或点右上角 ＋ 记一笔 🐷</div>';
-      } else {
+        html+='<div class="zh-dc-empty">这天还没有记账 · 点右上角 ＋ 记一笔 🐷</div>';
+      }else{
+        for(var k=0;k<Math.min(2,rs.length);k++){
+          var r=rs[k];
+          html+='<div class="zh-pv"><span class="zh-pv-i">'+getIcon(r.category)+'</span><span class="zh-pv-t">'+esc(r.category)+(r.note?' · '+esc(r.note):'')+'</span><span class="zh-pv-a '+(r.type==='income'?'income':'expense')+'">'+(r.type==='income'?'+':'-')+fmtMask(r.amount)+'</span></div>';
+        }
+        if(rs.length>2) html+='<div class="zh-dc-more">还有 '+(rs.length-2)+' 笔 · 点击卡片查看全部 ›</div>';
+      }
+      html+='</div>';
+      card.innerHTML=html;
+      card.classList.remove('zh-in'); void card.offsetWidth; card.classList.add('zh-in');
+    }
+    /* ===== 当日明细二级页（背景虚化） ===== */
+    var dayMask=document.getElementById('zhDayMask');
+    var dayPBody=document.getElementById('zhDayPBody');
+    var dayPTitle=document.getElementById('zhDayPTitle');
+    var dayPSub=document.getElementById('zhDayPSub');
+    var dpOpen=false, dpHist=false;
+    function zhRenderDayPage(){
+      if(!dayPBody) return;
+      var ds=days[sel], rs=zhDayRecords(ds), tt=zhDayTotals(rs);
+      if(dayPTitle) dayPTitle.textContent=zhDayLabel(ds);
+      if(dayPSub) dayPSub.textContent=rs.length?('支出 '+fmtMask(tt.exp)+(tt.inc>0?' · 收入 '+fmtMask(tt.inc):'')+' · 共 '+rs.length+' 笔'):'共 0 笔';
+      var html='<div class="zh-dp-sum"><div class="zh-dp-chip"><div class="k">支出</div><div class="v expense">'+fmtMask(tt.exp)+'</div></div><div class="zh-dp-chip"><div class="k">收入</div><div class="v income">'+fmtMask(tt.inc)+'</div></div><div class="zh-dp-chip"><div class="k">笔数</div><div class="v">'+rs.length+'</div></div></div>';
+      if(!rs.length){
+        html+='<div class="card empty">这天还没有记账<br>点右上角 ＋ 记一笔 🐷</div>';
+      }else{
         html+='<div class="item-list">';
         for(var k=0;k<rs.length;k++) html+='<div class="item" data-k="'+k+'">'+listItemHTML(rs[k])+'</div>';
         html+='</div>';
       }
-      html+='<button class="btn-ghost zh-all" type="button">查看全部明细 ›</button>';
-      card.innerHTML=html;
-      var rows=card.querySelectorAll('.item');
+      dayPBody.innerHTML=html;
+      var rows=dayPBody.querySelectorAll('.item');
       for(var j=0;j<rows.length;j++){
-        (function(el, rec){
-          el.onclick=function(){ try{ openEdit(rec.id); }catch(e){} };
-        })(rows[j], rs[j]);
+        (function(el, rec){ el.onclick=function(){ try{ openEdit(rec.id); }catch(e){} }; })(rows[j], rs[j]);
       }
-      var all=card.querySelector('.zh-all');
-      if(all) all.onclick=function(){ try{ var b=document.getElementById('openAllList'); if(b) b.click(); }catch(e){} };
-      card.classList.remove('zh-in'); void card.offsetWidth; card.classList.add('zh-in');
     }
+    function zhOpenDay(){
+      if(!dayMask) return;
+      zhRenderDayPage();
+      dayMask.classList.remove('zh-closing');
+      dayMask.classList.add('open');
+      dayMask.setAttribute('aria-hidden','false');
+      document.body.classList.add('zh-dp-open');
+      dpOpen=true;
+      if(!dpHist){ try{ history.pushState({zhDay:1},''); dpHist=true; }catch(e){} }
+      try{ if(typeof vibrate==='function') vibrate(); }catch(e){}
+    }
+    function zhCloseDay(fromPop){
+      if(!dayMask||!dpOpen) return;
+      dayMask.classList.remove('open');
+      dayMask.setAttribute('aria-hidden','true');
+      document.body.classList.remove('zh-dp-open');
+      dpOpen=false;
+      if(!fromPop && dpHist){ dpHist=false; try{ history.back(); }catch(e){} }
+    }
+    try{ window.addEventListener('popstate', function(){ if(dpOpen){ dpHist=false; zhCloseDay(true); } }); }catch(e){}
     function buildRuler(){
       if(!track) return;
       var out='';
@@ -8178,6 +8325,29 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
       });
       zhRenderDay();
       try{ var di=document.getElementById('date'); if(di && !di.value) di.value=days[sel]; }catch(e){}
+      /* 卡片 → 二级页 */
+      if(card){
+        card.setAttribute('role','button');
+        card.setAttribute('tabindex','0');
+        card.setAttribute('aria-label','查看当天明细');
+        card.onclick=function(){ zhOpenDay(); };
+        card.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); zhOpenDay(); } };
+      }
+      if(dayMask){
+        dayMask.addEventListener('click', function(e){ if(e.target===dayMask) zhCloseDay(false); });
+        var dcb=document.getElementById('zhDayClose');
+        if(dcb) dcb.onclick=function(){ zhCloseDay(false); };
+        var dab=document.getElementById('zhDayPAdd');
+        if(dab) dab.onclick=function(){
+          zhCloseDay(false);
+          try{
+            var q2=document.getElementById('quickCard');
+            if(q2) q2.scrollIntoView({behavior:'smooth',block:'center'});
+            setTimeout(function(){ var a=document.getElementById('amount'); if(a) a.focus(); },260);
+          }catch(e){}
+        };
+      }
+      document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&dpOpen) zhCloseDay(false); });
       scrub.addEventListener('pointerdown', function(e){
         if(e.button!==undefined && e.button!==0) return;
         dragging=true; moved=false; sx=e.clientX; soff=off; pid=e.pointerId;
@@ -8223,11 +8393,91 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
       window.ZD_DAY=function(){ return days[sel]; };
     }
     initScrub();
+    /* ===== 统计页可视化：节奏柱状 + 累计线 + 星期分布 ===== */
+    function zhRenderStatsViz(){
+      var box=document.getElementById('zhStatsViz'); if(!box) return;
+      var rows=[]; try{ rows=statRowsFor()||[]; }catch(e){}
+      var st=(typeof statType!=='undefined')?statType:'expense';
+      var sr=(typeof statRange!=='undefined')?statRange:'month';
+      var cur=rows.filter(function(r){ return r.type===st; });
+      var mb=($('month')&&$('month').value)||todayS.slice(0,7);
+      var labels=[], vals=[], onIdx=-1, unit='';
+      function sumBy(fn){ var s=0; cur.forEach(function(r){ if(fn(r)) s+=Number(r.amount||0); }); return s; }
+      if(sr==='week'){
+        for(var i=6;i>=0;i--){ var d=new Date(todayS+'T00:00:00'); d.setDate(d.getDate()-i); var ds=ymd(d); labels.push((d.getMonth()+1)+'/'+d.getDate()); vals.push(sumBy(function(r){return r.date===ds;})); if(ds===todayS) onIdx=labels.length-1; }
+        unit='近 7 天';
+      } else if(sr==='year'){
+        var yy=mb.slice(0,4);
+        for(var m=1;m<=12;m++){ var mm=yy+'-'+pad2(m); labels.push(m+'月'); vals.push(sumBy(function(r){return (r.date||'').slice(0,7)===mm;})); if(todayS.slice(0,7)===mm) onIdx=m-1; }
+        unit=yy+' 年 · 按月';
+      } else {
+        var yv=+mb.slice(0,4), mv=+mb.slice(5,7);
+        var dn=new Date(yv,mv,0).getDate();
+        for(var dd=1;dd<=dn;dd++){ var ds2=mb+'-'+pad2(dd); labels.push(String(dd)); vals.push(sumBy(function(r){return r.date===ds2;})); if(ds2===todayS) onIdx=dd-1; }
+        unit='本月 · 按天';
+      }
+      var max=Math.max.apply(null, vals.concat([1]));
+      var sum=vals.reduce(function(a,b){return a+b;},0);
+      var cum=[], acc=0; vals.forEach(function(v){ acc+=v; cum.push(acc); });
+      var W=100, H=40, pts=[], area=['0,'+H];
+      for(var k=0;k<cum.length;k++){
+        var x=cum.length>1?(k/(cum.length-1))*W:W/2;
+        var y=sum>0?H-(cum[k]/sum)*H:H;
+        pts.push(x.toFixed(1)+','+y.toFixed(1));
+        area.push(x.toFixed(1)+','+y.toFixed(1));
+      }
+      area.push(W+','+H);
+      var bars='';
+      for(var b=0;b<vals.length;b++){
+        var h=sum>0?Math.max(2,Math.round(vals[b]/max*100)):2;
+        bars+='<div class="zh-bar'+(b===onIdx?' on':'')+(vals[b]?'':' zero')+'" style="height:'+h+'%" title="'+esc(labels[b]+' · '+fmtMask(vals[b]))+'"></div>';
+      }
+      var stepL= sr==='month'?5:1, lbls='';
+      for(var q=0;q<labels.length;q++){
+        var show= sr==='year'||q%stepL===0||q===labels.length-1||q===onIdx;
+        lbls+='<span>'+(show?esc(labels[q]):'')+'</span>';
+      }
+      var avg=vals.length?sum/vals.length:0;
+      var avgTop=14+(1-(avg/max))*78;
+      var wdS=[0,0,0,0,0,0,0];
+      cur.forEach(function(r){
+        var dt=new Date((r.date||'').replace(/-/g,'/'));
+        if(isNaN(dt.getTime())) return;
+        wdS[(dt.getDay()+6)%7]+=Number(r.amount||0);
+      });
+      var wdMax=Math.max.apply(null, wdS.concat([1]));
+      var wdN=['一','二','三','四','五','六','日'];
+      var tWd=(new Date().getDay()+6)%7, wk='';
+      for(var w=0;w<7;w++){
+        wk+='<div class="zh-wb'+(w===tWd?' on':'')+'"><div class="zh-wv">'+(wdS[w]?fmt(wdS[w]):'')+'</div><div class="zh-wbar" style="height:'+Math.max(8,Math.round(wdS[w]/wdMax*62))+'px"><i></i></div><b>'+wdN[w]+'</b></div>';
+      }
+      var nm=(st==='expense'?'支出':'收入')+'节奏';
+      box.innerHTML=
+        '<div class="card zh-viz">'+
+          '<div class="zh-vz-head"><div class="zh-vz-title">'+esc(nm)+' · '+esc(unit)+'</div><div class="zh-vz-sub">合计 '+fmtMask(sum)+' · 日均 '+fmtMask(avg)+'</div></div>'+
+          '<div class="zh-bars">'+bars+
+            (sum>0?'<div class="zh-avg" style="top:'+avgTop.toFixed(0)+'px"><b>日均</b></div>':'')+
+            '<svg class="zh-cum" viewBox="0 0 100 40" preserveAspectRatio="none"><defs><linearGradient id="zhCumG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><polygon points="'+area.join(' ')+'" fill="url(#zhCumG)" style="color:var(--accent)"/><polyline class="line" points="'+pts.join(' ')+'"/></svg>'+
+          '</div>'+
+          '<div class="zh-bx">'+lbls+'</div>'+
+        '</div>'+
+        '<div class="card zh-viz">'+
+          '<div class="zh-vz-head"><div class="zh-vz-title">星期分布</div><div class="zh-vz-sub">'+esc(unit)+' · 哪天花得多</div></div>'+
+          '<div class="zh-week">'+wk+'</div>'+
+        '</div>';
+    }
+    try{
+      var _rs=window.renderStats;
+      if(typeof _rs==='function'){
+        window.renderStats=function(){ var r=_rs.apply(this,arguments); try{ zhRenderStatsViz(); }catch(e){} return r; };
+      }
+      zhRenderStatsViz();
+    }catch(e){}
     /* 数据变化后刷新当日明细 */
     try{
       var _ra=window.renderAll;
       if(typeof _ra==='function'){
-        window.renderAll=function(){ var r=_ra.apply(this,arguments); try{ if(card && days.length) zhRenderDay(); }catch(e){} return r; };
+        window.renderAll=function(){ var r=_ra.apply(this,arguments); try{ if(card && days.length) zhRenderDay(); if(dpOpen) zhRenderDayPage(); }catch(e){} return r; };
       }
     }catch(e){}
   }catch(e){}
