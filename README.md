@@ -86,6 +86,18 @@ python -m http.server 5173
 
 ## 更新日志
 
+### 2026-12-30 修复版（五十七）：当日明细 / 统计分析彻底换掉全屏遮罩（点开就卡死的真正原因）
+
+- **卡死原因定位**：这两页（点当日卡 / 点统计可视化卡 / 之前长按「＋」进当天明细）用的是同一套 `.zh-dpmask` 全屏遮罩：`touch-action:none` 盖满整屏 + `.zh-dppage` 从屏幕下方 transform 滑出 + 遮罩 `opacity/visibility` 过渡 + `body.zh-dp-open` 锁滚动。安卓 WebView 里只要这个遮罩一出现，整页就再也不响应（v55 去掉模糊、v55 去掉整树动画暂停之后依然卡死，说明问题就在遮罩本身，不在渲染量）。
+- **改法**：把 `#zhDayMask` / `#zhVizMask` 直接改成标准二级页 `.sub-page`（`.zh-dpsub`）——和「账本管理」「外观与皮肤」「账目明细」完全同一套滑入页面：
+  - 不再有全屏遮罩 / `touch-action:none` / 虚化 / `body.zh-dp-open` 锁滚动 / 遮罩显隐过渡
+  - 顶部标准栏：‹ 返回 + 标题 + 副标题（当日明细右边保留「＋ 这天记一笔」）
+  - 系统返回键、右边缘左滑、悬浮水球返回钮都能退（ZDNav 把 `.sub-page.open` 当一层，`_zdClose` 负责复位 `dpOpen`/`vizOpen`）
+  - 在分析页点某一天 → 直接切到那天的明细页（30ms 内换页，像下钻）
+- 顺带清理：废弃 `.zh-dpmask` / `.zh-dppage` / `.zh-dp-head` / `.zh-dp-close` 样式与 `body.zh-dp-open` 那一套规则、两个遮罩的 MutationObserver 和点遮罩关闭逻辑
+- 自检 `?test=1` ALL PASS (19)
+- `APP_VERSION` → `2026.12.30.57`，`sw.js` → `zhudan-pwa-v70`
+
 ### 2026-12-30 修复版（五十六）：删掉右下角「＋」+ 返回钮改回悬空水球 + 换账本动画重做（修掉方形贴图痕迹）
 
 - **删掉右下角悬浮「＋」**：`#zdFab` 整段脚本移除（`zd-ready`、右边缘左滑返回、品牌区 5 连击调试开关保留）；悬浮返回钮下移到原来「＋」的位置（`bottom:92px`）

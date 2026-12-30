@@ -921,24 +921,22 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
   </div>
 </div>
 
-<div class="modal-mask zh-dpmask hidden" id="zhDayMask" aria-hidden="true">
-  <div class="zh-dppage" id="zhDayPage" role="dialog" aria-modal="true">
-    <div class="zh-dp-head">
-      <button class="zh-dp-close" id="zhDayClose" type="button" aria-label="关闭">‹</button>
-      <div class="zh-dp-ttl"><div class="zh-dp-title" id="zhDayPTitle">—</div><div class="zh-dp-sub" id="zhDayPSub"></div></div>
-      <button class="zh-dp-add" id="zhDayPAdd" type="button" aria-label="这天记一笔">＋</button>
-    </div>
-    <div class="zh-dp-body" id="zhDayPBody"></div>
+<!-- 当日明细：标准二级页（.sub-page），系统返回 / 悬浮返回球都能退 -->
+<div class="sub-page zh-dpsub" id="zhDayMask">
+  <div class="sub-page-bar">
+    <button class="sub-back" id="zhDayClose" type="button" aria-label="返回">‹</button>
+    <div class="zh-dp-ttl"><div class="sub-page-title" id="zhDayPTitle">—</div><div class="zh-dp-sub" id="zhDayPSub"></div></div>
+    <button class="zh-dp-add" id="zhDayPAdd" type="button" aria-label="这天记一笔">＋</button>
   </div>
+  <div class="sub-page-body zh-dp-body" id="zhDayPBody"></div>
 </div>
-<div class="modal-mask zh-dpmask hidden" id="zhVizMask" aria-hidden="true">
-  <div class="zh-dppage" id="zhVizPage" role="dialog" aria-modal="true">
-    <div class="zh-dp-head">
-      <button class="zh-dp-close" id="zhVizClose" type="button" aria-label="关闭">‹</button>
-      <div class="zh-dp-ttl"><div class="zh-dp-title" id="zhVizTitle">—</div><div class="zh-dp-sub" id="zhVizSub"></div></div>
-    </div>
-    <div class="zh-dp-body" id="zhVizBody"></div>
+<!-- 统计分析：标准二级页 -->
+<div class="sub-page zh-dpsub" id="zhVizMask">
+  <div class="sub-page-bar">
+    <button class="sub-back" id="zhVizClose" type="button" aria-label="返回">‹</button>
+    <div class="zh-dp-ttl"><div class="sub-page-title" id="zhVizTitle">—</div><div class="zh-dp-sub" id="zhVizSub"></div></div>
   </div>
+  <div class="sub-page-body zh-dp-body" id="zhVizBody"></div>
 </div>
 <div class="tabbar"><div class="tabbar-glass">
   <button class="tab active" data-tab="home"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M12 8v8M8 12h8"/></svg>记账</button>
@@ -1480,7 +1478,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.30.56';
+const APP_VERSION='2026.12.30.57';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -3591,11 +3589,11 @@ refreshInstallUI();
   /* 关掉某一层：二级页直接收起；弹窗 / 面板 / 全屏二级页走它们自己的关闭动画与清理 */
   function closeLayerEl(el){
     if (!el) return false;
-    if (el.classList.contains('sub-page')) { el.classList.remove('open'); return true; }
     try { if (el.id === 'confirmModal') confirmCb = null; } catch(_) {}
     try {
       if (typeof el._zdClose === 'function') { el._zdClose(); return true; }
     } catch(e) {}
+    if (el.classList.contains('sub-page')) { el.classList.remove('open'); return true; }
     closeModalAnimated(el);
     return true;
   }
@@ -6945,7 +6943,7 @@ html[data-motion="off"] #zdTabPill{display:none}
     sw.on=false; sw.decided=0; sw.active=false; sw.dir=0;
     try{ doc.removeEventListener('touchmove',swMove); }catch(_){}
     var t=e.target; if(!t||!t.closest) return;
-    if(t.closest('.tabbar,.modal-mask,.sub-page,.zd-kb-bar,input,textarea,select,.zd-sheet,.zh-scrub,.zh-daycard,.zh-dpmask')) return;
+    if(t.closest('.tabbar,.modal-mask,.sub-page,.zd-kb-bar,input,textarea,select,.zd-sheet,.zh-scrub,.zh-daycard,.zh-dpsub')) return;
     if(anyModal()||anySub()) return;
     if(inHScroll(t)) return;
     var x=e.touches[0].clientX, y=e.touches[0].clientY;
@@ -8268,26 +8266,17 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
 .zh-daycard .zh-pv-a.income{color:var(--income)}
 .zh-daycard .zh-dc-more{font-size:10.5px;color:var(--muted);font-weight:650;margin-top:1px}
 .zh-daycard .zh-dc-empty{font-size:12px;color:var(--muted);padding:6px 0}
-/* 当日明细二级页（背景虚化） */
-.zh-dpmask{position:fixed;inset:0;z-index:300;display:flex;align-items:flex-end;justify-content:center;touch-action:none;
-  overscroll-behavior:contain;
-  background:radial-gradient(120% 80% at 50% 100%,rgba(15,23,42,.34),rgba(15,23,42,.5));
-  opacity:0;visibility:hidden;transition:opacity .24s ease,visibility 0s linear .24s}
-.zh-dpmask.open{opacity:1;visibility:visible;transition:opacity .28s ease,visibility 0s}
-.zh-dppage{width:100%;max-width:520px;max-height:86vh;display:flex;flex-direction:column;border-radius:28px 28px 0 0;border:1px solid var(--border);border-bottom:0;
-  background:linear-gradient(170deg,var(--surface-strong,var(--surface)),var(--surface));
-  box-shadow:0 -18px 50px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.6);
-  transform:translate3d(0,100%,0);transition:transform .4s cubic-bezier(.22,1,.36,1);will-change:transform;
-  padding-bottom:calc(14px + var(--zd-bot,env(safe-area-inset-bottom,0px)))}
-.zh-dpmask.open .zh-dppage{transform:none}
-.zh-dpmask.zh-closing .zh-dppage{transition:transform .26s cubic-bezier(.4,0,1,1)}
-.zh-dp-head{display:flex;align-items:center;gap:10px;padding:13px 14px 8px}
-.zh-dp-close{width:34px;height:34px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);font-size:20px;line-height:1;color:var(--text);display:grid;place-items:center;flex:none}
-.zh-dp-ttl{flex:1;min-width:0}
-.zh-dp-title{font-size:16px;font-weight:850;color:var(--text)}
-.zh-dp-sub{font-size:11.5px;color:var(--muted);font-weight:650;margin-top:2px}
-.zh-dp-add{width:34px;height:34px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:20px;display:grid;place-items:center;box-shadow:0 8px 18px var(--accent-soft);flex:none}
-.zh-dp-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 14px 8px;touch-action:pan-y;overscroll-behavior:contain;flex:1}
+/* 当日明细 / 统计分析：已改成标准二级页 .sub-page（和「账本管理」「账目明细」同一套）
+   以前是 .zh-dpmask 全屏遮罩：touch-action:none + 全屏虚化 + body 锁滚动 + 遮罩 opacity/visibility 过渡，
+   在安卓 WebView 里点开就整页卡死（长按 + 打开当天明细、点卡片、点统计卡都是同一个遮罩）。
+   换成 .sub-page 后走的是已经验证可用的滑入页面，也不再有全屏遮罩/锁滚动/模糊。 */
+.zh-dpsub{z-index:96}
+.zh-dpsub .sub-page-bar{padding-bottom:9px}
+.zh-dpsub .zh-dp-ttl{flex:1;min-width:0}
+.zh-dpsub .zh-dp-title{font-size:16px;font-weight:850;color:var(--text);line-height:1.25}
+.zh-dpsub .zh-dp-sub{font-size:11.5px;color:var(--muted);font-weight:650;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zh-dpsub .zh-dp-add{width:36px;height:36px;border-radius:12px;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:20px;display:grid;place-items:center;box-shadow:0 8px 18px var(--accent-soft);flex:none}
+.zh-dpsub .zh-dp-body{padding:12px 14px calc(30px + env(safe-area-inset-bottom,0px))}
 .zh-dp-body .item-list{border-radius:20px;background:var(--surface-strong,var(--surface));box-shadow:0 6px 18px rgba(15,23,42,.06)}
 .zh-dp-body .empty{background:var(--surface2);border-radius:18px}
 .zh-dp-sum{display:flex;gap:8px;margin:2px 0 10px}
@@ -8296,9 +8285,7 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
 .zh-dp-chip .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
 .zh-dp-chip .v.expense{color:var(--expense)}
 .zh-dp-chip .v.income{color:var(--income)}
-body.zh-dp-open{}
-body.zh-dp-open .modal-mask{z-index:400}
-body.zh-dp-open .toast{z-index:430}
+/* 明细页/统计页改成 .sub-page 后，body.zh-dp-open 这一套（提 z-index / 锁滚动 / 藏特效）已不再使用 */
 /* 统计页可视化 */
 .zh-viz{margin-bottom:12px}
 .zh-viz .zh-vz-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
@@ -8322,11 +8309,7 @@ body.zh-dp-open .toast{z-index:430}
 .zh-week .zh-wb.on .zh-wbar i{opacity:1}
 .zh-week .zh-wb b{font-size:10.5px;color:var(--muted);font-weight:750;height:14px}
 .zh-week .zh-wb.on b{color:var(--accent)}
-/* 二级页并入 modal-mask 体系（返回键按层关闭，不再触发退出确认） */
-.zh-dpmask{padding:0!important;animation:none!important}
-.zh-dpmask.closing{opacity:0;visibility:visible;transition:opacity .22s ease,visibility 0s linear .22s}
-.zh-dpmask.closing .zh-dppage{transform:translate3d(0,100%,0);transition:transform .24s cubic-bezier(.4,0,1,1)}
-html[data-shell="1"] .zh-dpmask{background:radial-gradient(120% 80% at 50% 100%,rgba(15,23,42,.36),rgba(15,23,42,.54))!important}
+/* 旧的全屏遮罩样式（.zh-dpmask / .zh-dppage）已废弃：明细页改成 .sub-page 了 */
 /* 可视化卡片可点击 + 明细页行样式 */
 .zh-viz{cursor:pointer;transition:transform .16s var(--ease)}
 .zh-viz:active{transform:scale(.985)}
@@ -8373,11 +8356,7 @@ html[data-shell="1"] .zh-dpmask{background:radial-gradient(120% 80% at 50% 100%,
 .zh-ball-drop{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;opacity:0;pointer-events:none;
   background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9),rgba(255,255,255,0) 55%),linear-gradient(160deg,var(--accent2),var(--accent))}
 html[data-motion="off"] .zh-ball{display:none!important}
-/* 二级页/明细页打开时：收起悬浮按钮，并把两层装饰特效整块藏起来。
-   别用 animation-play-state 去暂停 #zdFx / #zdGf 的所有后代：那是成百上千个节点，
-   安卓 WebView 会触发整树样式重算 + 逐节点暂停动画 → 打开明细页时整页卡住不动。 */
-body.zh-dp-open :is(#zdFx,#zdGf){display:none!important}
-html[data-perf="low"] .zh-dpmask{background:rgba(15,23,42,.52)!important}
+/* 明细页 / 统计页现在是 .sub-page（不透明整页），底层特效本来就看不见，不用再单独暂停/隐藏 */
 </style>
 <script id="zh-art-js">
 (function(){
@@ -8522,6 +8501,7 @@ html[data-perf="low"] .zh-dpmask{background:rgba(15,23,42,.52)!important}
       }
     }
     var dpDate='';
+    /* 当日明细：标准二级页（.sub-page），加 open 就滑进来 */
     function zhOpenDay(dsOverride){
       if(!dayMask) return;
       dpDate = dsOverride || days[sel];
@@ -8531,39 +8511,18 @@ html[data-perf="low"] .zh-dpmask{background:rgba(15,23,42,.52)!important}
         try{ var di=document.getElementById('date'); if(di) di.value=dpDate; }catch(e){}
       }
       zhRenderDayPage();
-      dayMask.classList.remove('hidden','closing');
-      dayMask.setAttribute('aria-hidden','false');
       dpOpen=true;
-      requestAnimationFrame(function(){
-        requestAnimationFrame(function(){ if(dpOpen) try{ dayMask.classList.add('open'); }catch(e){} });
-      });
-      document.body.classList.add('zh-dp-open');
+      dayMask.classList.add('open');
+      dayMask.setAttribute('aria-hidden','false');
       try{ if(typeof vibrate==='function') vibrate(); }catch(e){}
     }
     function zhCloseDay(){
       if(!dayMask||!dpOpen) return;
       dpOpen=false;
-      dayMask.classList.add('closing');
       dayMask.classList.remove('open');
-      setTimeout(function(){
-        try{ dayMask.classList.add('hidden'); dayMask.classList.remove('closing'); }catch(e){}
-        document.body.classList.remove('zh-dp-open');
-        try{ dayMask.setAttribute('aria-hidden','true'); }catch(e){}
-      },225);
+      dayMask.setAttribute('aria-hidden','true');
     }
-    if(dayMask) dayMask._zdClose = zhCloseDay;   /* 返回栈：系统返回 / 悬浮返回键走正规关闭（带 body.zh-dp-open 清理） */
-    try{
-      if(dayMask){
-        new MutationObserver(function(){
-          if(dayMask.classList.contains('hidden')){
-            dpOpen=false;
-            dayMask.classList.remove('open','closing');
-            document.body.classList.remove('zh-dp-open');
-            dayMask.setAttribute('aria-hidden','true');
-          }
-        }).observe(dayMask,{attributes:true,attributeFilter:['class']});
-      }
-    }catch(e){}
+    if(dayMask) dayMask._zdClose = zhCloseDay;   /* 返回栈：系统返回 / 悬浮返回球会调它 */
     window.ZH_OPEN_DAY=function(ds){ zhOpenDay(ds); };
     window.ZH_OPEN_TODAY=function(){
       var idx=days.indexOf(todayS);
@@ -8602,7 +8561,6 @@ html[data-perf="low"] .zh-dpmask{background:rgba(15,23,42,.52)!important}
         card.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); zhOpenDay(); } };
       }
       if(dayMask){
-        dayMask.addEventListener('click', function(e){ if(e.target===dayMask) zhCloseDay(false); });
         var dcb=document.getElementById('zhDayClose');
         if(dcb) dcb.onclick=function(){ zhCloseDay(false); };
         var dab=document.getElementById('zhDayPAdd');
@@ -8846,44 +8804,27 @@ html[data-perf="low"] .zh-dpmask{background:rgba(15,23,42,.52)!important}
       vizBody.innerHTML=html;
       var vrows=vizBody.querySelectorAll('.zh-vr.go');
       for(var r=0;r<vrows.length;r++){
-        (function(el){ el.onclick=function(){ var ds=el.getAttribute('data-d'); zhCloseViz(); setTimeout(function(){ zhOpenDay(ds); },240); }; })(vrows[r]);
+        (function(el){ el.onclick=function(){ var ds=el.getAttribute('data-d'); zhCloseViz(); setTimeout(function(){ zhOpenDay(ds); },30); }; })(vrows[r]);
       }
     }
+    /* 统计分析：标准二级页（.sub-page） */
     function zhOpenViz(kind){
       if(!vizMask) return;
       zhRenderVizPage(kind);
-      vizMask.classList.remove('hidden','closing');
-      vizMask.setAttribute('aria-hidden','false');
       vizOpen=true;
-      requestAnimationFrame(function(){
-        requestAnimationFrame(function(){ if(vizOpen) try{ vizMask.classList.add('open'); }catch(e){} });
-      });
-      document.body.classList.add('zh-dp-open');
+      vizMask.classList.add('open');
+      vizMask.setAttribute('aria-hidden','false');
       try{ if(typeof vibrate==='function') vibrate(); }catch(e){}
     }
     function zhCloseViz(){
       if(!vizMask||!vizOpen) return;
       vizOpen=false;
-      vizMask.classList.add('closing');
       vizMask.classList.remove('open');
-      setTimeout(function(){
-        try{ vizMask.classList.add('hidden'); vizMask.classList.remove('closing'); }catch(e){}
-        document.body.classList.remove('zh-dp-open');
-        try{ vizMask.setAttribute('aria-hidden','true'); }catch(e){}
-      },225);
+      vizMask.setAttribute('aria-hidden','true');
     }
     if(vizMask) vizMask._zdClose = zhCloseViz;
     try{
       if(vizMask){
-        new MutationObserver(function(){
-          if(vizMask.classList.contains('hidden')){
-            vizOpen=false;
-            vizMask.classList.remove('open','closing');
-            document.body.classList.remove('zh-dp-open');
-            vizMask.setAttribute('aria-hidden','true');
-          }
-        }).observe(vizMask,{attributes:true,attributeFilter:['class']});
-        vizMask.addEventListener('click', function(e){ if(e.target===vizMask) zhCloseViz(); });
         var vcb=document.getElementById('zhVizClose');
         if(vcb) vcb.onclick=function(){ zhCloseViz(); };
       }
