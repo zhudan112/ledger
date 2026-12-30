@@ -753,7 +753,11 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
       </div>
       <div class="budget-note"><span id="budgetLeft">未设置预算</span><span id="budgetRight"></span></div>
     </div>
-    <div class="zh-ruler" id="zhRuler"></div>
+    <div class="zh-scrub" id="zhScrub">
+      <div class="zh-ruler-track" id="zhRuler"></div>
+      <div class="zh-scrub-line" aria-hidden="true"></div>
+    </div>
+    <div class="zh-daycard" id="zhDayCard"></div>
 
     <div class="card credit-home hidden" id="creditHome">
       <div class="ch-head"><div><span class="ch-title">💳 下月待还</span><span class="ch-sub">点账户可记录已还款</span></div><b class="ch-total" id="creditHomeTotal">¥0.00</b></div>
@@ -782,9 +786,9 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
       <button class="bt-close" id="backupTipClose" aria-label="关闭">×</button>
     </div>
 
-    <div class="section-head"><h2>账目明细</h2><span id="count"></span></div>
-    <div id="listHome"></div>
-    <button class="btn-ghost" id="openAllList" style="width:100%;margin:2px 0 10px">查看全部明细 ›</button>
+    <div class="section-head" style="display:none"><h2>账目明细</h2><span id="count"></span></div>
+    <div id="listHome" style="display:none"></div>
+    <button class="btn-ghost" id="openAllList" style="display:none;width:100%;margin:2px 0 10px">查看全部明细 ›</button>
   </div>
 
   <!-- 日历 -->
@@ -1438,7 +1442,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.30.50';
+const APP_VERSION='2026.12.30.51';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -6851,7 +6855,7 @@ html[data-motion="off"] #zdTabPill{display:none}
     sw.on=false; sw.decided=0; sw.active=false; sw.dir=0;
     try{ doc.removeEventListener('touchmove',swMove); }catch(_){}
     var t=e.target; if(!t||!t.closest) return;
-    if(t.closest('.tabbar,.modal-mask,.sub-page,.zd-kb-bar,input,textarea,select,.zd-sheet')) return;
+    if(t.closest('.tabbar,.modal-mask,.sub-page,.zd-kb-bar,input,textarea,select,.zd-sheet,.zh-scrub,.zh-daycard')) return;
     if(anyModal()||anySub()) return;
     if(inHScroll(t)) return;
     var x=e.touches[0].clientX, y=e.touches[0].clientY;
@@ -8036,15 +8040,36 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
 .zh-ticket .hero-top{padding-left:44px}
 .zh-stamp i{font-style:normal;font-size:9px;letter-spacing:1.6px;font-weight:800;opacity:.92}
 .zh-ticket .hero-flow-row{margin-top:10px}
-/* 日期刻度尺 */
-.zh-ruler{display:flex;align-items:flex-end;justify-content:space-between;padding:4px 6px 10px;margin:0 2px 4px}
-.zh-rd{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 0;background:none;border:0;color:var(--muted);font-family:inherit;position:relative}
-.zh-rd i{display:block;width:2px;height:10px;border-radius:2px;background:currentColor;opacity:.32}
-.zh-rd:nth-child(odd) i{height:7px;opacity:.2}
+/* 日期刻度尺（可滑动） */
+.zh-scrub{position:relative;overflow:hidden;margin:0 2px 6px;padding:2px 0;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent);
+  mask:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent)}
+.zh-scrub.zh-drag{cursor:grabbing}
+.zh-ruler-track{display:flex;align-items:flex-end;will-change:transform}
+.zh-rd{flex:0 0 52px;width:52px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 6px;background:none;border:0;color:var(--muted);font-family:inherit;position:relative}
+.zh-rd i{display:block;width:2px;height:10px;border-radius:2px;background:currentColor;opacity:.3}
+.zh-rd:nth-child(odd) i{height:7px;opacity:.18}
 .zh-rd b{font-size:12px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
 .zh-rd.zh-today{color:var(--accent)}
-.zh-rd.zh-today i{height:20px;width:3px;opacity:1;background:linear-gradient(180deg,var(--accent),var(--accent2));box-shadow:0 0 10px var(--accent-soft);border-radius:3px}
-.zh-rd.zh-today b{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));padding:2px 8px;border-radius:999px;font-size:12px;box-shadow:0 6px 14px var(--accent-soft)}
+.zh-rd.zh-today i{height:18px;width:3px;opacity:.95;background:linear-gradient(180deg,var(--accent),var(--accent2));border-radius:3px}
+.zh-rd.zh-today b{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));padding:2px 9px;border-radius:999px;font-size:12px;box-shadow:0 6px 14px var(--accent-soft)}
+.zh-scrub-line{position:absolute;left:50%;top:4px;bottom:2px;width:3px;margin-left:-1.5px;border-radius:3px;background:linear-gradient(180deg,var(--accent),var(--accent2));opacity:.85;pointer-events:none;box-shadow:0 0 10px var(--accent-soft)}
+/* 当日明细卡 */
+.zh-daycard{margin:0 0 12px}
+.zh-daycard .zh-dc-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 4px 8px}
+.zh-daycard .zh-dc-title{font-size:15px;font-weight:850;color:var(--text)}
+.zh-daycard .zh-dc-sub{font-size:11.5px;color:var(--muted);font-weight:650;white-space:nowrap}
+.zh-daycard .item-list{background:linear-gradient(160deg,var(--surface-strong,var(--surface)),var(--surface));box-shadow:0 10px 26px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.5)}
+.zh-daycard.zh-in .item-list,.zh-daycard.zh-in .empty{animation:zhDayIn .3s cubic-bezier(.22,1,.36,1)}
+.zh-daycard.zh-in .item{animation:zhDayRow .32s cubic-bezier(.22,1,.36,1) both}
+.zh-daycard.zh-in .item:nth-child(2){animation-delay:.04s}
+.zh-daycard.zh-in .item:nth-child(3){animation-delay:.07s}
+.zh-daycard.zh-in .item:nth-child(4){animation-delay:.1s}
+.zh-daycard.zh-in .item:nth-child(5){animation-delay:.12s}
+@keyframes zhDayIn{from{opacity:.4;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
+@keyframes zhDayRow{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+.zh-daycard .zh-all{width:100%;margin:10px 0 0}
+.zh-daycard .empty{padding:22px 16px}
 </style>
 <script id="zh-art-js">
 (function(){
@@ -8066,23 +8091,145 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
     };
     var hs=document.getElementById('zhHeroSearch');
     if(hs) hs.onclick=function(){ try{ var b=document.getElementById('openAllList'); if(b) b.click(); }catch(e){} };
-    var rl=document.getElementById('zhRuler');
-    if(rl){
-      var base=new Date(); var out='';
-      function pad2(n){ return n<10?('0'+n):(''+n); }
-      for(var i=-4;i<=4;i++){
-        var dd=new Date(base.getFullYear(),base.getMonth(),base.getDate()+i);
-        var isT=i===0;
-        var lab=(dd.getDate()===1)?((dd.getMonth()+1)+'月'):String(dd.getDate());
-        out+='<button type="button" class="zh-rd'+(isT?' zh-today':'')+'" data-d="'+dd.getFullYear()+'-'+pad2(dd.getMonth()+1)+'-'+pad2(dd.getDate())+'"><i></i><b>'+lab+'</b></button>';
-      }
-      rl.innerHTML=out;
-      rl.addEventListener('click',function(e){
-        var b=e.target&&e.target.closest?e.target.closest('.zh-rd'):null;
-        if(!b) return;
-        try{ if(typeof window.switchTab==='function') window.switchTab('cal'); }catch(_){}
-      });
+    function pad2(n){ return n<10?('0'+n):(''+n); }
+    function ymd(dt){ return dt.getFullYear()+'-'+pad2(dt.getMonth()+1)+'-'+pad2(dt.getDate()); }
+    /* ===== 日期刻度尺（可拖动/点选）+ 当日明细 ===== */
+    var CELL=52, FROM=-30, TO=14;
+    var now=new Date();
+    var days=[]; var todayS=ymd(now); var sel=0;
+    for(var i=FROM;i<=TO;i++){ var d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i); days.push(ymd(d0)); if(ymd(d0)===todayS) sel=days.length-1; }
+    var scrub=document.getElementById('zhScrub');
+    var track=document.getElementById('zhRuler');
+    var card=document.getElementById('zhDayCard');
+    var off=0, dragging=false, moved=false, sx=0, soff=0, pid=null;
+
+    function cellCenter(i){ return scrub ? (scrub.clientWidth/2 - (i*CELL + CELL/2)) : 0; }
+    function setOff(x, animate){
+      off=x;
+      if(!track) return;
+      track.style.transition = animate ? 'transform .34s cubic-bezier(.22,1.25,.36,1)' : 'none';
+      track.style.transform = 'translate3d('+x.toFixed(1)+'px,0,0)';
     }
+    function markSel(){
+      if(!track) return;
+      var els=track.children;
+      for(var k=0;k<els.length;k++){
+        if(k===sel) els[k].classList.add('zh-today'); else els[k].classList.remove('zh-today');
+      }
+    }
+    function setSel(i, animate){
+      if(i<0) i=0; if(i>days.length-1) i=days.length-1;
+      var changed = i!==sel;
+      sel=i;
+      markSel();
+      if(animate) setOff(cellCenter(sel), true);
+      if(changed){
+        zhRenderDay();
+        try{ var di=document.getElementById('date'); if(di) di.value=days[sel]; }catch(e){}
+      }
+    }
+    function zhRenderDay(){
+      if(!card) return;
+      var ds=days[sel]; var rs=[];
+      try{ rs=(bookData().records||[]).filter(function(r){ return r.date===ds; }); }catch(e){}
+      rs=rs.slice().sort(function(a,b){ return (b.id||0)-(a.id||0); });
+      var exp=0, inc=0;
+      rs.forEach(function(r){ if(r.type==='income') inc+=Number(r.amount||0); else exp+=Number(r.amount||0); });
+      var y=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1));
+      var wd2=['周日','周一','周二','周三','周四','周五','周六'][new Date(ds.replace(/-/g,'/')).getDay()];
+      var label=(ds===todayS?'今天':ds===y?'昨天':wd2)+' · '+(+ds.slice(5,7))+'月'+(+ds.slice(8,10))+'日';
+      var sub=rs.length ? ('支出 '+fmtMask(exp)+(inc>0?' · 收入 '+fmtMask(inc):'')+' · 共 '+rs.length+' 笔') : '共 0 笔';
+      var html='<div class="zh-dc-head"><div class="zh-dc-title">'+esc(label)+'</div><div class="zh-dc-sub">'+esc(sub)+'</div></div>';
+      if(!rs.length){
+        html+='<div class="card empty">这天还没有记账<br>划一划上面的刻度尺看看别的日子，或点右上角 ＋ 记一笔 🐷</div>';
+      } else {
+        html+='<div class="item-list">';
+        for(var k=0;k<rs.length;k++) html+='<div class="item" data-k="'+k+'">'+listItemHTML(rs[k])+'</div>';
+        html+='</div>';
+      }
+      html+='<button class="btn-ghost zh-all" type="button">查看全部明细 ›</button>';
+      card.innerHTML=html;
+      var rows=card.querySelectorAll('.item');
+      for(var j=0;j<rows.length;j++){
+        (function(el, rec){
+          el.onclick=function(){ try{ openEdit(rec.id); }catch(e){} };
+        })(rows[j], rs[j]);
+      }
+      var all=card.querySelector('.zh-all');
+      if(all) all.onclick=function(){ try{ var b=document.getElementById('openAllList'); if(b) b.click(); }catch(e){} };
+      card.classList.remove('zh-in'); void card.offsetWidth; card.classList.add('zh-in');
+    }
+    function buildRuler(){
+      if(!track) return;
+      var out='';
+      for(var k=0;k<days.length;k++){
+        var ds=days[k];
+        var lab=(ds.slice(8,10)==='01') ? ((+ds.slice(5,7))+'月') : String(+ds.slice(8,10));
+        out+='<button type="button" class="zh-rd'+(k===sel?' zh-today':'')+'" data-i="'+k+'"><i></i><b>'+lab+'</b></button>';
+      }
+      track.innerHTML=out;
+    }
+    function initScrub(){
+      if(!scrub||!track) return;
+      buildRuler();
+      requestAnimationFrame(function(){
+        setOff(cellCenter(sel), false);
+        setTimeout(function(){ setOff(cellCenter(sel), false); }, 120);
+      });
+      zhRenderDay();
+      try{ var di=document.getElementById('date'); if(di && !di.value) di.value=days[sel]; }catch(e){}
+      scrub.addEventListener('pointerdown', function(e){
+        if(e.button!==undefined && e.button!==0) return;
+        dragging=true; moved=false; sx=e.clientX; soff=off; pid=e.pointerId;
+        try{ scrub.setPointerCapture(pid); }catch(_){}
+        scrub.classList.add('zh-drag');
+        if(track) track.style.transition='none';
+      });
+      scrub.addEventListener('pointermove', function(e){
+        if(!dragging || (pid!==null && e.pointerId!==pid)) return;
+        var dx=e.clientX-sx;
+        if(Math.abs(dx)>4) moved=true;
+        if(!moved) return;
+        var nx=soff+dx;
+        var minOff=cellCenter(days.length-1), maxOff=cellCenter(0);
+        if(nx>maxOff) nx=maxOff+(nx-maxOff)*0.25;
+        if(nx<minOff) nx=minOff+(nx-minOff)*0.25;
+        setOff(nx, false);
+        var sw=scrub.clientWidth/2;
+        var ni=Math.round((sw - nx - CELL/2)/CELL);
+        if(ni<0) ni=0; if(ni>days.length-1) ni=days.length-1;
+        if(ni!==sel) setSel(ni, false);
+      });
+      function endDrag(e){
+        if(!dragging) return;
+        dragging=false;
+        try{ scrub.releasePointerCapture(pid); }catch(_){}
+        scrub.classList.remove('zh-drag');
+        if(!moved && e && typeof e.clientX==='number'){
+          var rect=scrub.getBoundingClientRect();
+          var x=e.clientX-rect.left-off;
+          var ci=Math.floor(x/CELL);
+          if(ci<0) ci=0; if(ci>days.length-1) ci=days.length-1;
+          setSel(ci, true);
+        } else {
+          setSel(sel, true);
+        }
+        pid=null;
+      }
+      scrub.addEventListener('pointerup', endDrag);
+      scrub.addEventListener('pointercancel', endDrag);
+      window.addEventListener('resize', function(){ if(scrub) setOff(cellCenter(sel), false); });
+      window.ZD_DAY_SELECT=function(i){ setSel(i, true); };
+      window.ZD_DAY=function(){ return days[sel]; };
+    }
+    initScrub();
+    /* 数据变化后刷新当日明细 */
+    try{
+      var _ra=window.renderAll;
+      if(typeof _ra==='function'){
+        window.renderAll=function(){ var r=_ra.apply(this,arguments); try{ if(card && days.length) zhRenderDay(); }catch(e){} return r; };
+      }
+    }catch(e){}
   }catch(e){}
 })();
 </script>
