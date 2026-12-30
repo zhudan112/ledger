@@ -8447,7 +8447,7 @@ html[data-motion="off"] .zh-ball{display:none!important}
    别用 animation-play-state 去暂停 #zdFx / #zdGf 的所有后代：那是成百上千个节点，
    安卓 WebView 会触发整树样式重算 + 逐节点暂停动画 → 打开明细页时整页卡住不动。 */
 body.zh-dp-open #zdFab{opacity:0!important;pointer-events:none!important}
-body.zh-dp-open :is(#zdFx,#zdGf,.ambient){display:none!important}
+body.zh-dp-open :is(#zdFx,#zdGf){display:none!important}
 html[data-perf="low"] .zh-dpmask{background:rgba(15,23,42,.52)!important}
 </style>
 <script id="zh-art-js">

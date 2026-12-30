@@ -90,7 +90,7 @@ python -m http.server 5173
 
 - **修复点开「统计分析」二级页整页卡死**（和之前长按「＋」卡死同一类问题，这次是渲染层）：
   - `.zh-dpmask` 去掉全屏 `backdrop-filter: blur(14px)`，改用纯半透明渐变遮罩；`html[data-shell="1"]` 里强制 blur 的规则一并删掉 —— 安卓 WebView 上全屏模糊叠在长页面上会把整页拖死
-  - `body.zh-dp-open` 不再给 `#zdFx *` / `#zdGf *` / `.ambient *` **所有后代**逐个 `animation-play-state:paused`（成百上千个节点 → 整树样式重算），改成把 `#zdFx` / `#zdGf` / `.ambient` 三层整块 `display:none`
+  - `body.zh-dp-open` 不再给 `#zdFx *` / `#zdGf *` / `.ambient *` **所有后代**逐个 `animation-play-state:paused`（成百上千个节点 → 整树样式重算），改成把 `#zdFx` / `#zdGf` 两层特效整块 `display:none`
   - `body.zh-dp-open{overflow:hidden}` 去掉，改由遮罩 `touch-action:none` + `overscroll-behavior:contain` 锁背景滚动，开合遮罩不再触发整页重排
   - 打开当日明细 / 统计分析页不再用 `offsetWidth` 强制同步回流，改用双 `requestAnimationFrame` 触发进场动画
 - **刻度尺下方新增「回到今天」**（`#zhTodayBtn`）：点一下刻度尺滚回今天、选中今天，当日卡 + 记账日期跟着更新；已经在今天时按钮是静默态，离开今天才亮起主题色
