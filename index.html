@@ -1426,7 +1426,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.30.47';
+const APP_VERSION='2026.12.30.48';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -6221,6 +6221,7 @@ html[data-motion="off"][data-perf] #zdFx *,html[data-motion="off"][data-perf] :i
   try{ qp=new URLSearchParams(location.search).get('perf')||''; }catch(e){}
   var hudOn=qp==='1';
   var forced=(qp==='low'||qp==='mid'||qp==='high')?qp:'';
+  var isShell=/ZhudanShell\//.test((navigator&&navigator.userAgent)||'');
 
   function pref(){
     if(forced) return forced;
@@ -6229,6 +6230,7 @@ html[data-motion="off"][data-perf] #zdFx *,html[data-motion="off"][data-perf] :i
   function hw(){
     try{
       if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return 'low';
+      if(isShell) return 'mid';
       var hc=navigator.hardwareConcurrency||8, dm=navigator.deviceMemory||8;
       if(hc<=4||dm<=2) return 'low';
       if(hc<=6||dm<=4) return 'mid';
@@ -6270,7 +6272,8 @@ html[data-motion="off"][data-perf] #zdFx *,html[data-motion="off"][data-perf] :i
     if(cur==='low') return;
     var now=Date.now();
     if(now<coolUntil) return;
-    if(fps<46||longN>Math.max(8,Math.round(frames*.2))){
+    var thr=isShell?52:46, tol=isShell?6:8, rate=isShell?.16:.2;
+    if(fps<thr||longN>Math.max(tol,Math.round(frames*rate))){
       var next=cur==='high'?'mid':'low';
       try{ localStorage.setItem(KEY,next); }catch(e){}
       coolUntil=now+8000;
@@ -6290,11 +6293,17 @@ html[data-motion="off"][data-perf] #zdFx *,html[data-motion="off"][data-perf] :i
     if(ts-winStart>=2500){
       fps=Math.max(0,Math.round(1000*frames/Math.max(1,sum)));
       fms=Math.round(sum/Math.max(1,frames));
-      try{ animN=document.getAnimations?document.getAnimations().length:0; }catch(e){}
+      if(hudOn){ try{ animN=document.getAnimations?document.getAnimations().length:0; }catch(e){} }
       updateHud();
       consider();
       try{ if(window.__zdRecFps) window.__zdRecFps(fps,cur); }catch(e){}
       winStart=ts; frames=0; sum=0;
+      if(isShell && !hudOn && pref()==='auto' && cur!=='low'){
+        try{ cancelAnimationFrame(monRaf); }catch(e){}
+        monRaf=null;
+        setTimeout(startMon, 8000);
+        return;
+      }
     }
   }
   function startMon(){
@@ -6816,6 +6825,7 @@ html[data-motion="off"] #zdTabPill{display:none}
   doc.addEventListener('touchstart',function(e){
     if(noMotion()||e.touches.length!==1) return;
     sw.on=false; sw.decided=0; sw.active=false; sw.dir=0;
+    try{ doc.removeEventListener('touchmove',swMove); }catch(_){}
     var t=e.target; if(!t||!t.closest) return;
     if(t.closest('.tabbar,.modal-mask,.sub-page,.zd-kb-bar,input,textarea,select,.zd-sheet')) return;
     if(anyModal()||anySub()) return;
@@ -6826,15 +6836,16 @@ html[data-motion="off"] #zdTabPill{display:none}
     var idx=ORDER.indexOf(a.dataset.tab); if(idx<0) return;
     var v=doc.getElementById('view-'+a.dataset.tab); if(!v) return;
     sw.on=true; sw.sx=x; sw.sy=y; sw.cx=x; sw.cy=y; sw.t0=Date.now(); sw.idx=idx; sw.view=v;
+    try{ doc.addEventListener('touchmove',swMove,{passive:false}); }catch(_){}
   },{passive:true});
-  doc.addEventListener('touchmove',function(e){
-    if(!sw.on) return;
+  function swMove(e){
+    if(!sw.on){ try{ doc.removeEventListener('touchmove',swMove); }catch(_){} return; }
     var tt=e.touches[0]; if(!tt) return;
     sw.cx=tt.clientX; sw.cy=tt.clientY;
     var dx=sw.cx-sw.sx, dy=sw.cy-sw.sy;
     if(!sw.decided){
       if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.25){ sw.decided=1; sw.active=true; sw.view.style.transition='none'; sw.view.style.willChange='transform,opacity'; }
-      else if(Math.abs(dy)>10){ sw.on=false; return; }
+      else if(Math.abs(dy)>10){ sw.on=false; try{ doc.removeEventListener('touchmove',swMove); }catch(_){} return; }
       else return;
     }
     try{ if(e.cancelable) e.preventDefault(); }catch(_){}
@@ -6844,12 +6855,13 @@ html[data-motion="off"] #zdTabPill{display:none}
     var ad=Math.abs(eff);
     sw.view.style.transform='translate3d('+eff+'px,0,0) scale('+(1-Math.min(.022,ad/3200)).toFixed(4)+')';
     sw.view.style.opacity=String(Math.max(.7,1-ad/900));
-  },{passive:false});
+  }
   function endSwipe(){
     if(!sw.on) return;
     var was=sw.active, view=sw.view, dx=sw.cx-sw.sx, dt=Math.max(1,Date.now()-sw.t0), v=Math.abs(dx)/dt;
     var tgt=sw.idx+sw.dir;
     sw.on=false; sw.active=false;
+    try{ doc.removeEventListener('touchmove',swMove); }catch(_){}
     if(!view) return;
     if(was&&sw.dir&&tgt>=0&&tgt<ORDER.length&&(Math.abs(dx)>78||(v>0.45&&Math.abs(dx)>28))){
       view.style.transition=''; view.style.transform=''; view.style.opacity=''; view.style.willChange='';
@@ -6867,6 +6879,7 @@ html[data-motion="off"] #zdTabPill{display:none}
     var view=sw.view;
     if(sw.active&&view){ view.style.transition=''; view.style.transform=''; view.style.opacity=''; view.style.willChange=''; }
     sw.on=false; sw.active=false;
+    try{ doc.removeEventListener('touchmove',swMove); }catch(_){}
   },{passive:true});
   /* ===== 3. 顶部橡皮筋下拉 ===== */
   var appEl=doc.querySelector('.app');
@@ -7913,6 +7926,51 @@ body{padding-bottom:calc(96px + var(--zd-bot))}
         try{ if(typeof toast==='function') toast('壳有新版本 v'+d.versionName+'，可在「我的」下载'); }catch(e){}
       }
     }).catch(function(){});
+  }catch(e){}
+})();
+</script>
+<style id="zd-smooth-css">
+/* ===== v48 丝滑包：WebView 壳里去掉每帧重算的玻璃模糊 / 大模糊旋转 / 常驻微动效，滚动与切页更跟手 ===== */
+/* 1) 顶栏 / 底栏 / 弹窗 / 面板：不做 backdrop-filter，用接近不透明的底色代替（观感几乎一致） */
+html[data-shell="1"] :is(.topbar-glass,.tabbar-glass,.sub-page-bar,.modal,.zd-sheet,.zd-sheet-mask,.modal-mask,#keypadPanel,.toast){
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+html[data-shell="1"] :is(.topbar-glass,.tabbar-glass,.sub-page-bar,.modal,.zd-sheet,#keypadPanel){
+  background-color:var(--surface-strong,var(--surface))
+}
+html[data-shell="1"] .modal-mask{background:rgba(15,23,42,.46)!important}
+html[data-shell="1"] .zd-sheet-mask{background:rgba(15,23,42,.22)!important}
+/* 2) 液态 / 全息的大模糊光斑：不旋转、缩小模糊半径（静态一样好看，省一整层每帧合成） */
+html[data-shell="1"][data-perf] .ambient::after{
+  animation:none!important;filter:blur(22px)!important;opacity:.62!important;
+  inset:-6%!important;left:auto!important;top:auto!important;width:auto!important;height:auto!important;margin:0!important;will-change:auto!important
+}
+/* 3) 背景光斑：只留 2 个、不做无限浮动 */
+html[data-shell="1"] .orb{animation:none!important;will-change:auto!important}
+html[data-shell="1"] .orb.o3,html[data-shell="1"] .orb.o4{display:none!important}
+/* 4) 阴影简化：多层大模糊阴影 → 单层轻阴影 */
+html[data-shell="1"] :is(.card,.topbar-glass,.tabbar-glass,.modal,.sub-page-bar){
+  box-shadow:0 6px 16px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.5)!important
+}
+/* 5) 常驻无限动画关掉：主按钮流光 / 进度条流光 / 玻璃系列扫光 / 触控光斑 */
+html[data-shell="1"] :is(.btn-primary::after,.progress-fill::after,.tab.active svg,.brand-badge){animation:none!important}
+html[data-shell="1"] [data-series="glass"] .card::after{display:none!important}
+html[data-shell="1"] :is(#zd-sheen,.ui-tap-glow){display:none!important}
+/* 6) 主题场景里反复闪烁的元素静态化（主体手绘保留） */
+html[data-shell="1"] #zdFx :is(.tw,.fk){animation:none!important;opacity:.82!important}
+/* 7) 长列表分组：关掉 content-visibility 进屏重建造成的滚动顿挫 */
+html[data-shell="1"] .day-group{content-visibility:visible!important;contain-intrinsic-size:auto!important}
+</style>
+<script id="zd-smooth-js">
+(function(){
+  try{
+    var isShell=!!(window.ZDShell) || /ZhudanShell\//.test(navigator.userAgent||'');
+    if(isShell){
+      document.documentElement.setAttribute('data-shell','1');
+      setTimeout(function(){
+        try{ if(window.ZD_FLUID&&window.ZD_FLUID.refreshPill) window.ZD_FLUID.refreshPill(); }catch(e){}
+      }, 120);
+    }
   }catch(e){}
 })();
 </script>

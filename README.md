@@ -86,6 +86,18 @@ python -m http.server 5173
 
 ## 更新日志
 
+### 2026-12-30 修复版（四十八）：WebView 壳「丝滑包」—— 去掉每帧重算的模糊与常驻微动效
+
+- 壳内识别（UA 带 `ZhudanShell/` 或 `window.ZDShell`）→ `html[data-shell="1"]`，新增 `<style id="zd-smooth-css">` + `<script id="zd-smooth-js">`：
+  - 顶栏 / 底栏 / 二级页栏 / 弹窗 / 底部面板 / 遮罩 / Toast：`backdrop-filter:none`（WebView 里玻璃模糊每帧重算，滚动最卡），改接近不透明的 `--surface-strong` 底色；遮罩改纯半透明
+  - 液态 / 全息 `.ambient::after`：不再旋转 130vmax 的大模糊层（用 `html[data-shell="1"][data-perf]` 压过原规则），改静态 `blur(22px)`
+  - `.orb` 光斑只留 o1/o2 且不做无限浮动；`#zd-sheen` 触控光斑、`.ui-tap-glow` 直接隐藏
+  - 卡片/顶栏/底栏/弹窗阴影简化成单层轻阴影；主按钮流光、进度条流光、玻璃系列卡片扫光、tab 图标动画关掉；`#zdFx` 里 `.tw/.fk` 闪烁静态化
+  - `.day-group` 关掉 `content-visibility:auto`，避免滚动进屏重建的顿挫
+- `zd-perf-js`：壳内 `auto` 默认判定为 `mid`（仍可在「外观 → 性能模式」手动调高/低）；自动降档阈值 46→52 FPS、长帧容忍 20%→16%；非 HUD 时自动档每 8s 只采样 2.5s 后暂停 rAF（不再常驻循环）；`document.getAnimations()` 只在 HUD 模式统计
+- `zd-fluid-js` 横向滑动切页：`touchmove` 的 `passive:false` 监听从「常驻 document」改为「touchstart 判定候选后再挂、结束/取消立即摘除」，纵向滚动不再等主线程 JS
+- `APP_VERSION` → `2026.12.30.48`，`sw.js` → `zhudan-pwa-v61`；自检 `?test=1` ALL PASS (12)
+
 ### 2026-12-30 修复版（四十七）：安卓壳换 WebView 内核 —— 状态栏/导航栏真正「融进 App」
 
 - **安卓壳 v1.3.0**：`twa/app/.../MainActivity.java` 重写为 WebView 壳（去掉 `androidbrowserhelper` 依赖），`AndroidManifest` 简化成单个 `MainActivity`（`INTERNET` + `VIBRATE`、`configChanges`、`adjustResize`）
