@@ -86,6 +86,20 @@ python -m http.server 5173
 
 ## 更新日志
 
+### 2026-12-30 修复版（五十四）：返回按钮回归（悬浮水滴）+ 返回栈重写 + 性能 HUD 黑点修复 + 长按「＋」不再卡死 + 换账本水珠动画
+
+- **修复「帧率」HUD 黑点 / 性能模式切换失灵**：`updateHud()` 里用了未定义的 `doc`（只有其它 IIFE 内才有 `var doc=document`），抛错打断 `apply()` → HUD 只剩黑点、点性能按钮毫无反应。改用 `document.documentElement` 并 `try/catch` 包住；性能按钮的 `apply()` 也加了 `try/catch`
+- **修复长按「＋」整页卡死**：按下 480ms 蓄力（震动 + 涟漪）后**松手**才打开今日明细；按下过程中不再把整屏换成 `touch-action:none` 的遮罩（安卓 WebView 手势识别器会被卡住）；加 10px 位移取消 + 松手后 450ms 吞掉合成 click
+- **返回栈重写（ZDNav）**：`window.ZDNav = { depth(), layers(), back(), onSync() }`
+  - 层 = 弹窗/面板（含账户·分类·日期·月份选择器 `.zd-sheet-mask`）→ 二级页 → 非首页 tab；层按**打开先后**排序，不再按 DOM 顺序
+  - 开关一层同步 push / 退掉一条历史：程序化 `history.back()` 造成的 popstate 用 `suppress` 计数静默吃掉（落点 `replaceState` 成哨兵），不会重复关层
+  - 用 ‹ / × / 选完面板关掉的层也会把历史退掉 —— 之后按系统返回不会落到旧条目上「一次关两层」或直接弹退出确认
+  - `#zhDayMask` / `#zhVizMask` 与三个选择器面板注册 `_zdClose`，返回时走它们自己带清理的关闭（`body.zh-dp-open` 不会残留）
+- **悬浮返回按钮回归并做成「空中小水滴」**：`#zdBackBtn` 里的 `.zd-drop` 水滴体（8 值 `border-radius` 呼吸形变 + 双径向高光 + 内外阴影，4.2s 上下浮动）、按压回弹、点按涟漪；有层可退且无弹窗时出现（在 `#zdFab` 上方），点它 = `ZDNav.back()` 退一层；`perf=low` 关掉浮动动画
+- **换账本动画升级成水滴**：卡片向中心汇聚 → 水滴成型呼吸浮动（所有关键帧统一 8 值 `border-radius`，避免单值/8 值混用被画成方块）→ 爆开成水珠 → 新卡片弹回；`perf=low` 用简化时序
+- 自检 `?test=1` ALL PASS (19)（新增 7 条 ZDNav 用例：叠层深度、先关后开的层、关完回原深度、空栈返回 false、返回钮已挂载）
+- `APP_VERSION` → `2026.12.30.54`，`sw.js` → `zhudan-pwa-v67`
+
 ### 2026-12-30 修复版（五十三）：修复二级页按返回弹「退出确认」+ 统计图表可点进分析页 + 账本切换汇聚动画 + 悬浮按钮改「快捷记一笔」
 
 - **修复返回键 bug**：`#zhDayMask` 与新增 `#zhVizMask` 并入应用 `.modal-mask` 体系（`class="modal-mask zh-dpmask hidden"`），删掉自建的 `history.pushState/popstate`：

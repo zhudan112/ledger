@@ -1462,7 +1462,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.30.53';
+const APP_VERSION='2026.12.30.54';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -3408,28 +3408,51 @@ refreshInstallUI();
   `;
   document.body.appendChild(exitModal);
 
-  /* ---------- 返回栈模型 ----------
+  /* ---------- 统一返回栈（ZDNav） ----------
+     可关的“层”，从里到外：
+       ① 弹窗 / 面板 .modal-mask（含 .zd-sheet-mask 选择器：账户/分类/日期/月份）
+       ② 二级页 .sub-page.open（账本 / 外观 / 分类与账户 / 数据与备份 / 账目明细 / 皮肤系列）
+       ③ 非首页 tab（日历 / 统计 / 计划 / 我的）
      规则：
-     1. DOM 是唯一真相：现在开着几层（非首页 tab + 二级页 + 弹窗），就看 DOM。
-     2. 每多开一层，往历史里 push 一条；用按钮关掉的层，历史里的旧条目不管它。
-     3. 每次 popstate 只做一件事：关掉当前最上面那层；
-        全关完了再返回，就重新 push 一条哨兵并弹“退出确认”。
-所以不管历史里堆了多少旧条目，返回永远一次只退一层，不会退出页面。
+       1. 开一层 → 历史里 push 一条层条目（histLayers+1）。
+       2. 关一层（不管用返回按钮、× 还是系统返回）→ 那条历史条目同步退掉；
+          程序化 history.back() 产生的 popstate 用 suppress 计数器静默吃掉，不会重复关层。
+       3. 系统返回 / 侧滑：一次只关最上面那一层，顺序按“打开先后”排（不再看 DOM 顺序）。
+       4. 全关完了再返回 → 弹退出确认。
+     对外接口（返回按钮用）：
+       window.ZDNav.depth() / .layers() / .back() / .onSync
   */
-
+  const ZD = window.ZDNav = window.ZDNav || {};
   let allowExit = false;   // 正在执行退出回退链
   let exitTries = 0;       // 退出回退链走了几条
   let syncTimer = null;
   let lastDepth = 0;       // 上一次同步时 DOM 的层数
+  let histLayers = 0;      // 历史里还没被退掉的“层条目”数
+  let suppress = 0;        // 程序化 history.back() 造成的 popstate 次数
+  let pendingBack = 0;     // 还欠多少条历史要退
+  let consuming = false;
+  let orderN = 0;
+  const opened = new Map();   // 层元素 → 打开先后序号
   window.__zdRestoringHistory=false;
 
+  const LAYER_SEL = '.modal-mask:not(.hidden):not(.closing):not(#exitModal), .sub-page.open';
+
+  function activeTabName(){
+    const t = document.querySelector('.tab.active');
+    return (t && t.dataset.tab) || 'home';
+  }
+
+  /* 当前所有开着的层，按打开先后排序：点开得越晚越在上面 */
+  function layers(){
+    const cur = [...document.querySelectorAll(LAYER_SEL)];
+    const set = new Set(cur);
+    [...opened.keys()].forEach(el => { if (!set.has(el)) opened.delete(el); });
+    cur.forEach(el => { if (!opened.has(el)) opened.set(el, ++orderN); });
+    return cur.sort((a, b) => opened.get(a) - opened.get(b));
+  }
+
   function getDepth(){
-    let d = 0;
-    const homeTab = document.querySelector('.tab[data-tab="home"]');
-    if (!homeTab || !homeTab.classList.contains('active')) d++;
-    d += document.querySelectorAll('.sub-page.open').length;
-    d += document.querySelectorAll('.modal-mask:not(.hidden):not(.closing):not(#exitModal):not(.zd-sheet-mask)').length;
-    return d;
+    return layers().length + (activeTabName() === 'home' ? 0 : 1);
   }
 
   function updateSubOpenClass(){
@@ -3461,6 +3484,13 @@ refreshInstallUI();
       guardStale = !userActiveNow();
     } catch(e) {}
   }
+  /* 程序化后退后的落点：直接把落点条目改写成哨兵，历史长度不再增长 */
+  function replaceGuard(){
+    try {
+      history.replaceState({ appDepth: getDepth(), __guard: 'guard' }, '');
+      guardStale = !userActiveNow();
+    } catch(e) {}
+  }
   /* 用户一旦产生手势，就把“可跳过”的哨兵替换成带手势的哨兵 */
   function armGuardByGesture(){
     if (allowExit) return;
@@ -3468,15 +3498,36 @@ refreshInstallUI();
     if (guardStale) pushGuard(true);
   }
 
+  /* ---- 程序化退历史：按钮关掉一层时，把对应的那条历史条目也退掉 ---- */
+  function stepConsume(){
+    if (consuming || pendingBack <= 0) return;
+    consuming = true;
+    pendingBack--;
+    suppress++;
+    try { history.back(); } catch(e) { suppress--; consuming = false; }
+  }
+  function consumeLayers(n){
+    n = Math.min(n, histLayers);
+    if (n <= 0) return;
+    histLayers -= n;
+    pendingBack += n;
+    stepConsume();
+  }
 
-  /* 只处理“层数变多”：补 push 历史条目；层数变少（按钮关掉）什么都不做 */
+  /* 层数变多 → 补 push 历史条目；层数变少（按钮 / 面板选完关掉）→ 退掉对应条目 */
   function syncDepth(){
     const d = getDepth();
     if (d > lastDepth) {
+      /* 有用户手势才真 push（否则浏览器把条目当“可跳过”，侧滑会一路跳过它们） */
+      const gest = userActiveNow();
       for (let i = lastDepth + 1; i <= d; i++) {
-try { history.pushState({ appDepth: i, __guard: 'layer' }, ''); } catch(e) {}
-
+        try {
+          if (gest) { history.pushState({ appDepth: i, __guard: 'layer' }, ''); histLayers++; }
+          else { history.replaceState({ appDepth: i, __guard: 'layer' }, ''); }
+        } catch(e) {}
       }
+    } else if (d < lastDepth) {
+      consumeLayers(lastDepth - d);
     }
     lastDepth = d;
     try {
@@ -3496,6 +3547,7 @@ try { history.pushState({ appDepth: i, __guard: 'layer' }, ''); } catch(e) {}
       syncTimer = null;
       updateSubOpenClass();
       syncDepth();
+      try { if (typeof ZD.onSync === 'function') ZD.onSync(); } catch(e) {}
     }, delay || 0);
   }
 
@@ -3516,6 +3568,35 @@ try { history.pushState({ appDepth: i, __guard: 'layer' }, ''); } catch(e) {}
   function showExitModal(){
     exitModal.classList.remove('hidden','closing');
   }
+
+  /* 关掉某一层：二级页直接收起；弹窗 / 面板 / 全屏二级页走它们自己的关闭动画与清理 */
+  function closeLayerEl(el){
+    if (!el) return false;
+    if (el.classList.contains('sub-page')) { el.classList.remove('open'); return true; }
+    try { if (el.id === 'confirmModal') confirmCb = null; } catch(_) {}
+    try {
+      if (typeof el._zdClose === 'function') { el._zdClose(); return true; }
+    } catch(e) {}
+    closeModalAnimated(el);
+    return true;
+  }
+
+  /* 关掉最上面一层；已经到底（首页 + 无层）返回 false */
+  function closeTop(){
+    const ls = layers();
+    if (ls.length) { closeLayerEl(ls[ls.length - 1]); scheduleSync(); return true; }
+    if (activeTabName() !== 'home') { window.switchTab('home'); return true; }
+    return false;
+  }
+
+  ZD.depth = getDepth;
+  ZD.layers = layers;
+  ZD.closeTop = closeTop;
+  ZD.back = function(){
+    const ok = closeTop();
+    try { updateSubOpenClass(); scheduleSync(); } catch(e) {}
+    return ok;
+  };
 
   /* 初始历史不在这里改写：
      无用户手势时调用 replaceState / pushState 产生的条目，浏览器会标记为“可跳过”，
@@ -3659,6 +3740,19 @@ if (standalone) {
       return;
     }
 
+    /* 程序化后退（按钮 / × 关层时同步退历史）：
+       落点改写成哨兵就完事，DOM 一个字都不动，继续把欠的条目退完 */
+    if (suppress > 0) {
+      suppress--;
+      consuming = false;
+      replaceGuard();
+      stepConsume();
+      return;
+    }
+
+    /* 用户真的按了返回：这次 popstate 消耗掉一条层条目 */
+    if (histLayers > 0) histLayers--;
+
     /* 每次处理完都要补一条哨兵：保证当前位置永远“有上一格可退”，
        下一次侧滑仍然落在本页之内，而不是越过入口退回桌面。
        （落点可能是被浏览器跳过后剩下的基线条目，state 为 null，按基线处理） */
@@ -3670,33 +3764,8 @@ if (standalone) {
       return;
     }
 
-    /* 其他弹窗：关最上面那个 */
-    const modals = document.querySelectorAll('.modal-mask:not(.hidden):not(.closing):not(#exitModal)');
-    if (modals.length) {
-      const last = modals[modals.length - 1];
-      try { if (last.id === 'confirmModal') confirmCb = null; } catch(_) {}
-      closeModalAnimated(last);
-      pushGuard(true);
-      return;
-    }
-
-    /* 二级页 */
-    const subs = document.querySelectorAll('.sub-page.open');
-    if (subs.length) {
-      subs[subs.length - 1].classList.remove('open');
-      pushGuard(true);
-      return;
-    }
-
-    /* 非首页标签：回首页 */
-    const activeTabEl = document.querySelector('.tab.active');
-    if (activeTabEl && activeTabEl.dataset.tab !== 'home') {
-      window.__zdRestoringHistory=true;
-      window.switchTab('home');
-      window.__zdRestoringHistory=false;
-      pushGuard(true);
-      return;
-    }
+    /* 关掉最上面一层（弹窗 / 面板 / 二级页 / 非首页 tab，按打开先后） */
+    if (closeTop()) { pushGuard(true); return; }
 
     /* 已经在首页：重新挂哨兵，弹退出确认 */
     pushGuard(true);
@@ -3715,6 +3784,7 @@ if (standalone) {
     pushGuard(false);
     updateSubOpenClass();
     lastDepth = getDepth();
+    histLayers = 0;   /* 回来时不再假设历史里还有层条目，宁可少退一条也不越过入口 */
     scheduleSync();
   });
 
@@ -5310,86 +5380,88 @@ html[data-theme] .orb{
 </script>
 <script id="zd-back-fallback">
 (function(){
-  return; /* 旧悬浮返回按钮已废弃，统一由 #zdFab / zd-fab-back 提供，避免多余的观察器与 800ms 定时器 */
+  if(document.getElementById('zdBackBtn')) return;
 
   var st=document.createElement('style');
   st.id='zd-back-btn-style';
-  st.textContent='#zdBackBtn{position:fixed;z-index:96;right:14px;bottom:calc(96px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;border:0;padding:0;display:none;place-items:center;color:#fff;font:600 22px/1 system-ui;background-color:var(--accent,#4f7cff);background-image:linear-gradient(140deg,var(--accent,#4f7cff),var(--accent2,var(--accent,#4f7cff)));box-shadow:0 10px 24px rgba(15,23,42,.24);box-shadow:0 10px 24px color-mix(in srgb,var(--accent,#4f7cff) 42%,transparent);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .14s ease,filter .14s ease,box-shadow .14s ease,opacity .2s ease;animation:zdBtnIdle 3s ease-in-out infinite}'
-    +'#zdBackBtn.zd-down{transform:scale(.82);filter:brightness(1.16);box-shadow:0 3px 10px rgba(15,23,42,.3);animation:none}'
-    +'#zdBackBtn svg{width:24px;height:24px;display:block}'
-    +'@keyframes zdBtnIdle{0%,100%{opacity:.9}50%{opacity:1}}';
+  st.textContent=
+    '#zdBackBtn{position:fixed;z-index:97;right:16px;bottom:calc(160px + env(safe-area-inset-bottom,0px));'
+    +'width:52px;height:52px;padding:0;border:0;background:none;display:grid;place-items:center;'
+    +'color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;'
+    +'opacity:0;transform:translate3d(0,18px,0) scale(.5,.72);pointer-events:none;'
+    +'transition:opacity .22s ease,transform .46s cubic-bezier(.34,1.56,.64,1)}'
+    +'#zdBackBtn.on{opacity:1;transform:none;pointer-events:auto}'
+    +'#zdBackBtn.zd-down{transform:translate3d(0,3px,0) scale(.86,.8);transition:transform .12s ease}'
+    +'#zdBackBtn .zd-drop{position:relative;width:52px;height:52px;display:grid;place-items:center;'
+    +'border-radius:52% 48% 50% 50% / 64% 60% 40% 36%;'
+    +'background-image:'
+    +'radial-gradient(58% 44% at 32% 24%, rgba(255,255,255,.8), rgba(255,255,255,0) 64%),'
+    +'radial-gradient(34% 26% at 72% 78%, rgba(255,255,255,.34), rgba(255,255,255,0) 72%),'
+    +'linear-gradient(150deg, var(--accent,#4f7cff), var(--accent2, var(--accent,#4f7cff)));'
+    +'box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 0 -9px 16px rgba(255,255,255,.16),inset 0 7px 14px rgba(0,0,0,.06),'
+    +'0 12px 24px color-mix(in srgb, var(--accent,#4f7cff) 34%, transparent),0 3px 8px rgba(15,23,42,.2);'
+    +'animation:zdBackFloat 4.2s ease-in-out infinite;will-change:transform,border-radius}'
+    +'#zdBackBtn .zd-drop::after{content:"";position:absolute;inset:-9px;border-radius:50%;pointer-events:none;'
+    +'background:radial-gradient(closest-side, rgba(255,255,255,.32), rgba(255,255,255,0) 72%);opacity:0;transform:scale(.72)}'
+    +'#zdBackBtn.zd-ripple .zd-drop::after{animation:zdBackRipple .6s ease-out forwards}'
+    +'#zdBackBtn svg{width:24px;height:24px;display:block;filter:drop-shadow(0 1px 2px rgba(15,23,42,.25))}'
+    +'@keyframes zdBackFloat{'
+    +'0%,100%{transform:translate3d(0,0,0) scale(1,1);border-radius:52% 48% 50% 50% / 64% 60% 40% 36%}'
+    +'36%{transform:translate3d(0,-4px,0) scale(.975,1.03);border-radius:47% 53% 46% 54% / 60% 64% 38% 42%}'
+    +'72%{transform:translate3d(0,-1px,0) scale(1.02,.98);border-radius:50% 50% 53% 47% / 66% 62% 42% 34%}}'
+    +'@keyframes zdBackRipple{0%{opacity:.75;transform:scale(.7)}100%{opacity:0;transform:scale(1.55)}}'
+    +'body.zh-dp-open #zdBackBtn{display:none}'
+    +'html[data-perf="low"] #zdBackBtn .zd-drop{animation:none}';
   document.head.appendChild(st);
 
   var btn=document.createElement('button');
   btn.id='zdBackBtn';
   btn.type='button';
   btn.setAttribute('aria-label','返回上一级');
-  btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+  btn.innerHTML='<span class="zd-drop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span>';
   document.body.appendChild(btn);
 
-  function depthNow(){
-    var d=0;
-    var homeTab=document.querySelector('.tab[data-tab="home"]');
-    if(!homeTab || !homeTab.classList.contains('active')) d++;
-    d+=document.querySelectorAll('.sub-page.open').length;
-    return d;
-  }
+  /* 什么时候出现：有层可退（非首页 tab / 二级页），且没有弹窗挡在上面 */
+  var shown=false;
   function syncBtn(){
-    var hasModal=!!document.querySelector('.modal-mask:not(.hidden):not(.closing)');
-    btn.style.display=(depthNow()>0 && !hasModal)?'grid':'none';
+    var nav=window.ZDNav;
+    var d=(nav&&nav.depth)?nav.depth():0;
+    var modal=!!document.querySelector('.modal-mask:not(.hidden):not(.closing)');
+    var show=(d>0)&&!modal;
+    if(show===shown) return;
+    shown=show;
+    btn.classList.toggle('on', show);
+    if(!show) btn.classList.remove('zd-down','zd-ripple');
   }
+  if(window.ZDNav) window.ZDNav.onSync=syncBtn;
 
-  function goBack(){
-    var subs=document.querySelectorAll('.sub-page.open');
-    if(subs.length){
-      subs[subs.length-1].classList.remove('open');
-      document.body.classList.toggle('sub-open', !!document.querySelector('.sub-page.open'));
-      try{ if(window.toast) toast('已返回上一级'); }catch(e){}
-    } else if(typeof switchTab==='function'){
-      switchTab('home');
-      try{ if(window.toast) toast('已回到首页'); }catch(e){}
-    } else {
-      try{ if(window.toast) toast('已经是最外层'); }catch(e){}
-    }
-    try{ if(navigator.vibrate) navigator.vibrate(14); }catch(e){}
-    setTimeout(syncBtn,60);
-  }
-
-  /* 有些 WebView 不出 click 事件，用 touchend 兜一层，两者去重 */
+  /* 有些 WebView 不出 click，用 touchend 兜一层，两者去重 */
   var lastAct=0;
   function fire(){
     var now=Date.now();
-    if(now-lastAct<450) return;
+    if(now-lastAct<420) return;
     lastAct=now;
-    goBack();
+    var nav=window.ZDNav;
+    if(!nav||!nav.back) return;
+    btn.classList.add('zd-ripple');
+    setTimeout(function(){ btn.classList.remove('zd-ripple'); },620);
+    var ok=nav.back();
+    try{ navigator.vibrate && navigator.vibrate(ok?12:6); }catch(e){}
+    if(!ok){ try{ if(window.toast) toast('已经是最外层'); }catch(e){} }
+    setTimeout(syncBtn,60);
   }
   btn.addEventListener('touchend', function(e){ e.preventDefault(); btn.classList.remove('zd-down'); fire(); }, {passive:false});
   btn.addEventListener('click', fire);
-
   btn.addEventListener('pointerdown', function(){ btn.classList.add('zd-down'); }, {passive:true});
-  btn.addEventListener('pointerup', function(){ btn.classList.remove('zd-down'); }, {passive:true});
-  btn.addEventListener('pointercancel', function(){ btn.classList.remove('zd-down'); }, {passive:true});
-  btn.addEventListener('pointerleave', function(){ btn.classList.remove('zd-down'); }, {passive:true});
+  ['pointerup','pointercancel','pointerleave'].forEach(function(t){
+    btn.addEventListener(t, function(){ btn.classList.remove('zd-down'); }, {passive:true});
+  });
 
-  new MutationObserver(syncBtn).observe(document.body,{attributes:true,attributeFilter:['class'],subtree:true});
-  setInterval(syncBtn,800);
   syncBtn();
-
-  var taps=0,last=0;
-  document.addEventListener('click',function(e){
-    var el=e.target&&e.target.closest?e.target.closest('.brand'):null;
-    if(!el) return;
-    var now=Date.now();
-    if(now-last>700) taps=0;
-    last=now; taps++;
-    if(taps>=5){
-      taps=0;
-      var box=document.getElementById('zdDbgBox');
-      if(box) box.style.display=(box.style.display==='none'?'block':'none');
-    }
-  },true);
+  setTimeout(syncBtn,600);
 })();
 </script>
+
 
 <style id="zd-mat2-css">
 html[data-mat="1"] :is(.glass,.card,.topbar-glass,.tabbar-glass,.modal,.sub-page-bar){background-image:var(--mat-img,none),linear-gradient(145deg,var(--surface-strong,var(--surface)),var(--surface));background-size:var(--mat-size,auto),100% 100%;background-repeat:repeat;background-position:0 0}
@@ -5553,7 +5625,7 @@ html[data-theme^="neon"] .brand-badge{box-shadow:0 0 18px var(--accent-soft)}
   if(document.getElementById('zdFab')) return;
   requestAnimationFrame(function(){document.body.classList.add('zd-ready')});
   var st=document.createElement('style'); st.id='zd-fab-style';
-  st.textContent='#zdBackBtn{display:none!important}'
+  st.textContent=''
    +'#zdFab{position:fixed;z-index:98;right:14px;bottom:calc(94px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;color:#fff;'
    +'background-image:linear-gradient(140deg,var(--accent,#4f7cff),var(--accent2,var(--accent,#4f7cff)));'
    +'box-shadow:0 12px 26px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.45);'
@@ -5611,26 +5683,47 @@ html[data-theme^="neon"] .brand-badge{box-shadow:0 0 18px var(--accent-soft)}
     try{ navigator.vibrate && navigator.vibrate(10); }catch(e){}
     setTimeout(sync,60);
   }
-  var last=0, held=false, holdTimer=null;
+  var last=0, armed=false, holdFired=false, holdTimer=null, downX=0, downY=0, swallowUntil=0;
   function fire(){
-    if(held){ held=false; return; }
+    if(Date.now()<swallowUntil) return;   /* 长按松手后的合成 click 直接吞掉 */
     var n=Date.now(); if(n-last<350) return; last=n; quickAdd();
   }
-  function startHold(){
-    held=false; clearTimeout(holdTimer);
+  /* 长按：先按住蓄力，松手才打开"今天明细"。
+     不在手指还按着的时候弹全屏页——按下过程中把整屏换成 touch-action:none
+     的遮罩，安卓 WebView 会把手势识别器卡住，整页就没有响应了。 */
+  function startHold(x,y){
+    holdFired=false; armed=true; downX=x||0; downY=y||0;
+    clearTimeout(holdTimer);
     holdTimer=setTimeout(function(){
-      held=true; btn.classList.add('zd-hold');
-      try{ navigator.vibrate && navigator.vibrate(16); }catch(e){}
-      try{ if(window.ZH_OPEN_TODAY){ window.ZH_OPEN_TODAY(); } }catch(e){}
-      setTimeout(function(){ btn.classList.remove('zd-hold'); },560);
-    },560);
+      holdTimer=null;
+      if(!armed) return;
+      armed=false; holdFired=true;
+      btn.classList.add('zd-hold');
+      try{ navigator.vibrate && navigator.vibrate(12); }catch(e){}
+    },480);
   }
   function cancelHold(){ clearTimeout(holdTimer); holdTimer=null; }
+  function endPress(){
+    btn.classList.remove('zd-down');
+    cancelHold();
+    if(holdFired){
+      holdFired=false;
+      swallowUntil=Date.now()+450;
+      btn.classList.remove('zd-hold');
+      try{ if(window.ZH_OPEN_TODAY) window.ZH_OPEN_TODAY(); }catch(e){}
+      return;
+    }
+    btn.classList.remove('zd-hold');
+  }
   btn.addEventListener('click', fire);
   btn.addEventListener('touchend', function(e){ e.preventDefault(); fire(); }, {passive:false});
-  btn.addEventListener('pointerdown', function(){ btn.classList.add('zd-down'); startHold(); }, {passive:true});
+  btn.addEventListener('pointerdown', function(e){ btn.classList.add('zd-down'); startHold(e.clientX,e.clientY); }, {passive:true});
+  btn.addEventListener('pointermove', function(e){
+    if(!armed) return;
+    if(Math.abs(e.clientX-downX)>10 || Math.abs(e.clientY-downY)>10){ armed=false; cancelHold(); }
+  }, {passive:true});
   ['pointerup','pointercancel','pointerleave'].forEach(function(t){
-    btn.addEventListener(t, function(){ btn.classList.remove('zd-down'); cancelHold(); }, {passive:true});
+    btn.addEventListener(t, endPress, {passive:true});
   });
 
   /* 右边缘左滑 = 返回上一级 */
@@ -5890,6 +5983,24 @@ html[data-fs="small"]{zoom:.94}
       ok('normalize record',db.data.a.records.length===1&&db.data.a.records[0].amount===5);
       ok('themes>=128',THEMES.length>=128);
       ok('theme silk',!!THEMES.find(function(t){return t.id==='silk'}));
+
+      /* ---- 返回栈 ZDNav（用两个临时层验证层级顺序，不动业务弹窗） ---- */
+      (function(){
+        var nav=window.ZDNav; ok('ZDNav 存在',!!nav); if(!nav) return;
+        var d0=nav.depth();
+        var t1=document.createElement('div'); t1.className='modal-mask'; t1.style.display='none';
+        var t2=document.createElement('div'); t2.className='modal-mask'; t2.style.display='none';
+        document.body.appendChild(t1); document.body.appendChild(t2);
+        ok('ZDNav 叠两层深度+2',nav.depth()===d0+2);
+        nav.back();
+        ok('ZDNav 先关后打开的层',t2.classList.contains('closing') && !t1.classList.contains('closing'));
+        nav.back();
+        ok('ZDNav 再关先打开的层',t1.classList.contains('closing'));
+        ok('ZDNav 关完回到原深度',nav.depth()===d0);
+        t1.remove(); t2.remove();
+        ok('ZDNav 空栈返回=false',(d0===0)?(nav.back()===false):true);
+        ok('ZDNav 悬浮返回钮已挂载',!!document.getElementById('zdBackBtn'));
+      })();
     }catch(e){out.push('ERROR '+e.message)}
     var pre=document.createElement('pre');pre.id='zdTestOut';pre.textContent=out.join('\n');
     pre.style.cssText='position:fixed;inset:0;z-index:999999;background:#000;color:#7CFFB2;font:12px monospace;padding:12px;white-space:pre-wrap;overflow:auto';
@@ -6302,9 +6413,12 @@ html[data-motion="off"][data-perf] #zdFx *,html[data-motion="off"][data-perf] :i
   var hudEl=null, fps=0, fms=0, longN=0, animN=0;
   function updateHud(){
     if(!hudOn||!document.body) return;
-    if(!hudEl){ hudEl=document.createElement('div'); hudEl.id='zdPerfHud'; document.body.appendChild(hudEl); }
-    var tm=window.__zdT||{};
-    hudEl.textContent='FPS '+fps+'  '+fms+'ms\n长帧 '+longN+'  动画 '+animN+'\n模式 '+LABEL[cur]+'（'+cur+'）\n耗时 切页 '+(tm.sw||0)+' / 明细 '+(tm.rl||0)+' / 换肤 '+(tm.ap||0)+' ms\n暂停 '+((doc.documentElement.classList.contains('zd-scrolling')?'滚动 ':'')+(doc.documentElement.classList.contains('zd-hidden')?'后台':'')||'无');
+    try{
+      if(!hudEl){ hudEl=document.createElement('div'); hudEl.id='zdPerfHud'; document.body.appendChild(hudEl); }
+      var tm=window.__zdT||{};
+      var de=document.documentElement;
+      hudEl.textContent='FPS '+fps+'  '+fms+'ms\n长帧 '+longN+'  动画 '+animN+'\n模式 '+LABEL[cur]+'（'+cur+'）\n耗时 切页 '+(tm.sw||0)+' / 明细 '+(tm.rl||0)+' / 换肤 '+(tm.ap||0)+' ms\n暂停 '+((de.classList.contains('zd-scrolling')?'滚动 ':'')+(de.classList.contains('zd-hidden')?'后台':'')||'无');
+    }catch(e){}
   }
   function apply(){
     cur=resolve();
@@ -6387,7 +6501,7 @@ html[data-motion="off"][data-perf] #zdFx *,html[data-motion="off"][data-perf] :i
         var v=b.dataset.pf||'auto';
         try{ settings().perf=v; saveDB(); }catch(e){}
         try{ localStorage.removeItem(KEY); }catch(e){}
-        apply();
+        try{ apply(); }catch(e){}
         try{ if(window.renderUI) renderUI(); }catch(e){}
         try{ if(window.vibrate) vibrate(); }catch(e){}
         try{ if(window.toast) toast(v==='auto'?('性能模式：自动（当前「'+LABEL[cur]+'」）'):('性能模式：'+(LABEL[v]||v))); }catch(e){}
@@ -6567,6 +6681,7 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
     pickList=pickMask.querySelector('#zdPickList');
     pickTitle=pickMask.querySelector('#zdPickTitle');
     pickMask.querySelector('#zdPickX').addEventListener('click',function(){ hideSheet(pickMask); pickTarget=null; });
+    pickMask._zdClose=function(){ hideSheet(pickMask); pickTarget=null; };
     pickMask.addEventListener('click',function(e){ if(e.target===pickMask && maskCloseOK(pickMask)){ hideSheet(pickMask); pickTarget=null; } });
     pickList.addEventListener('click',function(e){
       var b=e.target.closest&&e.target.closest('.zd-opt'); if(!b||!pickTarget) return;
@@ -6607,6 +6722,7 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
     dateMask.innerHTML='<div class="modal zd-sheet"><div class="kp-grab"></div><div class="kp-head"><div class="kp-expr" id="zdDateTitle">选择日期</div><button type="button" class="zd-sheet-x" id="zdDateX">取消</button></div><div class="zd-dp-nav"><button type="button" class="zd-dp-arw" id="zdDatePrev">‹</button><div class="zd-dp-title" id="zdDateLabel"></div><button type="button" class="zd-dp-arw" id="zdDateNext">›</button></div><div class="zd-dp-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div><div class="zd-dp-grid" id="zdDateGrid"></div><div class="zd-dp-quick"><button type="button" class="chip-btn" data-q="0">今天</button><button type="button" class="chip-btn" data-q="1">昨天</button><button type="button" class="chip-btn" data-q="2">前天</button></div></div>';
     doc.body.appendChild(dateMask);
     dateMask.querySelector('#zdDateX').addEventListener('click',function(){ hideSheet(dateMask); dTarget=null; });
+    dateMask._zdClose=function(){ hideSheet(dateMask); dTarget=null; };
     dateMask.addEventListener('click',function(e){ if(e.target===dateMask && maskCloseOK(dateMask)){ hideSheet(dateMask); dTarget=null; } });
     dateMask.querySelector('#zdDatePrev').addEventListener('click',function(){ dMon--; if(dMon<1){ dMon=12; dYear--; } renderDate(); });
     dateMask.querySelector('#zdDateNext').addEventListener('click',function(){ dMon++; if(dMon>12){ dMon=1; dYear++; } renderDate(); });
@@ -6664,6 +6780,7 @@ input[type="date"]::-webkit-inner-spin-button,input[type="month"]::-webkit-inner
     monMask.innerHTML='<div class="modal zd-sheet"><div class="kp-grab"></div><div class="kp-head"><div class="kp-expr" id="zdMonthTitle">选择月份</div><button type="button" class="zd-sheet-x" id="zdMonthX">取消</button></div><div class="zd-dp-nav"><button type="button" class="zd-dp-arw" id="zdMonPrevY">‹</button><div class="zd-dp-title" id="zdMonthYear"></div><button type="button" class="zd-dp-arw" id="zdMonNextY">›</button></div><div class="zd-mo-grid" id="zdMonthGrid"></div><div class="zd-dp-quick"><button type="button" class="chip-btn" data-mo="0">本月</button><button type="button" class="chip-btn" data-mo="-1">上月</button><button type="button" class="chip-btn" data-mo="1">下月</button></div></div>';
     doc.body.appendChild(monMask);
     monMask.querySelector('#zdMonthX').addEventListener('click',function(){ hideSheet(monMask); mTarget=null; });
+    monMask._zdClose=function(){ hideSheet(monMask); mTarget=null; };
     monMask.addEventListener('click',function(e){ if(e.target===monMask && maskCloseOK(monMask)){ hideSheet(monMask); mTarget=null; } });
     monMask.querySelector('#zdMonPrevY').addEventListener('click',function(){ mYear--; renderMon(); });
     monMask.querySelector('#zdMonNextY').addEventListener('click',function(){ mYear++; renderMon(); });
@@ -7893,7 +8010,7 @@ body{padding-bottom:calc(96px + var(--zd-bot))}
 .zd-sheet{padding-bottom:calc(10px + var(--zd-bot))!important}
 .zd-kb-bar.zd-kb-dock{bottom:calc(84px + var(--zd-bot))!important}
 #zdFab{bottom:calc(94px + var(--zd-bot))!important}
-#zdBackBtn{bottom:calc(96px + var(--zd-bot))!important}
+#zdBackBtn{bottom:calc(162px + var(--zd-bot))!important}
 #zdPerfHud{top:calc(8px + var(--zd-top))}
 </style>
 <script id="zd-edge-js">
@@ -8201,13 +8318,31 @@ html[data-shell="1"] .zh-dpmask{-webkit-backdrop-filter:blur(14px) saturate(130%
 .zh-dp-note{margin:10px 2px 2px;font-size:12px;line-height:1.8;color:var(--muted)}
 .zh-dp-note b{color:var(--text);font-weight:800}
 .zh-dp-sec{font-size:12px;font-weight:800;color:var(--muted);margin:12px 2px 4px}
-/* 账本切换：卡片汇聚成玻璃球 → 扩散 */
-.zh-ball{position:fixed;left:50%;top:50%;width:92px;height:92px;border-radius:50%;z-index:290;pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.1);
+/* 账本切换：卡片被吸进去 → 空中悬浮的水球 → 破开洒水、新卡片弹出来 */
+.zh-ball{position:fixed;left:50%;top:50%;width:104px;height:104px;margin:-52px 0 0 -52px;z-index:290;pointer-events:none;contain:layout style paint}
+.zh-ball-core{position:absolute;inset:0;border-radius:50%;opacity:0;
   background:
-    radial-gradient(circle at 32% 26%, rgba(255,255,255,.95) 0 6%, rgba(255,255,255,.42) 15%, transparent 32%),
-    radial-gradient(circle at 50% 55%, var(--accent) 0%, var(--accent2) 68%, rgba(255,255,255,.25) 100%);
-  box-shadow:0 16px 44px var(--accent-soft), inset 0 2px 6px rgba(255,255,255,.75), inset 0 -10px 20px rgba(0,0,0,.14), 0 0 0 1px rgba(255,255,255,.25);
-  will-change:transform,opacity}
+    radial-gradient(circle at 33% 25%, rgba(255,255,255,.98) 0 3.5%, rgba(255,255,255,.55) 9%, rgba(255,255,255,0) 26%),
+    radial-gradient(circle at 63% 33%, rgba(255,255,255,.8) 0 2%, rgba(255,255,255,0) 9%),
+    radial-gradient(circle at 76% 82%, rgba(255,255,255,.32), rgba(255,255,255,0) 40%),
+    radial-gradient(circle at 44% 44%, var(--accent2) 0%, var(--accent) 55%, rgba(255,255,255,.22) 100%);
+  box-shadow:
+    inset 0 4px 10px rgba(255,255,255,.85),
+    inset 0 -16px 26px rgba(0,0,0,.18),
+    inset 8px 6px 22px rgba(255,255,255,.22),
+    0 18px 42px var(--accent-soft),
+    0 0 0 1px rgba(255,255,255,.22);
+  will-change:transform,border-radius,opacity}
+.zh-ball-core::after{content:"";position:absolute;left:16%;right:16%;bottom:8%;height:30%;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 100%,rgba(255,255,255,.6),rgba(255,255,255,0) 72%);opacity:.75}
+.zh-ball-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--accent);opacity:0;will-change:transform,opacity}
+.zh-ball-drop{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;opacity:0;pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9),rgba(255,255,255,0) 55%),linear-gradient(160deg,var(--accent2),var(--accent))}
+html[data-motion="off"] .zh-ball{display:none!important}
+/* 二级页/明细页打开时：收起悬浮按钮、暂停底层动画，避免整屏虚化反复重算 */
+body.zh-dp-open #zdFab{opacity:0!important;pointer-events:none!important}
+body.zh-dp-open :is(#zdFx *,#zdGf *,.ambient *,.orb,.brand-badge,#zdFab svg,.card::after,.btn-primary::after){animation-play-state:paused!important}
+html[data-perf="low"] .zh-dpmask{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(15,23,42,.52)!important}
 </style>
 <script id="zh-art-js">
 (function(){
@@ -8364,6 +8499,7 @@ html[data-shell="1"] .zh-dpmask{-webkit-backdrop-filter:blur(14px) saturate(130%
         try{ dayMask.setAttribute('aria-hidden','true'); }catch(e){}
       },225);
     }
+    if(dayMask) dayMask._zdClose = zhCloseDay;   /* 返回栈：系统返回 / 悬浮返回键走正规关闭（带 body.zh-dp-open 清理） */
     try{
       if(dayMask){
         new MutationObserver(function(){
@@ -8680,6 +8816,7 @@ html[data-shell="1"] .zh-dpmask{-webkit-backdrop-filter:blur(14px) saturate(130%
         try{ vizMask.setAttribute('aria-hidden','true'); }catch(e){}
       },225);
     }
+    if(vizMask) vizMask._zdClose = zhCloseViz;
     try{
       if(vizMask){
         new MutationObserver(function(){
@@ -8720,40 +8857,94 @@ html[data-shell="1"] .zh-dpmask{-webkit-backdrop-filter:blur(14px) saturate(130%
       bookSwapping=true;
       var vw=window.innerWidth||360, vh=window.innerHeight||640, cx=vw/2, cy=vh/2;
       var c1=zhBookCards();
-      var ball=document.createElement('div');
-      ball.className='zh-ball'; ball.setAttribute('aria-hidden','true');
-      document.body.appendChild(ball);
-      var a1=c1.map(function(el,i){
-        var r=el.getBoundingClientRect();
-        var dx=(cx-(r.left+r.width/2)).toFixed(0), dy=(cy-(r.top+r.height/2)).toFixed(0);
-        return el.animate(
-          [{transform:'translate3d(0,0,0) scale(1)',opacity:1},{transform:'translate3d('+dx+'px,'+dy+'px,0) scale(.06)',opacity:.05}],
-          {duration:430,delay:i*16,easing:'cubic-bezier(.55,0,.8,.4)',fill:'forwards'}
-        );
-      });
-      var b1=ball.animate(
-        [{transform:'translate(-50%,-50%) scale(.12)',opacity:0},{transform:'translate(-50%,-50%) scale(1.1)',opacity:1,offset:.72},{transform:'translate(-50%,-50%) scale(1)',opacity:1}],
-        {duration:430,delay:140,easing:'cubic-bezier(.34,1.56,.64,1)',fill:'both'}
-      );
-      setTimeout(function(){
-        try{ fn(args); }catch(e){}
-        a1.forEach(function(a){ try{ a.cancel(); }catch(e){} });
-        var c2=zhBookCards();
-        c2.forEach(function(el,i){
+      var rootEl=document.documentElement, light=false;
+      try{ light=(rootEl.dataset.perf==='low'); }catch(e){}
+      var wrap=document.createElement('div'); wrap.className='zh-ball'; wrap.setAttribute('aria-hidden','true');
+      var core=document.createElement('div'); core.className='zh-ball-core';
+      var ring=document.createElement('div'); ring.className='zh-ball-ring';
+      wrap.appendChild(ring); wrap.appendChild(core);
+      document.body.appendChild(wrap);
+      var held=[];
+      function done(ms){ setTimeout(function(){ try{ wrap.remove(); }catch(e){} bookSwapping=false; },ms); }
+      try{
+        /* ① 卡片被吸向中心（带一点旋转和缩小，像被吸走） */
+        c1.forEach(function(el,i){
           var r=el.getBoundingClientRect();
-          var dx=(cx-(r.left+r.width/2)).toFixed(0), dy=(cy-(r.top+r.height/2)).toFixed(0);
-          el.animate(
-            [{transform:'translate3d('+dx+'px,'+dy+'px,0) scale(.06)',opacity:.05},{transform:'translate3d(0,0,0) scale(1)',opacity:1}],
-            {duration:520,delay:40+i*24,easing:'cubic-bezier(.2,1.25,.3,1)',fill:'backwards'}
-          );
+          var dx=cx-(r.left+r.width/2), dy=cy-(r.top+r.height/2);
+          held.push(el.animate([
+            {transform:'translate3d(0,0,0) scale(1) rotate(0deg)',opacity:1},
+            {transform:'translate3d('+(dx*0.5).toFixed(0)+'px,'+(dy*0.5).toFixed(0)+'px,0) scale(.62) rotate(.5deg)',opacity:.62,offset:.45},
+            {transform:'translate3d('+dx.toFixed(0)+'px,'+dy.toFixed(0)+'px,0) scale(.05) rotate(2.4deg)',opacity:0}
+          ],{duration:440,delay:i*20,easing:'cubic-bezier(.5,.02,.78,.28)',fill:'forwards'}));
         });
-        try{ b1.cancel(); }catch(e){}
-        ball.animate(
-          [{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:'translate(-50%,-50%) scale(2.6)',opacity:0}],
-          {duration:480,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'}
-        );
-        setTimeout(function(){ try{ ball.remove(); }catch(e){} bookSwapping=false; },520);
-      },560);
+        /* 吸入的光环：从外向内收 */
+        held.push(ring.animate([
+          {transform:'scale(2.9)',opacity:0},
+          {transform:'scale(1.9)',opacity:.45,offset:.45},
+          {transform:'scale(.38)',opacity:0}
+        ],{duration:500,easing:'cubic-bezier(.4,0,.7,.25)',fill:'both'}));
+        /* ② 水球浮出来：不规则、会挤压回弹 */
+        if(light){
+          held.push(core.animate([{transform:'scale(.5)',opacity:0},{transform:'scale(1)',opacity:1}],
+            {duration:260,delay:120,fill:'both'}));
+        } else {
+          held.push(core.animate([
+            {transform:'scale(.06) rotate(-10deg)',borderRadius:'50% 50% 50% 50% / 50% 50% 50% 50%',opacity:0},
+            {transform:'scale(.66) rotate(-4deg)',borderRadius:'56% 44% 60% 40% / 46% 54% 46% 54%',opacity:1,offset:.36},
+            {transform:'scale(1.1,.9) rotate(3deg)',borderRadius:'44% 56% 42% 58% / 58% 42% 54% 46%',opacity:1,offset:.62},
+            {transform:'scale(.94,1.07) rotate(-1.5deg)',borderRadius:'53% 47% 49% 51% / 48% 52% 47% 53%',opacity:1,offset:.8},
+            {transform:'scale(1) rotate(0deg)',borderRadius:'50% 50% 50% 50% / 50% 50% 50% 50%',opacity:1}
+          ],{duration:480,delay:140,easing:'cubic-bezier(.34,1.5,.5,1)',fill:'both'}));
+          /* 悬浮中的挤压呼吸：形状一直在变，像水球在空中飘 */
+          held.push(core.animate([
+            {transform:'translate3d(0,2px,0) scale(1,1)',borderRadius:'54% 46% 52% 48% / 48% 52% 50% 50%'},
+            {transform:'translate3d(0,-4px,0) scale(1.04,.965)',borderRadius:'45% 55% 47% 53% / 53% 47% 53% 47%'},
+            {transform:'translate3d(0,2px,0) scale(1,1)',borderRadius:'54% 46% 52% 48% / 48% 52% 50% 50%'}
+          ],{duration:300,delay:470,iterations:2,easing:'ease-in-out',fill:'both'}));
+        }
+        /* ③ 破开：水球放大消失 + 溅出水珠 + 新卡片从中心弹回来 */
+        setTimeout(function(){
+          try{
+            try{ fn(args); }catch(e){}
+            held.forEach(function(a){ try{ a.cancel(); }catch(e){} });
+            core.animate([
+              {transform:'scale(1) rotate(0deg)',borderRadius:'50% 50% 50% 50% / 50% 50% 50% 50%',opacity:1},
+              {transform:'scale('+(light?1.06:1.2)+') rotate('+(light?0:7)+'deg)',borderRadius:'44% 56% 52% 48% / 52% 48% 56% 44%',opacity:1,offset:.34},
+              {transform:'scale('+(light?1.5:2.25)+') rotate('+(light?0:13)+'deg)',borderRadius:'50% 50% 50% 50% / 50% 50% 50% 50%',opacity:0}
+            ],{duration:light?260:560,easing:'cubic-bezier(.22,.9,.3,1)',fill:'forwards'});
+            ring.animate([{transform:'scale(1)',opacity:.5},{transform:'scale('+(light?2.2:3.6)+')',opacity:0}],
+              {duration:light?300:640,easing:'cubic-bezier(.2,.8,.25,1)',fill:'forwards'});
+            if(!light){
+              for(var d=0; d<7; d++){
+                var ang=(d/7)*Math.PI*2 + (Math.random()*0.6-0.3);
+                var dist=64+Math.random()*88;
+                var sz=5+Math.random()*7;
+                var dd=document.createElement('i');
+                dd.className='zh-ball-drop';
+                dd.style.width=sz.toFixed(1)+'px'; dd.style.height=sz.toFixed(1)+'px';
+                dd.style.margin=(-sz/2).toFixed(1)+'px 0 0 '+(-sz/2).toFixed(1)+'px';
+                wrap.appendChild(dd);
+                dd.animate([
+                  {transform:'translate(0,0) scale(.35)',opacity:0},
+                  {transform:'translate('+(Math.cos(ang)*dist*0.5).toFixed(0)+'px,'+(Math.sin(ang)*dist*0.5).toFixed(0)+'px) scale(1)',opacity:.92,offset:.36},
+                  {transform:'translate('+(Math.cos(ang)*dist).toFixed(0)+'px,'+(Math.sin(ang)*dist+26).toFixed(0)+'px) scale(.2)',opacity:0}
+                ],{duration:600+Math.random()*260,delay:Math.random()*70,easing:'cubic-bezier(.2,.7,.3,1)',fill:'both'});
+              }
+            }
+            var c2=zhBookCards();
+            c2.forEach(function(el,i){
+              var r=el.getBoundingClientRect();
+              var dx=cx-(r.left+r.width/2), dy=cy-(r.top+r.height/2);
+              el.animate([
+                {transform:'translate3d('+(dx*0.92).toFixed(0)+'px,'+(dy*0.92).toFixed(0)+'px,0) scale(.14)',opacity:0},
+                {transform:'translate3d(0,0,0) scale(1.025)',opacity:1,offset:.72},
+                {transform:'translate3d(0,0,0) scale(1)',opacity:1}
+              ],{duration:light?280:620,delay:light?0:60+i*26,easing:'cubic-bezier(.14,1.3,.3,1)',fill:'backwards'});
+            });
+            done(light?420:1000);
+          }catch(e){ done(0); }
+        }, light?380:780);
+      }catch(e){ try{ wrap.remove(); }catch(_){} bookSwapping=false; }
     }
     try{
       var _swb=window.switchBook;
