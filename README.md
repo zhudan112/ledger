@@ -93,7 +93,7 @@ python -m http.server 5173
   - 安全区注入：`setOnApplyWindowInsetsListener` 取 `statusBars|displayCutout` 与 `navigationBars|displayCutout` → `ZD_SET_INSETS(topCss,bottomCss)`；IME 高度给 WebView 加底部 padding；`onPageFinished` 再补推一次
   - 图标深浅：`ZDShell.setTheme(dark,bg)` → `setAppearanceLightStatusBars/NavigationBars` + 窗口/WebView 底色跟随
   - 桥：`saveFile`（导出存到「下载」，API 29+ `MediaStore.Downloads`）、`copy` / `getClipboard`、`setTheme`；返回键 `WebView.goBack()`；外链交系统浏览器；`onShowFileChooser` 选 JSON/CSV；崩溃 `last_crash.txt` 弹窗 + `?crash=`
-  - 安全：`setAllowFileAccess(false)` / `setAllowContentAccess(false)` / `MIXED_CONTENT_NEVER_ALLOW` / `setTextZoom(100)` / `setAlgorithmicDarkeningAllowed(false)`（API 33+）
+  - 安全：`setAllowFileAccess(false)`（file:// 禁止；content:// 保留，文件选择器要用）/ `MIXED_CONTENT_NEVER_ALLOW` / `setTextZoom(100)` / `setAlgorithmicDarkeningAllowed(false)`（API 33+）
 - **网页适配**：`zd-shell-js` 增加 `ZD_SAVE_BLOB(name,blob)`（FileReader→base64→`ZDShell.saveFile`）与 `ZD_READ_CLIP()`；`downloadFile`、月报/画像导出、复制备份、智能识别读剪贴板、读剪贴板按钮全部优先走壳桥，浏览器里行为不变
 - **数据迁移提示**：WebView 的存储与 Chrome 独立 —— 旧版「我的 → 数据与备份 → 导出 JSON」→ 新壳「导入恢复」一次；`shell-version.json` → `1.3.0`
 - `APP_VERSION` → `2026.12.30.47`，`sw.js` → `zhudan-pwa-v60`；自检 `?test=1` ALL PASS (12)

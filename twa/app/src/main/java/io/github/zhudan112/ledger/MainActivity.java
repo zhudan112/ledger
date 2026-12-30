@@ -149,7 +149,8 @@ public class MainActivity extends AppCompatActivity {
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
+        // 文件选择（导入 JSON/CSV）返回的是 content:// URI，需要允许 content 访问
+        s.setAllowContentAccess(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setTextZoom(100);
