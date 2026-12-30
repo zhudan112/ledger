@@ -86,6 +86,21 @@ python -m http.server 5173
 
 ## 更新日志
 
+### 2026-12-30 修复版（五十五）：修进统计分析页卡死 + 刻度尺「回到今天」+ 外观与皮肤页瘦身
+
+- **修复点开「统计分析」二级页整页卡死**（和之前长按「＋」卡死同一类问题，这次是渲染层）：
+  - `.zh-dpmask` 去掉全屏 `backdrop-filter: blur(14px)`，改用纯半透明渐变遮罩；`html[data-shell="1"]` 里强制 blur 的规则一并删掉 —— 安卓 WebView 上全屏模糊叠在长页面上会把整页拖死
+  - `body.zh-dp-open` 不再给 `#zdFx *` / `#zdGf *` / `.ambient *` **所有后代**逐个 `animation-play-state:paused`（成百上千个节点 → 整树样式重算），改成把 `#zdFx` / `#zdGf` / `.ambient` 三层整块 `display:none`
+  - `body.zh-dp-open{overflow:hidden}` 去掉，改由遮罩 `touch-action:none` + `overscroll-behavior:contain` 锁背景滚动，开合遮罩不再触发整页重排
+  - 打开当日明细 / 统计分析页不再用 `offsetWidth` 强制同步回流，改用双 `requestAnimationFrame` 触发进场动画
+- **刻度尺下方新增「回到今天」**（`#zhTodayBtn`）：点一下刻度尺滚回今天、选中今天，当日卡 + 记账日期跟着更新；已经在今天时按钮是静默态，离开今天才亮起主题色
+- **外观与皮肤页瘦身**：
+  - 皮肤系列默认只显示 6 个，底部「展开全部 N 个系列」可展开／收起
+  - 12 项设置按语义收成 3 个折叠分组（颜色与形状 / 隐私与提醒 / 手感与性能），每组标题右侧显示当前取值摘要，点标题展开
+  - 「我的收藏」为空时整卡隐藏
+- 自检 `?test=1` ALL PASS (19)
+- `APP_VERSION` → `2026.12.30.55`，`sw.js` → `zhudan-pwa-v68`
+
 ### 2026-12-30 修复版（五十四）：返回按钮回归（悬浮水滴）+ 返回栈重写 + 性能 HUD 黑点修复 + 长按「＋」不再卡死 + 换账本水珠动画
 
 - **修复「帧率」HUD 黑点 / 性能模式切换失灵**：`updateHud()` 里用了未定义的 `doc`（只有其它 IIFE 内才有 `var doc=document`），抛错打断 `apply()` → HUD 只剩黑点、点性能按钮毫无反应。改用 `document.documentElement` 并 `try/catch` 包住；性能按钮的 `apply()` 也加了 `try/catch`

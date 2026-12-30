@@ -757,6 +757,7 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
       <div class="zh-ruler-track" id="zhRuler"></div>
       <div class="zh-scrub-line" aria-hidden="true"></div>
     </div>
+    <button class="zh-today-btn" id="zhTodayBtn" type="button" aria-label="回到今天"><i></i>回到今天</button>
     <div class="zh-daycard" id="zhDayCard"></div>
 
     <div class="card credit-home hidden" id="creditHome">
@@ -994,24 +995,41 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
     </div>
   </div>
   <div class="series-list" id="seriesList"></div>
+  <button class="btn-ghost" id="seriesMoreBtn" type="button" style="width:100%;margin-top:10px">展开全部系列</button>
 </div>
     <div class="card" id="favCard">
   <div class="section-head" style="margin:0 0 10px"><h2>我的收藏</h2><span id="favCount"></span></div>
   <div class="fav-list" id="favList"></div>
 </div>
-    <div class="card">
+    <div class="card" id="prefCard">
+      <div class="section-head" style="margin:0 0 6px"><h2>外观微调</h2><span id="prefSum"></span></div>
+      <div class="set-group" data-g="color">
+        <button class="set-head" type="button"><span class="set-ico">🎨</span><span class="set-t">颜色与形状</span><span class="set-v" data-sv="color"></span><i class="set-arw">›</i></button>
+        <div class="set-body">
       <div class="setting-row"><div><div>自定义主色</div><div class="desc">覆盖当前皮肤强调色</div></div><div style="display:flex;align-items:center;gap:8px"><input type="color" id="accentPicker" value="#4f7cff"><button class="chip-btn" id="resetAccent">恢复</button></div></div>
       <div class="setting-row"><div><div>卡片圆角</div><div class="desc">直角 / 标准 / 大圆角</div></div><div class="chip-group" id="roundGroup"><button class="chip-btn" data-round="sharp">直角</button><button class="chip-btn" data-round="std">标准</button><button class="chip-btn" data-round="soft">大圆角</button></div></div>
-      <div class="setting-row"><div><div>隐私模式</div><div class="desc">隐藏首页金额</div></div><div class="chip-group" id="privacyGroup"><button class="chip-btn" data-privacy="off">关闭</button><button class="chip-btn" data-privacy="on">开启</button></div></div>
- <div class="setting-row"><div><div>到期与预算提醒</div><div class="desc">打开应用时提醒周期账单与预算进度</div></div><div class="chip-group" id="notifyGroup"><button class="chip-btn" data-nt="off">关闭</button><button class="chip-btn" data-nt="on">开启</button></div></div>
- <div class="setting-row"><div><div>震动反馈</div><div class="desc">点击按钮时轻微震动</div></div><div class="chip-group" id="vibGroup"><button class="chip-btn" data-vb="off">关闭</button><button class="chip-btn" data-vb="on">开启</button></div></div>
- <div class="setting-row"><div><div>字体大小</div><div class="desc">整体缩放，标准为默认</div></div><div class="chip-group" id="fsGroup"><button class="chip-btn" data-fs="small">小</button><button class="chip-btn" data-fs="std">标准</button><button class="chip-btn" data-fs="big">大</button></div></div>
       <div class="setting-row"><div><div>自定义背景</div><div class="desc">覆盖当前皮肤背景色</div></div><div style="display:flex;align-items:center;gap:8px"><input type="color" id="myBg" value="#eef2ff"><button class="chip-btn" id="resetBg">恢复</button></div></div>
       <div class="setting-row"><div><div>暗纹纹理</div><div class="desc">叠加在当前皮肤上的细纹</div></div><div class="chip-group" id="myMat"><button class="chip-btn" data-m="none">无</button><button class="chip-btn" data-m="lines">细纹</button><button class="chip-btn" data-m="dots">点阵</button><button class="chip-btn" data-m="grid">网格</button></div></div>
+      <div class="setting-row"><div><div>字体大小</div><div class="desc">整体缩放，标准为默认</div></div><div class="chip-group" id="fsGroup"><button class="chip-btn" data-fs="small">小</button><button class="chip-btn" data-fs="std">标准</button><button class="chip-btn" data-fs="big">大</button></div></div>
+              </div>
+      </div>
+      <div class="set-group" data-g="safe">
+        <button class="set-head" type="button"><span class="set-ico">🙈</span><span class="set-t">隐私与提醒</span><span class="set-v" data-sv="safe"></span><i class="set-arw">›</i></button>
+        <div class="set-body">
+      <div class="setting-row"><div><div>隐私模式</div><div class="desc">隐藏首页金额</div></div><div class="chip-group" id="privacyGroup"><button class="chip-btn" data-privacy="off">关闭</button><button class="chip-btn" data-privacy="on">开启</button></div></div>
+ <div class="setting-row"><div><div>到期与预算提醒</div><div class="desc">打开应用时提醒周期账单与预算进度</div></div><div class="chip-group" id="notifyGroup"><button class="chip-btn" data-nt="off">关闭</button><button class="chip-btn" data-nt="on">开启</button></div></div>
+        </div>
+      </div>
+      <div class="set-group" data-g="feel">
+        <button class="set-head" type="button"><span class="set-ico">⚡</span><span class="set-t">手感与性能</span><span class="set-v" data-sv="feel"></span><i class="set-arw">›</i></button>
+        <div class="set-body">
+      <div class="setting-row"><div><div>震动反馈</div><div class="desc">点击按钮时轻微震动</div></div><div class="chip-group" id="vibGroup"><button class="chip-btn" data-vb="off">关闭</button><button class="chip-btn" data-vb="on">开启</button></div></div>
       <div class="setting-row"><div><div>动效强度</div><div class="desc">关闭 / 标准 / 灵动 / Q弹</div></div><div class="chip-group" id="motionGroup"><button class="chip-btn" data-mo="off">关闭</button><button class="chip-btn" data-mo="std">标准</button><button class="chip-btn" data-mo="lively">灵动</button><button class="chip-btn" data-mo="bouncy">Q弹</button></div></div>
       <div class="setting-row"><div><div>性能模式</div><div class="desc">自动 / 流畅 / 均衡 / 全特效（自动按机型与帧率切换，低配会自动冻结皮肤动画）</div></div><div class="chip-group" id="perfGroup"><button class="chip-btn" data-pf="auto">自动</button><button class="chip-btn" data-pf="low">流畅</button><button class="chip-btn" data-pf="mid">均衡</button><button class="chip-btn" data-pf="high">全特效</button><button class="chip-btn" id="hudBtn" type="button">帧率</button></div></div>
       <div class="setting-row"><div><div>按钮风格</div><div class="desc">自动 / 卡通 / 像素 / 霓虹 / 拟物 / 线稿</div></div><div class="chip-group" id="styleGroup"><button class="chip-btn" data-st="auto">自动</button><button class="chip-btn" data-st="cartoon">卡通</button><button class="chip-btn" data-st="pixel">像素</button><button class="chip-btn" data-st="neon">霓虹</button><button class="chip-btn" data-st="soft3d">拟物</button><button class="chip-btn" data-st="line">线稿</button></div></div>
-</div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1462,7 +1480,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.30.54';
+const APP_VERSION='2026.12.30.55';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -1856,6 +1874,7 @@ function renderFavList(){
   const s=settings();
   const favs=(s.favs||[]).filter(id=>THEMES.some(t=>t.id===id));
   if($('favCount'))$('favCount').textContent=favs.length?favs.length+' 款':'';
+  const fcard=$('favCard'); if(fcard) fcard.style.display=favs.length?'':'none';
   if(!favs.length){
     box.innerHTML='<div class="fav-empty">还没有收藏。进任意皮肤系列，点卡片右上角 ☆ 即可收藏。</div>';
     return;
@@ -7256,6 +7275,20 @@ html[data-motion="off"] #zdTabPill{display:none}
 /* 筛选结果：小卡片网格 */
 #seriesList .filter-skins{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding-bottom:10px;margin-bottom:2px;border-bottom:1px dashed var(--border-soft)}
 #seriesList .filter-hint{grid-column:1/-1;font-size:11px;font-weight:700;color:var(--muted);margin:0 2px 0}
+/* 外观与皮肤：设置项折叠分组（默认收起，页面不再老长一条） */
+.set-group{border-top:1px solid var(--border-soft)}
+.set-group:first-of-type{border-top:0}
+.set-head{display:flex;align-items:center;gap:9px;width:100%;padding:13px 2px;background:none;border:0;font-family:inherit;font-size:14px;font-weight:750;color:var(--text);text-align:left;-webkit-tap-highlight-color:transparent}
+.set-head .set-ico{width:20px;text-align:center;font-size:15px;flex:none}
+.set-head .set-t{flex:none}
+.set-head .set-v{flex:1;min-width:0;text-align:right;font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set-head .set-arw{font-style:normal;flex:none;width:14px;text-align:center;color:var(--muted);font-size:15px;line-height:1;transition:transform .26s cubic-bezier(.34,1.56,.64,1)}
+.set-group.open .set-head .set-arw{transform:rotate(90deg)}
+.set-body{max-height:0;opacity:0;overflow:hidden;transition:max-height .34s cubic-bezier(.22,1,.36,1),opacity .24s ease}
+.set-group.open .set-body{max-height:860px;opacity:1}
+.set-body .setting-row{padding:11px 2px}
+.set-body .setting-row:last-child{border-bottom:0}
+.set-body .setting-row>div:first-child{min-width:0}
 .mini-skin{position:relative;display:block;border:1.5px solid var(--border);background:linear-gradient(160deg,var(--surface2),var(--surface3));border-radius:16px;padding:9px;text-align:left;box-shadow:inset 0 1px 0 rgba(255,255,255,.4);overflow:hidden;width:100%;font-family:inherit;color:var(--text)}
 .mini-skin.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .mini-skin .sk-prev{height:58px;margin:0 0 7px;border-radius:10px}
@@ -7340,6 +7373,7 @@ html[data-motion="off"] #zdTabPill{display:none}
     });
   }
   /* ===== 新版系列网格（渐变条 + 名称/描述/徽标；筛选结果用小卡片） ===== */
+  var SERIES_PREVIEW=6, seriesExpanded=false;
   window.renderThemeGrid=function(){
     var box=byId('seriesList'); if(!box) return;
     var s=settings();
@@ -7360,9 +7394,15 @@ html[data-motion="off"] #zdTabPill{display:none}
       });
       html+='</div>';
     }
+    var cands=[];
     SERIES.forEach(function(sr){
       var matched=sr.themes.filter(function(t){ return matchSkin(Object.assign({},t,{series:sr.id}),sr,skinFilter,skinQuery); });
-      if(!matched.length) return;
+      if(matched.length) cands.push({sr:sr,matched:matched});
+    });
+    var useAll=hasFilter||seriesExpanded||cands.length<=SERIES_PREVIEW;
+    var shown=useAll?cands:cands.slice(0,SERIES_PREVIEW);
+    shown.forEach(function(item){
+      var sr=item.sr, matched=item.matched;
       var using=sr.themes.some(function(t){ return t.id===s.theme; });
       var c0=sr.themes[0].colors;
       var dots=c0.slice(0,3).map(function(c){ return '<i style="background:'+c+'"></i>'; }).join('');
@@ -7374,6 +7414,14 @@ html[data-motion="off"] #zdTabPill{display:none}
         +'</button>';
     });
     box.innerHTML=html;
+    var more=byId('seriesMoreBtn');
+    if(more){
+      if(hasFilter||cands.length<=SERIES_PREVIEW){ more.style.display='none'; }
+      else{
+        more.style.display='';
+        more.textContent=seriesExpanded?'收起，只看常用系列':('展开全部 '+cands.length+' 个系列');
+      }
+    }
     box.querySelectorAll('.series-row').forEach(function(b){
       b.onclick=function(){ try{ openSeries(b.getAttribute('data-sid')); }catch(e){} };
     });
@@ -7410,6 +7458,7 @@ html[data-motion="off"] #zdTabPill{display:none}
     window.applySettings=function(){
       var r=_ap.apply(this,arguments);
       try{ pushRecent(settings().theme); renderSkinNow(); }catch(e){}
+      try{ if(window.__zdPrefSummary) window.__zdPrefSummary(); }catch(e){}
       return r;
     };
   }
@@ -7424,6 +7473,7 @@ html[data-motion="off"] #zdTabPill{display:none}
       window.__zdSkinT=setTimeout(function(){
         window.__zdSkinT=null;
         try{ renderFavList(); window.renderThemeGrid(); renderSkinNow(); }catch(e){}
+        try{ if(window.__zdPrefSummary) window.__zdPrefSummary(); }catch(e){}
       },0);
     }catch(e){}
   };
@@ -7438,6 +7488,51 @@ html[data-motion="off"] #zdTabPill{display:none}
     }
   }catch(e){}
   try{ pushRecent(settings().theme); }catch(e){}
+  /* ===== 系列列表「展开全部 / 收起」 ===== */
+  try{
+    var smb=byId('seriesMoreBtn');
+    if(smb) smb.onclick=function(){
+      seriesExpanded=!seriesExpanded;
+      try{ window.renderThemeGrid(); }catch(e){}
+      try{ vibrate(); }catch(e){}
+    };
+  }catch(e){}
+  /* ===== 外观微调：折叠分组 + 每组右侧摘要 ===== */
+  try{
+    var pcard=byId('prefCard');
+    if(pcard&&!pcard._gbind){
+      pcard._gbind=1;
+      pcard.addEventListener('click',function(e){
+        var h=(e.target&&e.target.closest)?e.target.closest('.set-head'):null;
+        if(!h) return;
+        var g=h.closest('.set-group'); if(!g) return;
+        g.classList.toggle('open');
+        try{ vibrate(); }catch(_){}
+      });
+    }
+  }catch(e){}
+  function prefSummary(){
+    try{
+      var pc=byId('prefCard'); if(!pc) return;
+      var s=settings()||{}, my=s.my||{};
+      var ROUND={sharp:'直角',std:'标准',soft:'大圆角'}[s.round||'std']||'标准';
+      var FS={small:'小',std:'标准',big:'大'}[s.fs||'std']||'标准';
+      var MO={off:'关闭',std:'标准',lively:'灵动',bouncy:'Q弹'}[s.motion||'std']||'标准';
+      var PF={auto:'自动',low:'流畅',mid:'均衡',high:'全特效'}[s.perf||'auto']||'自动';
+      var ST={auto:'自动',cartoon:'卡通',pixel:'像素',neon:'霓虹',soft3d:'拟物',line:'线稿'}[s.style||'auto']||'自动';
+      var MAT={lines:'细纹',dots:'点阵',grid:'网格'}[my.mat]||'';
+      var map={
+        color:ROUND+(my.bg?' · 自定义背景':'')+(MAT?' · 暗纹'+MAT:''),
+        safe:(s.privacy?'隐私开':'隐私关')+' · 提醒'+(s.notify?'开':'关'),
+        feel:MO+' · '+PF+' · '+ST
+      };
+      pc.querySelectorAll('[data-sv]').forEach(function(el){
+        var k=el.getAttribute('data-sv'); if(map[k]!=null) el.textContent=map[k];
+      });
+      var ps=byId('prefSum'); if(ps) ps.textContent='点开分组调整';
+    }catch(e){}
+  }
+  window.__zdPrefSummary=prefSummary;
   window.ZD_SKIN2={renderSkinNow:renderSkinNow, applyTheme:applyTheme, pushRecent:pushRecent, refresh:function(){ window.__zdSkinRefresh(); }};
 })();
 </script>
@@ -8202,6 +8297,14 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
 .zh-rd.zh-today i{height:18px;width:3px;opacity:.95;background:linear-gradient(180deg,var(--accent),var(--accent2));border-radius:3px}
 .zh-rd.zh-today b{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));padding:2px 9px;border-radius:999px;font-size:12px;box-shadow:0 6px 14px var(--accent-soft)}
 .zh-scrub-line{position:absolute;left:50%;top:4px;bottom:2px;width:3px;margin-left:-1.5px;border-radius:3px;background:linear-gradient(180deg,var(--accent),var(--accent2));opacity:.85;pointer-events:none;box-shadow:0 0 10px var(--accent-soft)}
+/* 刻度尺下方的「回到今天」 */
+.zh-today-btn{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 auto 9px;padding:6px 14px;min-height:30px;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:800;letter-spacing:.2px;
+  box-shadow:0 4px 12px rgba(15,23,42,.05);-webkit-tap-highlight-color:transparent;
+  transition:transform .18s var(--ease-spring),color .2s ease,background .2s ease,box-shadow .22s ease,border-color .2s ease,opacity .2s ease}
+.zh-today-btn i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.9;flex:none}
+.zh-today-btn.on{color:#fff;border-color:transparent;background-image:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 18px var(--accent-soft)}
+.zh-today-btn:active{transform:scale(.94)}
 /* 当日明细卡 */
 .zh-daycard{margin:0 0 12px}
 .zh-daycard .zh-dc-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 4px 8px}
@@ -8245,8 +8348,9 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
 .zh-daycard .zh-dc-empty{font-size:12px;color:var(--muted);padding:6px 0}
 /* 当日明细二级页（背景虚化） */
 .zh-dpmask{position:fixed;inset:0;z-index:300;display:flex;align-items:flex-end;justify-content:center;touch-action:none;
-  background:rgba(15,23,42,.30);-webkit-backdrop-filter:blur(14px) saturate(130%);backdrop-filter:blur(14px) saturate(130%);
-  opacity:0;visibility:hidden;transition:opacity .28s ease,visibility 0s linear .28s}
+  overscroll-behavior:contain;
+  background:radial-gradient(120% 80% at 50% 100%,rgba(15,23,42,.34),rgba(15,23,42,.5));
+  opacity:0;visibility:hidden;transition:opacity .24s ease,visibility 0s linear .24s}
 .zh-dpmask.open{opacity:1;visibility:visible;transition:opacity .28s ease,visibility 0s}
 .zh-dppage{width:100%;max-width:520px;max-height:86vh;display:flex;flex-direction:column;border-radius:28px 28px 0 0;border:1px solid var(--border);border-bottom:0;
   background:linear-gradient(170deg,var(--surface-strong,var(--surface)),var(--surface));
@@ -8261,7 +8365,7 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
 .zh-dp-title{font-size:16px;font-weight:850;color:var(--text)}
 .zh-dp-sub{font-size:11.5px;color:var(--muted);font-weight:650;margin-top:2px}
 .zh-dp-add{width:34px;height:34px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:20px;display:grid;place-items:center;box-shadow:0 8px 18px var(--accent-soft);flex:none}
-.zh-dp-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 14px 8px;touch-action:pan-y;flex:1}
+.zh-dp-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 14px 8px;touch-action:pan-y;overscroll-behavior:contain;flex:1}
 .zh-dp-body .item-list{border-radius:20px;background:var(--surface-strong,var(--surface));box-shadow:0 6px 18px rgba(15,23,42,.06)}
 .zh-dp-body .empty{background:var(--surface2);border-radius:18px}
 .zh-dp-sum{display:flex;gap:8px;margin:2px 0 10px}
@@ -8270,7 +8374,7 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
 .zh-dp-chip .v{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
 .zh-dp-chip .v.expense{color:var(--expense)}
 .zh-dp-chip .v.income{color:var(--income)}
-body.zh-dp-open{overflow:hidden}
+body.zh-dp-open{}
 body.zh-dp-open .modal-mask{z-index:400}
 body.zh-dp-open .toast{z-index:430}
 /* 统计页可视化 */
@@ -8300,7 +8404,7 @@ body.zh-dp-open .toast{z-index:430}
 .zh-dpmask{padding:0!important;animation:none!important}
 .zh-dpmask.closing{opacity:0;visibility:visible;transition:opacity .22s ease,visibility 0s linear .22s}
 .zh-dpmask.closing .zh-dppage{transform:translate3d(0,100%,0);transition:transform .24s cubic-bezier(.4,0,1,1)}
-html[data-shell="1"] .zh-dpmask{-webkit-backdrop-filter:blur(14px) saturate(130%)!important;backdrop-filter:blur(14px) saturate(130%)!important}
+html[data-shell="1"] .zh-dpmask{background:radial-gradient(120% 80% at 50% 100%,rgba(15,23,42,.36),rgba(15,23,42,.54))!important}
 /* 可视化卡片可点击 + 明细页行样式 */
 .zh-viz{cursor:pointer;transition:transform .16s var(--ease)}
 .zh-viz:active{transform:scale(.985)}
@@ -8339,10 +8443,12 @@ html[data-shell="1"] .zh-dpmask{-webkit-backdrop-filter:blur(14px) saturate(130%
 .zh-ball-drop{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;opacity:0;pointer-events:none;
   background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9),rgba(255,255,255,0) 55%),linear-gradient(160deg,var(--accent2),var(--accent))}
 html[data-motion="off"] .zh-ball{display:none!important}
-/* 二级页/明细页打开时：收起悬浮按钮、暂停底层动画，避免整屏虚化反复重算 */
+/* 二级页/明细页打开时：收起悬浮按钮，并把两层装饰特效整块藏起来。
+   别用 animation-play-state 去暂停 #zdFx / #zdGf 的所有后代：那是成百上千个节点，
+   安卓 WebView 会触发整树样式重算 + 逐节点暂停动画 → 打开明细页时整页卡住不动。 */
 body.zh-dp-open #zdFab{opacity:0!important;pointer-events:none!important}
-body.zh-dp-open :is(#zdFx *,#zdGf *,.ambient *,.orb,.brand-badge,#zdFab svg,.card::after,.btn-primary::after){animation-play-state:paused!important}
-html[data-perf="low"] .zh-dpmask{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(15,23,42,.52)!important}
+body.zh-dp-open :is(#zdFx,#zdGf,.ambient){display:none!important}
+html[data-perf="low"] .zh-dpmask{background:rgba(15,23,42,.52)!important}
 </style>
 <script id="zh-art-js">
 (function(){
@@ -8390,12 +8496,28 @@ html[data-perf="low"] .zh-dpmask{-webkit-backdrop-filter:none!important;backdrop
         if(k===sel) els[k].classList.add('zh-today'); else els[k].classList.remove('zh-today');
       }
     }
+    /* 「回到今天」：选中今天那一格并让刻度尺滚到正中 */
+    var todayIdx=-1;
+    function syncTodayBtn(){
+      var b=document.getElementById('zhTodayBtn'); if(!b) return;
+      if(todayIdx<0) todayIdx=days.indexOf(todayS);
+      b.classList.toggle('on', todayIdx>=0 && sel!==todayIdx);
+    }
+    function zhGoToday(){
+      if(todayIdx<0) todayIdx=days.indexOf(todayS);
+      if(todayIdx<0) return;
+      if(sel!==todayIdx) setSel(todayIdx, true);
+      else setOff(cellCenter(todayIdx), true);
+      syncTodayBtn();
+      try{ if(typeof vibrate==='function') vibrate(); }catch(e){}
+    }
     var lastVib=0;
     function setSel(i, animate){
       if(i<0) i=0; if(i>days.length-1) i=days.length-1;
       var changed = i!==sel;
       sel=i;
       markSel();
+      syncTodayBtn();
       if(animate) setOff(cellCenter(sel), true);
       if(changed){
         zhRenderDay();
@@ -8476,16 +8598,17 @@ html[data-perf="low"] .zh-dpmask{-webkit-backdrop-filter:none!important;backdrop
       dpDate = dsOverride || days[sel];
       var idx=days.indexOf(dpDate);
       if(idx>=0 && idx!==sel){
-        sel=idx; markSel(); setOff(cellCenter(sel), false);
+        sel=idx; markSel(); syncTodayBtn(); setOff(cellCenter(sel), false);
         try{ var di=document.getElementById('date'); if(di) di.value=dpDate; }catch(e){}
       }
       zhRenderDayPage();
       dayMask.classList.remove('hidden','closing');
-      void dayMask.offsetWidth;
-      dayMask.classList.add('open');
       dayMask.setAttribute('aria-hidden','false');
-      document.body.classList.add('zh-dp-open');
       dpOpen=true;
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){ if(dpOpen) try{ dayMask.classList.add('open'); }catch(e){} });
+      });
+      document.body.classList.add('zh-dp-open');
       try{ if(typeof vibrate==='function') vibrate(); }catch(e){}
     }
     function zhCloseDay(){
@@ -8515,7 +8638,7 @@ html[data-perf="low"] .zh-dpmask{-webkit-backdrop-filter:none!important;backdrop
     window.ZH_OPEN_DAY=function(ds){ zhOpenDay(ds); };
     window.ZH_OPEN_TODAY=function(){
       var idx=days.indexOf(todayS);
-      if(idx>=0 && idx!==sel){ sel=idx; markSel(); setOff(cellCenter(sel), false); zhRenderDay(); }
+      if(idx>=0 && idx!==sel){ sel=idx; markSel(); syncTodayBtn(); setOff(cellCenter(sel), false); zhRenderDay(); }
       zhOpenDay(todayS);
     };
     window.ZH_DAY_OPEN=function(){ return dpOpen; };
@@ -8538,6 +8661,9 @@ html[data-perf="low"] .zh-dpmask{-webkit-backdrop-filter:none!important;backdrop
       });
       zhRenderDay();
       try{ var di=document.getElementById('date'); if(di && !di.value) di.value=days[sel]; }catch(e){}
+      var tbtn=document.getElementById('zhTodayBtn');
+      if(tbtn) tbtn.onclick=zhGoToday;
+      syncTodayBtn();
       /* 卡片 → 二级页 */
       if(card){
         card.setAttribute('role','button');
@@ -8798,11 +8924,12 @@ html[data-perf="low"] .zh-dpmask{-webkit-backdrop-filter:none!important;backdrop
       if(!vizMask) return;
       zhRenderVizPage(kind);
       vizMask.classList.remove('hidden','closing');
-      void vizMask.offsetWidth;
-      vizMask.classList.add('open');
       vizMask.setAttribute('aria-hidden','false');
-      document.body.classList.add('zh-dp-open');
       vizOpen=true;
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){ if(vizOpen) try{ vizMask.classList.add('open'); }catch(e){} });
+      });
+      document.body.classList.add('zh-dp-open');
       try{ if(typeof vibrate==='function') vibrate(); }catch(e){}
     }
     function zhCloseViz(){
