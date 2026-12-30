@@ -56,7 +56,7 @@ python -m http.server 5173
   - TWA 只认**域名根目录**的 `/.well-known/assetlinks.json`，所以单独建了用户主页仓库 `zhudan112/zhudan112.github.io` 放这个文件（并把根路径跳转到 `/ledger/`）
   - 该仓库带 `.nojekyll` 与 `_config.yml`（`include: [.well-known]`），否则 Pages 的 Jekyll 会把点开头的目录过滤掉（404）
   - 换了签名密钥必须同步更新指纹，否则会退化成带地址栏的 Custom Tab
-- 包名 `io.github.zhudan112.ledger`，入口 `com.google.androidbrowserhelper.trusted.LauncherActivity`（竖屏、启动闪屏用 `icon-512.png`、`autoVerify` 接管 `/ledger` 链接）
+- 包名 `io.github.zhudan112.ledger`，入口 `io.github.zhudan112.ledger.MainActivity`（继承 `androidbrowserhelper` 的 `LauncherActivity`，v1.2.0 起负责崩溃弹窗/日志、启动失败自动改用浏览器打开、URL 附带 `?shell=<版本>`；竖屏、启动闪屏用 `icon-512.png`、`autoVerify` 接管 `/ledger` 链接、`<queries>` 声明包可见性）
 
 ## 数据与隐私
 
