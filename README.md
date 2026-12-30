@@ -39,6 +39,23 @@ python -m http.server 5173
 
 仓库根目录就是站点根目录，开启 GitHub Pages（Settings → Pages → Branch: main / root）即可在线访问并安装为 PWA。
 
+## 安卓 TWA 壳（可选）
+
+仓库里带一个 Trusted Web Activity（TWA）安卓壳 `twa/`，由 GitHub Actions 自动构建签名 APK 并发布到 Releases：
+
+- 下载安装：Release `twa-v1.0.0` → `zhudan-ledger-twa-1.0.0.apk`
+  <https://github.com/zhudan112/ledger/releases/download/twa-v1.0.0/zhudan-ledger-twa-1.0.0.apk>
+- 打开后全屏加载 `https://zhudan112.github.io/ledger/`，没有地址栏；它跑在 Chrome 内核里，和 Chrome 中打开的是同一个站点、共用同一份数据（`localStorage`）
+- 工作流：`.github/workflows/twa.yml`，`twa/**` 或 `icon-512.png` 变更时自动跑，也可以在 Actions 页手动 `Run workflow`
+  - 首次运行用 `keytool` 生成签名密钥 `twa/app/keystore.jks` 并自动提交（口令 / 别名写在 `twa/app/build.gradle`，仅供私人发布；要分发给别人请改存仓库 Secret）
+  - 同时把证书 SHA-256 写入 `twa/fingerprint.txt`
+  - 工具链：AGP 8.5.2 + Gradle 8.7 + compileSdk 34 + JDK 17 + `androidbrowserhelper:2.5.0`，并用 `kotlin-bom:1.9.24` 对齐 kotlin-stdlib
+- 数字资产链接：<https://zhudan112.github.io/.well-known/assetlinks.json>
+  - TWA 只认**域名根目录**的 `/.well-known/assetlinks.json`，所以单独建了用户主页仓库 `zhudan112/zhudan112.github.io` 放这个文件（并把根路径跳转到 `/ledger/`）
+  - 该仓库带 `.nojekyll` 与 `_config.yml`（`include: [.well-known]`），否则 Pages 的 Jekyll 会把点开头的目录过滤掉（404）
+  - 换了签名密钥必须同步更新指纹，否则会退化成带地址栏的 Custom Tab
+- 包名 `io.github.zhudan112.ledger`，入口 `com.google.androidbrowserhelper.trusted.LauncherActivity`（竖屏、启动闪屏用 `icon-512.png`、`autoVerify` 接管 `/ledger` 链接）
+
 ## 数据与隐私
 
 所有账目保存在浏览器 `localStorage`（键名 `ledger_db_v9`），不会上传到任何服务器。换设备或清理浏览器数据前，请先在「我的 → 数据与备份」导出 JSON。
@@ -59,6 +76,14 @@ python -m http.server 5173
 ## 更新日志
 
 ## 更新日志
+
+### 2026-12-30 安卓 TWA 壳 v1.0.0（GitHub Actions 自动构建）
+
+- 新增 `twa/`（Trusted Web Activity 安卓工程）与 `.github/workflows/twa.yml`：Actions 用 JDK 17 + Gradle 8.7 + compileSdk 34 构建签名 release APK，自动发 `twa-v1.0.0` Release（APK 约 2.6MB + `fingerprint.txt`）
+- 首次运行自动用 `keytool` 生成签名密钥 `twa/app/keystore.jks`（RSA 2048 / 10000 天）并提交，证书 SHA-256 写入 `twa/fingerprint.txt`
+- 新建用户主页仓库 `zhudan112/zhudan112.github.io`：`.well-known/assetlinks.json`（绑定包名 `io.github.zhudan112.ledger` 与签名指纹）+ 根路径跳 `/ledger/` + `.nojekyll` / `_config.yml` 让点目录可访问
+- 入口 `com.google.androidbrowserhelper.trusted.LauncherActivity`：默认 URL `https://zhudan112.github.io/ledger/`、竖屏、闪屏图标 `icon-512.png`、`autoVerify` 接管 `/ledger` 链接；网页本体未改动（`APP_VERSION` 仍为 `2026.12.25.44`，`sw.js` 仍为 `zhudan-pwa-v57`）
+- 修复构建问题：去掉失效的 `android-actions/setup-android`（其 `tools` 包已下线）改用 runner 自带 `sdkmanager`；用 `kotlin-bom:1.9.24` 解决 `kotlin-stdlib` 重复类
 
 ### 2026-12-25 修复版（四十四）：三大系列全方位升级 + 3 个新超级系列（17 款）
 
