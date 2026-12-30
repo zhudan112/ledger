@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zhudan-pwa-v58';
+const CACHE_NAME = 'zhudan-pwa-v59';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './patterns.js', './art2.js'];
 const NET_TIMEOUT = 3500;
 
@@ -34,6 +34,8 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // 带 zd_nocache=1 的请求（如壳版本检查 shell-version.json）直连网络，不进缓存
+  if (url.searchParams && url.searchParams.get('zd_nocache')) return;
 
   const isNav = request.mode === 'navigate';
   const key = isNav ? './index.html' : request;

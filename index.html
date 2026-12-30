@@ -896,8 +896,10 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
     <div class="ver-row">
       <span>猪蛋记账 <b id="appVer">v—</b></span>
       <button class="chip-btn" id="checkUpdateBtn" type="button">检查更新</button>
+      <button class="chip-btn hidden" id="shellUpdateBtn" type="button">壳新版</button>
     </div>
     <div class="desc" id="errTip" style="display:none;margin:6px 4px 0;font-size:11px;color:var(--expense)"></div>
+    <div class="desc hidden" id="shellTip" style="margin:6px 4px 0;font-size:11px;color:var(--expense);word-break:break-all"></div>
   </div>
 </div>
 
@@ -1424,7 +1426,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.30.45';
+const APP_VERSION='2026.12.30.46';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -7843,6 +7845,48 @@ body{padding-bottom:calc(96px + var(--zd-bot))}
     var _ap=window.applySettings;
     if(typeof _ap==='function'){ window.applySettings=function(){ var r=_ap.apply(this,arguments); notifyShell(); return r; }; }
     notifyShell();
+  }catch(e){}
+})();
+</script>
+<script id="zd-shell-js">
+(function(){
+  try{
+    var q=null; try{ q=new URLSearchParams(location.search); }catch(e){}
+    var sv=q&&q.get?q.get('shell'):'';
+    if(sv){ try{ localStorage.setItem('zd_shell_ver',sv); }catch(e){} }
+    var cr=q&&q.get?q.get('crash'):'';
+    if(cr){ try{ localStorage.setItem('zd_shell_crash',cr); }catch(e){} }
+    function cmp(a,b){
+      a=String(a||'').replace(/[^0-9.]/g,''); b=String(b||'').replace(/[^0-9.]/g,'');
+      var x=a.split('.'), y=b.split('.');
+      for(var i=0;i<Math.max(x.length,y.length);i++){
+        var n=parseInt(x[i]||'0',10)||0, m=parseInt(y[i]||'0',10)||0;
+        if(n!==m) return n>m?1:-1;
+      }
+      return 0;
+    }
+    var crash=''; try{ crash=localStorage.getItem('zd_shell_crash')||''; }catch(e){}
+    if(crash){
+      var tip=document.getElementById('shellTip');
+      if(tip){ tip.textContent='上次启动异常：'+crash; tip.classList.remove('hidden'); }
+    }
+    var cur=''; try{ cur=localStorage.getItem('zd_shell_ver')||''; }catch(e){}
+    if(!cur) return;
+    fetch('./shell-version.json?zd_nocache=1&t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+      if(!d||!d.versionName) return;
+      if(cmp(d.versionName,cur)<=0) return;
+      var btn=document.getElementById('shellUpdateBtn');
+      if(btn){
+        btn.textContent='壳新版 v'+d.versionName+' ↓';
+        btn.classList.remove('hidden');
+        btn.onclick=function(e){ e.stopPropagation(); try{ location.href=d.apk; }catch(_){} };
+      }
+      var seen=''; try{ seen=localStorage.getItem('zd_shell_prompted')||''; }catch(e){}
+      if(seen!==d.versionName){
+        try{ localStorage.setItem('zd_shell_prompted',d.versionName); }catch(e){}
+        try{ if(typeof toast==='function') toast('壳有新版本 v'+d.versionName+'，可在「我的」下载'); }catch(e){}
+      }
+    }).catch(function(){});
   }catch(e){}
 })();
 </script>

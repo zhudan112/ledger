@@ -43,8 +43,9 @@ python -m http.server 5173
 
 仓库里带一个 Trusted Web Activity（TWA）安卓壳 `twa/`，由 GitHub Actions 自动构建签名 APK 并发布到 Releases：
 
-- 下载安装：Release `twa-v1.1.0` → `zhudan-ledger-twa-1.1.0.apk`
-  <https://github.com/zhudan112/ledger/releases/download/twa-v1.1.0/zhudan-ledger-twa-1.1.0.apk>
+- 下载安装（固定地址，永远是最新壳）：`zhudan-ledger-twa.apk`
+  <https://github.com/zhudan112/ledger/releases/latest/download/zhudan-ledger-twa.apk>
+- 壳内：「我的」页底部会对比 `shell-version.json`，发现新壳会显示「壳新版 vX ↓」按钮并 Toast 提示（新窗口下载 APK 覆盖安装即可）
 - 打开后全屏加载 `https://zhudan112.github.io/ledger/`，没有地址栏；它跑在 Chrome 内核里，和 Chrome 中打开的是同一个站点、共用同一份数据（`localStorage`）
 - v1.1.0 起是**沉浸全屏**（`DISPLAY_MODE=immersive`）：状态栏、导航条默认隐藏，从屏幕上/下边缘滑动可临时呼出；网页侧用 `zd-edge-css` 的安全区变量（`--zd-top` / `--zd-bot`）自动避让刘海与手势区
 - 工作流：`.github/workflows/twa.yml`，`twa/**` 或 `icon-512.png` 变更时自动跑，也可以在 Actions 页手动 `Run workflow`
@@ -77,6 +78,19 @@ python -m http.server 5173
 ## 更新日志
 
 ## 更新日志
+
+### 2026-12-30 修复版（四十六）：修复「一打开就闪退」+ 壳更新提示
+
+- **修复闪退（安卓壳 v1.2.0）**：
+  - `AndroidManifest.xml` 补上 Android 11+ 必需的 `<queries>`（`VIEW https` + `CustomTabsService`）——缺它时 `TwaProviderPicker` 可能看不见任何浏览器，回退到不可用的 Custom Tabs 通道直接抛出异常闪退
+  - 把写错的 `FALLBACK_BEHAVIOR` 改成库真正认识的 `FALLBACK_STRATEGY=customtabs`
+  - 新增 `MainActivity extends LauncherActivity`：`shouldLaunchImmediately=false` 后自己接管启动
+    - `Thread.setDefaultUncaughtExceptionHandler` 把任何未处理异常写进 `last_crash.txt`；下次启动用弹窗展示（可「复制并继续」），并把摘要经 `?crash=` 带到网页，显示在「我的」页方便截图反馈
+    - `launchTwa()` 包 try/catch，抛异常 / 9 秒未唤起浏览器（看门狗）→ 自动 `ACTION_VIEW` 用系统浏览器打开站点，不再“闪一下回桌面”
+- **壳更新提示**：
+  - 壳启动 URL 追加 `?shell=<versionName>`；网页新增 `<script id="zd-shell-js">` 读取并记到 `localStorage.zd_shell_ver`，再对比 `shell-version.json?t=…`（`versionName` 更大时）→ 「我的」页版本行出现「壳新版 vX ↓」按钮（跳 `releases/latest/download/zhudan-ledger-twa.apk`）+ 一次性 Toast
+  - 工作流输出文件名固定为 `zhudan-ledger-twa.apk`（tag 仍是 `twa-v1.2.0`），Release 说明里给出固定最新下载地址
+- 网页端 `#shellUpdateBtn` / `#shellTip` 两个元素；自检 `?test=1` ALL PASS (12)；`APP_VERSION` → `2026.12.30.46`，`sw.js` → `zhudan-pwa-v59`
 
 ### 2026-12-30 修复版（四十五）：全面屏沉浸壳 + 安全区适配
 

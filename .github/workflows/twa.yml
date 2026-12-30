@@ -75,7 +75,7 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p out
-          cp twa/app/build/outputs/apk/release/app-release.apk out/zhudan-ledger-twa-1.1.0.apk
+          cp twa/app/build/outputs/apk/release/app-release.apk out/zhudan-ledger-twa.apk
           cp twa/fingerprint.txt out/fingerprint.txt
 
       - uses: actions/upload-artifact@v4
@@ -86,16 +86,17 @@ jobs:
       - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: twa-v1.1.0
-          name: 猪蛋记账 TWA 壳 v1.1.0
+          tag_name: twa-v1.2.0
+          name: 猪蛋记账 TWA 壳 v1.2.0
           body: |
             猪蛋记账的 Trusted Web Activity (TWA) 安卓壳。
 
             - 安装后全屏加载 https://zhudan112.github.io/ledger/ ，无地址栏
             - 运行在 Chrome 内核里，与 Chrome 中打开的是同一份站点数据（localStorage 共用）
-            - v1.1.0：DISPLAY_MODE=immersive 沉浸全屏（状态栏 / 导航条自动隐藏，边缘滑出），补齐深色状态栏 / 导航栏配色，配合网页 zd-edge-css 的 safe-area 适配
+            - v1.2.0：MainActivity 子类接管启动 —— 崩溃弹窗 + 日志（复制发我）、启动失败/9 秒超时自动改用系统浏览器打开、`<queries>` 包可见性修复、启动 URL 带 `?shell=1.2.0` 供网页提示壳更新
+            - 固定下载地址（永远最新）：https://github.com/zhudan112/ledger/releases/latest/download/zhudan-ledger-twa.apk
             - fingerprint.txt 是签名证书 SHA-256，用于 https://zhudan112.github.io/.well-known/assetlinks.json
           files: |
-            out/zhudan-ledger-twa-1.1.0.apk
+            out/zhudan-ledger-twa.apk
             out/fingerprint.txt
           fail_on_unmatched_files: true

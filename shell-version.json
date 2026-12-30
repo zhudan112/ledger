@@ -1,0 +1,7 @@
+{
+  "name": "猪蛋记账 TWA 壳",
+  "versionName": "1.2.0",
+  "versionCode": 3,
+  "apk": "https://github.com/zhudan112/ledger/releases/latest/download/zhudan-ledger-twa.apk",
+  "notes": "启动异常保护（崩溃弹窗/日志）+ 启动失败自动改用浏览器打开 + 包可见性 queries 修复 + 壳更新提示"
+}
