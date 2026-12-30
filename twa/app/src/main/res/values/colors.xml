@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="theme_color">#EEF2FF</color>
+    <color name="theme_color_dark">#0C0D11</color>
     <color name="splash_bg">#EEF2FF</color>
 </resources>

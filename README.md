@@ -43,9 +43,10 @@ python -m http.server 5173
 
 仓库里带一个 Trusted Web Activity（TWA）安卓壳 `twa/`，由 GitHub Actions 自动构建签名 APK 并发布到 Releases：
 
-- 下载安装：Release `twa-v1.0.0` → `zhudan-ledger-twa-1.0.0.apk`
-  <https://github.com/zhudan112/ledger/releases/download/twa-v1.0.0/zhudan-ledger-twa-1.0.0.apk>
+- 下载安装：Release `twa-v1.1.0` → `zhudan-ledger-twa-1.1.0.apk`
+  <https://github.com/zhudan112/ledger/releases/download/twa-v1.1.0/zhudan-ledger-twa-1.1.0.apk>
 - 打开后全屏加载 `https://zhudan112.github.io/ledger/`，没有地址栏；它跑在 Chrome 内核里，和 Chrome 中打开的是同一个站点、共用同一份数据（`localStorage`）
+- v1.1.0 起是**沉浸全屏**（`DISPLAY_MODE=immersive`）：状态栏、导航条默认隐藏，从屏幕上/下边缘滑动可临时呼出；网页侧用 `zd-edge-css` 的安全区变量（`--zd-top` / `--zd-bot`）自动避让刘海与手势区
 - 工作流：`.github/workflows/twa.yml`，`twa/**` 或 `icon-512.png` 变更时自动跑，也可以在 Actions 页手动 `Run workflow`
   - 首次运行用 `keytool` 生成签名密钥 `twa/app/keystore.jks` 并自动提交（口令 / 别名写在 `twa/app/build.gradle`，仅供私人发布；要分发给别人请改存仓库 Secret）
   - 同时把证书 SHA-256 写入 `twa/fingerprint.txt`
@@ -76,6 +77,16 @@ python -m http.server 5173
 ## 更新日志
 
 ## 更新日志
+
+### 2026-12-30 修复版（四十五）：全面屏沉浸壳 + 安全区适配
+
+- **安卓壳 v1.1.0（沉浸全屏）**：`twa/app/src/main/AndroidManifest.xml` 新增 `android.support.customtabs.trusted.DISPLAY_MODE=immersive`，TWA 以沉浸模式运行，状态栏和导航条都自动隐藏（从上/下边缘滑动可临时呼出），不再出现黑色状态栏条和底部导航色带
+- 补齐深色模式配色参数 `STATUS_BAR_COLOR_DARK` / `NAVIGATION_BAR_COLOR_DARK`（`#0C0D11`），系统深色模式下不会再落回 Chrome 默认的黑色参数；`versionCode 2` / `versionName 1.1.0`，Actions 发布 `twa-v1.1.0`
+- **网页安全区适配**（新 `<style id="zd-edge-css">` + `<script id="zd-edge-js">`）：
+  - 定义 `--zd-top = max(env(safe-area-inset-top), var(--zd-sat))`、`--zd-bot = max(env(safe-area-inset-bottom), var(--zd-sab))`
+  - `.app` 顶部内边距、`.topbar` 吸顶偏移、`.sub-page-bar` 内边距、`body` 底部留白、`.tabbar` / `.toast` / `.modal-mask` / `.zd-sheet` / 键盘工具条 / `#zdFab` / `#zdBackBtn` / `#zdPerfHud` 全部改用它；普通浏览器里变量为 0，布局完全不变
+- **壳 ↔ 网页桥**：`window.ZD_SET_INSETS(top, bottom)` 供内嵌 WebView 壳注入系统栏高度；换肤时通过 `window.ZDShell.setTheme(dark, bg)` 上报当前主题深浅（为后续状态栏图标配色预留）
+- 自检 `?test=1` ALL PASS (12)；`APP_VERSION` → `2026.12.30.45`，`sw.js` → `zhudan-pwa-v58`
 
 ### 2026-12-30 安卓 TWA 壳 v1.0.0（GitHub Actions 自动构建）
 
