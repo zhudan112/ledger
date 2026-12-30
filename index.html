@@ -1478,7 +1478,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.30.57';
+const APP_VERSION='2026.12.30.58';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -5409,20 +5409,29 @@ html[data-theme] .orb{
     +'transition:opacity .22s ease,transform .46s cubic-bezier(.34,1.56,.64,1)}'
     +'#zdBackBtn.on{opacity:1;transform:none;pointer-events:auto}'
     +'#zdBackBtn.zd-down{transform:translate3d(0,2px,0) scale(.9);transition:transform .12s ease}'
-    /* 悬空水球：正圆 + 多点高光 + 底部反光 + 内阴影，靠 scale 挤压而不是改圆角（改圆角要重绘、还会发尖） */
+    /* 悬空水球：正圆 + 通透玻璃质感（中间几乎透明、边缘折射主题色、锐利高光 + 底部焦散），
+       靠 scale 挤压而不是改圆角（改圆角要重绘、还会发尖）。
+       background / box-shadow 各写两遍：先 rgba+accent-soft 兜底，再 color-mix 加强版。 */
     +'#zdBackBtn .zd-drop{position:relative;width:56px;height:56px;display:grid;place-items:center;border-radius:50%;'
     +'background-image:'
-    +'radial-gradient(circle at 30% 24%, rgba(255,255,255,.98) 0 5%, rgba(255,255,255,.55) 12%, rgba(255,255,255,0) 32%),'
-    +'radial-gradient(circle at 68% 30%, rgba(255,255,255,.72) 0 3%, rgba(255,255,255,0) 13%),'
-    +'radial-gradient(circle at 50% 118%, rgba(255,255,255,.55), rgba(255,255,255,0) 48%),'
-    +'radial-gradient(circle at 50% 46%, var(--accent2,#9b6bff) 0%, var(--accent,#4f7cff) 58%, rgba(255,255,255,.18) 100%);'
-    +'box-shadow:inset 0 4px 10px rgba(255,255,255,.6),inset 0 -10px 18px rgba(0,0,0,.22),inset 6px 6px 16px rgba(255,255,255,.2),'
-    +'0 14px 30px color-mix(in srgb, var(--accent,#4f7cff) 32%, transparent),0 3px 8px rgba(15,23,42,.2);'
+    +'radial-gradient(circle at 50% 48%, rgba(255,255,255,0) 42%, rgba(255,255,255,.06) 58%, var(--accent-soft,#4f7cff2e) 88%, var(--accent-soft,#4f7cff2e) 100%),'
+    +'radial-gradient(circle at 46% 40%, var(--accent-soft,#4f7cff2e), var(--accent-soft,#4f7cff2e) 100%),'
+    +'radial-gradient(58% 26% at 50% 94%, rgba(255,255,255,.72), rgba(255,255,255,0) 74%),'
+    +'radial-gradient(circle at 30% 22%, rgba(255,255,255,.98) 0 5%, rgba(255,255,255,.5) 12%, rgba(255,255,255,0) 30%),'
+    +'radial-gradient(circle at 70% 30%, rgba(255,255,255,.82) 0 2.5%, rgba(255,255,255,0) 12%);'
+    +'background-image:'
+    +'radial-gradient(circle at 50% 48%, rgba(255,255,255,0) 40%, rgba(255,255,255,.06) 56%, color-mix(in srgb, var(--accent,#4f7cff) 54%, transparent) 86%, color-mix(in srgb, var(--accent2,#9b6bff) 72%, transparent) 100%),'
+    +'radial-gradient(circle at 46% 40%, color-mix(in srgb, var(--accent2,#9b6bff) 30%, transparent), color-mix(in srgb, var(--accent,#4f7cff) 44%, transparent) 100%),'
+    +'radial-gradient(58% 26% at 50% 94%, rgba(255,255,255,.72), rgba(255,255,255,0) 74%),'
+    +'radial-gradient(circle at 30% 22%, rgba(255,255,255,.98) 0 5%, rgba(255,255,255,.5) 12%, rgba(255,255,255,0) 30%),'
+    +'radial-gradient(circle at 70% 30%, rgba(255,255,255,.82) 0 2.5%, rgba(255,255,255,0) 12%);'
+    +'box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6),inset 0 -10px 16px var(--accent-soft,#4f7cff2e),inset 0 8px 14px rgba(15,23,42,.1),inset 6px 6px 14px rgba(255,255,255,.22),0 14px 30px var(--accent-soft,#4f7cff2e),0 3px 8px rgba(15,23,42,.18);'
+    +'box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6),inset 0 -10px 16px color-mix(in srgb, var(--accent,#4f7cff) 34%, transparent),inset 0 8px 14px rgba(15,23,42,.1),inset 6px 6px 14px rgba(255,255,255,.22),0 14px 30px var(--accent-soft,#4f7cff2e),0 3px 8px rgba(15,23,42,.18);'
     +'animation:zdBackFloat 3.8s ease-in-out infinite;will-change:transform}'
     +'#zdBackBtn .zd-drop::after{content:"";position:absolute;inset:-10px;border-radius:50%;pointer-events:none;'
     +'border:2px solid rgba(255,255,255,.85);opacity:0;transform:scale(.8)}'
     +'#zdBackBtn.zd-ripple .zd-drop::after{animation:zdBackRipple .6s ease-out forwards}'
-    +'#zdBackBtn svg{position:relative;z-index:1;width:24px;height:24px;display:block;filter:drop-shadow(0 1px 2px rgba(15,23,42,.28))}'
+    +'#zdBackBtn svg{position:relative;z-index:1;width:24px;height:24px;display:block;filter:drop-shadow(0 1px 2px rgba(15,23,42,.42))}'
     +'@keyframes zdBackFloat{'
     +'0%,100%{transform:translate3d(0,0,0) scale(1,1) rotate(0deg)}'
     +'30%{transform:translate3d(0,-5px,0) scale(1.045,.955) rotate(2deg)}'
@@ -8335,23 +8344,44 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
 .zh-ball{position:fixed;left:50%;top:50%;width:104px;height:104px;margin:-52px 0 0 -52px;z-index:290;pointer-events:none}
 .zh-ball-glow{position:absolute;inset:-34%;border-radius:50%;opacity:0;pointer-events:none;
   background:radial-gradient(circle at 50% 50%, var(--accent-soft) 0%, rgba(255,255,255,0) 68%);will-change:transform,opacity}
+/* 水球本体：通透玻璃球 —— 中间几乎透明，靠边缘折射色 + 锐利高光 + 底部焦散塑形（之前是不透明实色，所以像塑料）
+   每条都写两遍：先写纯 rgba 兜底版，再写 color-mix 加强版（不支持的浏览器自动退回上一行）。 */
 .zh-ball-core{position:absolute;inset:0;border-radius:50%;opacity:0;
-  background:
-    radial-gradient(circle at 30% 24%, rgba(255,255,255,.98) 0 4%, rgba(255,255,255,.6) 10%, rgba(255,255,255,0) 30%),
-    radial-gradient(circle at 68% 30%, rgba(255,255,255,.7) 0 2.5%, rgba(255,255,255,0) 12%),
-    radial-gradient(circle at 50% 120%, rgba(255,255,255,.5), rgba(255,255,255,0) 46%),
-    radial-gradient(circle at 50% 46%, var(--accent2) 0%, var(--accent) 58%, rgba(255,255,255,.18) 100%);
+  background-image:
+    radial-gradient(circle at 50% 48%, rgba(255,255,255,0) 42%, rgba(255,255,255,.06) 58%, var(--accent-soft) 88%, var(--accent-soft) 100%),
+    radial-gradient(circle at 46% 40%, var(--accent-soft), var(--accent-soft) 100%),
+    radial-gradient(58% 26% at 50% 94%, rgba(255,255,255,.7), rgba(255,255,255,0) 74%),
+    radial-gradient(circle at 70% 30%, rgba(255,255,255,.85) 0 1.8%, rgba(255,255,255,0) 10%);
+  background-image:
+    radial-gradient(circle at 50% 48%, rgba(255,255,255,0) 38%, rgba(255,255,255,.07) 54%,
+      color-mix(in srgb, var(--accent) 62%, transparent) 82%,
+      color-mix(in srgb, var(--accent2) 80%, transparent) 100%),
+    radial-gradient(circle at 46% 40%, color-mix(in srgb, var(--accent2) 26%, transparent),
+      color-mix(in srgb, var(--accent) 34%, transparent) 100%),
+    radial-gradient(58% 26% at 50% 94%, rgba(255,255,255,.7), rgba(255,255,255,0) 74%),
+    radial-gradient(circle at 70% 30%, rgba(255,255,255,.85) 0 1.8%, rgba(255,255,255,0) 10%);
   box-shadow:
-    inset 0 6px 14px rgba(255,255,255,.55),
-    inset 0 -18px 30px rgba(0,0,0,.22),
-    inset 12px 10px 26px rgba(255,255,255,.2),
-    0 16px 40px var(--accent-soft),
-    inset 0 0 0 1px rgba(255,255,255,.28);
+    inset 0 0 0 1.5px rgba(255,255,255,.55),
+    inset 0 -14px 24px var(--accent-soft),
+    inset 0 12px 22px rgba(15,23,42,.10),
+    inset 8px 10px 22px rgba(255,255,255,.2),
+    0 14px 34px var(--accent-soft),
+    0 3px 10px rgba(15,23,42,.14);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255,255,255,.6),
+    inset 0 0 6px rgba(15,23,42,.10),
+    inset 0 -14px 24px color-mix(in srgb, var(--accent) 34%, transparent),
+    inset 0 12px 22px rgba(15,23,42,.10),
+    inset 8px 10px 22px rgba(255,255,255,.24),
+    0 14px 34px var(--accent-soft),
+    0 3px 10px rgba(15,23,42,.16);
   will-change:transform,opacity}
-.zh-ball-core::before{content:"";position:absolute;left:15%;top:11%;width:34%;height:26%;border-radius:50%;
-  background:radial-gradient(ellipse at 42% 36%, rgba(255,255,255,.98), rgba(255,255,255,0) 72%);transform:rotate(-16deg);opacity:.92}
-.zh-ball-core::after{content:"";position:absolute;left:18%;right:18%;bottom:6%;height:28%;border-radius:50%;
-  background:radial-gradient(ellipse at 50% 100%,rgba(255,255,255,.6),rgba(255,255,255,0) 74%);opacity:.8}
+/* 会晃的高光（JS 用 WAAPI 驱动 transform，跟着水球的挤压一起动） */
+.zh-ball-spec{position:absolute;left:15%;top:9%;width:38%;height:29%;border-radius:50%;opacity:0;pointer-events:none;
+  background:radial-gradient(ellipse at 40% 34%, rgba(255,255,255,.98), rgba(255,255,255,.32) 44%, rgba(255,255,255,0) 74%);
+  will-change:transform,opacity}
+.zh-ball-core::after{content:"";position:absolute;left:16%;right:16%;bottom:7%;height:26%;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 100%,rgba(255,255,255,.5),rgba(255,255,255,0) 76%);opacity:.7}
 .zh-ball-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--accent);opacity:0;will-change:transform,opacity}
 .zh-ball-drop{position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;opacity:0;pointer-events:none;
   background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9),rgba(255,255,255,0) 55%),linear-gradient(160deg,var(--accent2),var(--accent))}
@@ -8860,6 +8890,7 @@ html[data-motion="off"] .zh-ball{display:none!important}
       var glow=document.createElement('div'); glow.className='zh-ball-glow';
       var ring=document.createElement('div'); ring.className='zh-ball-ring';
       var core=document.createElement('div'); core.className='zh-ball-core';
+      var spec=document.createElement('i'); spec.className='zh-ball-spec'; core.appendChild(spec);
       wrap.appendChild(glow); wrap.appendChild(ring); wrap.appendChild(core);
       document.body.appendChild(wrap);
       var held=[];
@@ -8899,6 +8930,14 @@ html[data-motion="off"] .zh-ball{display:none!important}
             {transform:'scale(1)',opacity:.9,offset:.45},
             {transform:'scale(1.14)',opacity:.72}
           ],{duration:760,delay:170,easing:'cubic-bezier(.2,.9,.3,1)',fill:'both'}));
+          /* 高光跟着水球晃：像水在球里滚 */
+          held.push(spec.animate([
+            {transform:'translate(0,0) scale(.55) rotate(-14deg)',opacity:0,offset:0},
+            {transform:'translate(4%,6%) scale(1.02) rotate(-10deg)',opacity:.95,offset:.24},
+            {transform:'translate(-3%,3%) scale(.94) rotate(-6deg)',opacity:.88,offset:.48},
+            {transform:'translate(5%,9%) scale(1.04) rotate(-12deg)',opacity:.95,offset:.74},
+            {transform:'translate(-1%,4%) scale(.98) rotate(-8deg)',opacity:.9,offset:1}
+          ],{duration:760,delay:170,easing:'cubic-bezier(.25,.9,.3,1)',fill:'both'}));
         }
         /* ③ 破开：水球放大消失 + 溅出水珠 + 新卡片从中心弹回来 */
         setTimeout(function(){
@@ -8912,6 +8951,8 @@ html[data-motion="off"] .zh-ball{display:none!important}
             ],{duration:light?240:540,easing:'cubic-bezier(.22,.9,.3,1)',fill:'forwards'});
             glow.animate([{transform:'scale(1)',opacity:.7},{transform:'scale('+(light?1.7:2.9)+')',opacity:0}],
               {duration:light?260:520,easing:'cubic-bezier(.2,.8,.25,1)',fill:'forwards'});
+            spec.animate([{transform:'translate(0,0) scale(1)',opacity:.9},{transform:'translate(24%,-32%) scale(.35)',opacity:0}],
+              {duration:light?200:420,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'});
             ring.animate([{transform:'scale(1)',opacity:.55},{transform:'scale('+(light?2.2:3.9)+')',opacity:0}],
               {duration:light?300:660,easing:'cubic-bezier(.2,.8,.25,1)',fill:'forwards'});
             if(!light){
