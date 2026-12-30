@@ -86,6 +86,20 @@ python -m http.server 5173
 
 ## 更新日志
 
+### 2026-12-30 修复版（五十三）：修复二级页按返回弹「退出确认」+ 统计图表可点进分析页 + 账本切换汇聚动画 + 悬浮按钮改「快捷记一笔」
+
+- **修复返回键 bug**：`#zhDayMask` 与新增 `#zhVizMask` 并入应用 `.modal-mask` 体系（`class="modal-mask zh-dpmask hidden"`），删掉自建的 `history.pushState/popstate`：
+  - 打开时移除 `hidden` → 应用的 `getDepth()` 自动计入一层并补历史哨兵；系统返回走应用 popstate 逻辑 `closeModalAnimated(mask)`（加 `.closing` → 我们的 CSS 淡出 + 面板下滑 → 加 `.hidden`），**不再误弹「要退出猪蛋记账吗？」**
+  - MutationObserver 监听 `hidden` 复位 `dpOpen`/`body.zh-dp-open`；`html[data-shell]` 里为 `.zh-dpmask` 单独保留虚化 blur
+- **统计图表可点击 → 明细分析二级页**（两张 viz 卡加 `data-viz="pace|week"`，`#zhVizMask` 同一套虚化 + 底部弹层）：
+  - **节奏分析**：合计 / 日均 / 最高三格 + 按金额排序的周期排行（进度条 + 占比，月/周范围带日期，点某天 → 关闭后打开那天的当日明细）+ 洞察（几个周期有消费、最高占多少、本月按当前日均外推全月）
+  - **星期分析**：合计 / 笔数 / 最多星期 + 周一~周日 7 行（进度条 + 占比 + 今天标记）+ 洞察（工作日 vs 周末占比、平均每笔）
+  - 遮罩点击 / Esc / 系统返回都可关闭
+- **账本切换动画**：包 `window.switchBook` —— 可见卡片逐张 `translate3d` 向屏幕中心汇聚缩小淡出（430ms 错峰）→ 中心弹出**玻璃球**（`--accent/--accent2` 主题色径向渐变 + 高光，随皮肤变色）→ 覆盖期间执行切书渲染 → 新卡片从球心向四周扩散弹入（520ms 错峰）→ 玻璃球放大淡出；`motion=off` / 减少动效直接切；全程只动 transform/opacity
+- **悬浮返回按钮改造**：`#zdFab` 改为 **「＋ 快捷记一笔」**（常驻，弹窗/二级页打开时自动隐藏）：轻点 → 回首页、滚到记账区并聚焦金额；**长按 → 打开今日明细二级页**；右边缘左滑返回手势保留
+- 自检 `?test=1` ALL PASS (12)；headless 验证：打开当日页 → 派发 popstate → 遮罩隐藏、body 解锁、`#exitModal` 保持 hidden；viz 卡点击 → 打开/标题/行数 → popstate 关闭；`switchBook` 期间 `.zh-ball` 出现、结束后移除且 `DB.activeBook` 已切
+- `APP_VERSION` → `2026.12.30.53`，`sw.js` → `zhudan-pwa-v66`
+
 ### 2026-12-30 修复版（五十二）：刻度尺震动 + 当日卡固定尺寸可点进二级页（背景虚化）+ 统计页可视化升级
 
 - **刻度尺震动**：拖动/点选切换日期时调用 `vibrate()`（尊重「震动反馈」开关；36ms 节流；壳内 `VIBRATE` 权限已声明）
