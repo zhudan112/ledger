@@ -86,6 +86,17 @@ python -m http.server 5173
 
 ## 更新日志
 
+### 2026-12-30 修复版（四十九）：真·丝滑 —— 冻结 SVG 场景逐帧动画，改整层超慢漂移（慢而稳）
+
+- 定位「整页一起掉帧」的主因：主题手绘场景（`#zdFx` / `#zdGf`）里每个花瓣/气泡/雨滴各自带 `animation`，而 SVG 子元素动画在 WebView 里无法独立走合成器 → 每一帧都要重绘整张全屏 SVG
+- 壳内（`html[data-shell="1"]` 且非「全特效」档）：
+  - `#zdFx *` / `#zdGf *` 的 `animation` 全部冻结（手绘构图完整保留）
+  - 改为整层单合成层「优雅慢漂移」：`#zdFx{animation:zdSlowDrift 52s ease-in-out infinite alternate;will-change:transform}`（`translate3d(0,±1.1%) scale(1.008→1.022)`），`#zdGf` 用 `zdSlowDrift2 64s` 横纵微移 —— 全程只动 transform
+  - `#zdTabPill` 只过渡 `transform/opacity`（原来 `width/height/top` 过渡每帧触发布局）
+  - 图标 `drop-shadow` 滤镜关掉；`.empty::before` / `.fav-empty::before` 动画关掉
+- 「性能模式」行新增 **「帧率」** 按钮（`#hudBtn`）：开关帧率 HUD（`localStorage.zd_hud`，等价 `?perf=1`），可直接看 FPS / 长帧 / 当前档位；想恢复完整场景动画把性能模式选「全特效」即可（壳内冻结规则不再生效）
+- 自检 `?test=1` ALL PASS (12)；`APP_VERSION` → `2026.12.30.49`，`sw.js` → `zhudan-pwa-v62`
+
 ### 2026-12-30 修复版（四十八）：WebView 壳「丝滑包」—— 去掉每帧重算的模糊与常驻微动效
 
 - 壳内识别（UA 带 `ZhudanShell/` 或 `window.ZDShell`）→ `html[data-shell="1"]`，新增 `<style id="zd-smooth-css">` + `<script id="zd-smooth-js">`：

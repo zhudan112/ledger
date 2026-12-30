@@ -973,7 +973,7 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
       <div class="setting-row"><div><div>自定义背景</div><div class="desc">覆盖当前皮肤背景色</div></div><div style="display:flex;align-items:center;gap:8px"><input type="color" id="myBg" value="#eef2ff"><button class="chip-btn" id="resetBg">恢复</button></div></div>
       <div class="setting-row"><div><div>暗纹纹理</div><div class="desc">叠加在当前皮肤上的细纹</div></div><div class="chip-group" id="myMat"><button class="chip-btn" data-m="none">无</button><button class="chip-btn" data-m="lines">细纹</button><button class="chip-btn" data-m="dots">点阵</button><button class="chip-btn" data-m="grid">网格</button></div></div>
       <div class="setting-row"><div><div>动效强度</div><div class="desc">关闭 / 标准 / 灵动 / Q弹</div></div><div class="chip-group" id="motionGroup"><button class="chip-btn" data-mo="off">关闭</button><button class="chip-btn" data-mo="std">标准</button><button class="chip-btn" data-mo="lively">灵动</button><button class="chip-btn" data-mo="bouncy">Q弹</button></div></div>
-      <div class="setting-row"><div><div>性能模式</div><div class="desc">自动 / 流畅 / 均衡 / 全特效（自动按机型与帧率切换，低配会自动冻结皮肤动画）</div></div><div class="chip-group" id="perfGroup"><button class="chip-btn" data-pf="auto">自动</button><button class="chip-btn" data-pf="low">流畅</button><button class="chip-btn" data-pf="mid">均衡</button><button class="chip-btn" data-pf="high">全特效</button></div></div>
+      <div class="setting-row"><div><div>性能模式</div><div class="desc">自动 / 流畅 / 均衡 / 全特效（自动按机型与帧率切换，低配会自动冻结皮肤动画）</div></div><div class="chip-group" id="perfGroup"><button class="chip-btn" data-pf="auto">自动</button><button class="chip-btn" data-pf="low">流畅</button><button class="chip-btn" data-pf="mid">均衡</button><button class="chip-btn" data-pf="high">全特效</button><button class="chip-btn" id="hudBtn" type="button">帧率</button></div></div>
       <div class="setting-row"><div><div>按钮风格</div><div class="desc">自动 / 卡通 / 像素 / 霓虹 / 拟物 / 线稿</div></div><div class="chip-group" id="styleGroup"><button class="chip-btn" data-st="auto">自动</button><button class="chip-btn" data-st="cartoon">卡通</button><button class="chip-btn" data-st="pixel">像素</button><button class="chip-btn" data-st="neon">霓虹</button><button class="chip-btn" data-st="soft3d">拟物</button><button class="chip-btn" data-st="line">线稿</button></div></div>
 </div>
   </div>
@@ -1426,7 +1426,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.30.48';
+const APP_VERSION='2026.12.30.49';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -6220,6 +6220,7 @@ html[data-motion="off"][data-perf] #zdFx *,html[data-motion="off"][data-perf] :i
   var qp='';
   try{ qp=new URLSearchParams(location.search).get('perf')||''; }catch(e){}
   var hudOn=qp==='1';
+  try{ if(localStorage.getItem('zd_hud')==='1') hudOn=true; }catch(e){}
   var forced=(qp==='low'||qp==='mid'||qp==='high')?qp:'';
   var isShell=/ZhudanShell\//.test((navigator&&navigator.userAgent)||'');
 
@@ -6320,6 +6321,17 @@ html[data-motion="off"][data-perf] #zdFx *,html[data-motion="off"][data-perf] :i
   apply();
   startMon();
   if(hudOn) setInterval(updateHud,600);
+  /* 设置页：帧率 HUD 开关（帧率按钮） */
+  try{
+    var hb=document.getElementById('hudBtn');
+    if(hb){
+      hb.classList.toggle('active', hudOn);
+      hb.onclick=function(){
+        try{ localStorage.setItem('zd_hud', hudOn?'0':'1'); }catch(e){}
+        try{ location.reload(); }catch(e){}
+      };
+    }
+  }catch(e){}
 
   /* 设置页：性能模式切换 */
   try{
@@ -7960,6 +7972,24 @@ html[data-shell="1"] :is(#zd-sheen,.ui-tap-glow){display:none!important}
 html[data-shell="1"] #zdFx :is(.tw,.fk){animation:none!important;opacity:.82!important}
 /* 7) 长列表分组：关掉 content-visibility 进屏重建造成的滚动顿挫 */
 html[data-shell="1"] .day-group{content-visibility:visible!important;contain-intrinsic-size:auto!important}
+/* 8) 主题手绘场景：SVG 子元素逐帧动画在 WebView 里每帧整层重绘（掉帧元凶）→ 冻结，改整层超慢漂移（单合成层，60fps） */
+html[data-shell="1"]:not([data-perf="high"]) #zdFx *,
+html[data-shell="1"]:not([data-perf="high"]) #zdGf *{animation:none!important}
+html[data-shell="1"]:not([data-perf="high"]) #zdFx{
+  animation:zdSlowDrift 52s ease-in-out infinite alternate!important;
+  will-change:transform;transform-origin:50% 42%
+}
+html[data-shell="1"]:not([data-perf="high"]) #zdGf{
+  animation:zdSlowDrift2 64s ease-in-out infinite alternate!important;
+  will-change:transform;transform-origin:50% 50%
+}
+@keyframes zdSlowDrift{from{transform:translate3d(0,-1.1%,0) scale(1.008)}to{transform:translate3d(0,1.1%,0) scale(1.022)}}
+@keyframes zdSlowDrift2{from{transform:translate3d(-0.6%,0.4%,0) scale(1.008)}to{transform:translate3d(0.6%,-0.6%,0) scale(1.02)}}
+/* 9) 底部 Tab 指示条：只过渡 transform / opacity（width/height/top 过渡会每帧触发布局） */
+html[data-shell="1"] #zdTabPill{transition:transform .46s cubic-bezier(.34,1.56,.64,1),opacity .25s ease!important}
+/* 10) 杂项：图标 drop-shadow 滤镜关掉；空状态动画关掉 */
+html[data-shell="1"] :is([data-ip] .tab.active svg,[data-ip] .cat-btn.active .ico .zi){filter:none!important}
+html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!important;opacity:.8!important}
 </style>
 <script id="zd-smooth-js">
 (function(){
