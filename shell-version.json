@@ -1,7 +1,7 @@
 {
-  "name": "猪蛋记账 TWA 壳",
-  "versionName": "1.2.0",
-  "versionCode": 3,
+  "name": "猪蛋记账 安卓壳",
+  "versionName": "1.3.0",
+  "versionCode": 4,
   "apk": "https://github.com/zhudan112/ledger/releases/latest/download/zhudan-ledger-twa.apk",
-  "notes": "启动异常保护（崩溃弹窗/日志）+ 启动失败自动改用浏览器打开 + 包可见性 queries 修复 + 壳更新提示"
+  "notes": "自建 WebView 壳：状态栏/导航栏透明，页面背景铺满到屏幕最顶最底（黑条消失），图标深浅随皮肤；不用再装 Chrome 也能跑。注意：WebView 存储与 Chrome 独立，首次需从旧版导出 JSON 再在本壳导入一次"
 }

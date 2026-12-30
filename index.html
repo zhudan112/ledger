@@ -1426,7 +1426,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.30.46';
+const APP_VERSION='2026.12.30.47';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -2307,22 +2307,27 @@ async function openSmartModal(){
   $('clipboardHint').textContent='';
   $('smartText').value='';currentSmart=null;updateSmartPreview();
   try{
-    if(navigator.clipboard&&navigator.clipboard.readText){
-      const txt=await navigator.clipboard.readText();
-      if(txt&&txt.trim()){
-        fillSmartModal(txt.trim());
-        $('clipboardHint').textContent='已读取剪贴板';
-      }
+    let txt='';
+    if(navigator.clipboard&&navigator.clipboard.readText){ txt=await navigator.clipboard.readText(); }
+    else if(window.ZD_READ_CLIP){ txt=window.ZD_READ_CLIP(); }
+    if(txt&&txt.trim()){
+      fillSmartModal(txt.trim());
+      $('clipboardHint').textContent='已读取剪贴板';
     }
   }catch(e){$('clipboardHint').textContent='可手动粘贴';}
 }
 $('smartBtn').onclick=openSmartModal;
 $('readClipboardBtn').onclick=async()=>{
   try{
-    const txt=await navigator.clipboard.readText();
+    let txt='';
+    if(navigator.clipboard&&navigator.clipboard.readText){ txt=await navigator.clipboard.readText(); }
+    else if(window.ZD_READ_CLIP){ txt=window.ZD_READ_CLIP(); }
     if(txt&&txt.trim()){fillSmartModal(txt.trim());$('clipboardHint').textContent='已读取剪贴板';}
     else toast('剪贴板为空');
-  }catch(e){toast('无法读取剪贴板，请手动粘贴');}
+  }catch(e){
+    try{ const t2=window.ZD_READ_CLIP?window.ZD_READ_CLIP():''; if(t2&&t2.trim()){fillSmartModal(t2.trim());$('clipboardHint').textContent='已读取剪贴板';return;} }catch(_){}
+    toast('无法读取剪贴板，请手动粘贴');
+  }
 };
 $('smartText').oninput=updateSmartPreview;
 $('smartCategorySel').onchange=()=>{if(currentSmart){currentSmart.category=$('smartCategorySel').value;$('spCategory').textContent=currentSmart.category;}};
@@ -2847,7 +2852,7 @@ const last=Number(localStorage.getItem('zhudan_last_backup')||0);
   }catch(e){}
   tip.classList.toggle('hidden',!need);
 }
-function downloadFile(name,content,mime){const blob=new Blob([content],{type:mime});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function downloadFile(name,content,mime){const blob=new Blob([content],{type:mime});if(window.ZD_SAVE_BLOB&&window.ZD_SAVE_BLOB(name,blob))return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $('exportBtn').onclick=()=>{
   const anyRec=Object.values(DB.data||{}).some(d=>d&&d.records&&d.records.length);
   if(!anyRec)return toast('还没有任何记录可导出');
@@ -3093,6 +3098,7 @@ const d=bookData();
 };
 $('copyBackupBtn').onclick=async()=>{
 const text=JSON.stringify({db:DB},null,2);
+  if(window.ZDShell&&window.ZDShell.copy){try{window.ZDShell.copy(text);markBackup();toast('备份已复制');return}catch(_){}}
   try{await navigator.clipboard.writeText(text);markBackup();toast('备份已复制')}
   catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');markBackup();toast('备份已复制')}catch(_){toast('复制失败，请用导出 JSON')}ta.remove()}
 };
@@ -3188,7 +3194,7 @@ $('shareStatsBtn').onclick=()=>{
     let y=300;const max=sorted.length?sorted[0][1]:1;
     sorted.forEach(([k,v])=>{g.font='600 24px sans-serif';g.fillStyle='#e2e8f0';g.fillText(k,40,y);g.font='600 22px sans-serif';g.fillStyle='#93a3b8';g.fillText(fmt(v),560,y);g.fillStyle='#1e293b';g.fillRect(40,y+14,640,14);g.fillStyle=hashColor(k);g.fillRect(40,y+14,Math.max(6,640*(v/max)),14);y+=64;});
     g.fillStyle='#64748b';g.font='400 18px sans-serif';g.fillText('共 '+rows.length+' 笔 · 生成于 '+todayStr(),40,868);
-    c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='猪蛋记账-报告-'+todayStr()+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('已生成分享图')},'image/png');
+    c.toBlob(b=>{const fn='猪蛋记账-报告-'+todayStr()+'.png';if(window.ZD_SAVE_BLOB&&window.ZD_SAVE_BLOB(fn,b)){toast('已保存到下载');return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('已生成分享图')},'image/png');
   }catch(e){toast('生成失败')}
 };
 
@@ -3227,7 +3233,7 @@ $('shareStatsBtn').onclick=()=>{
       if(!b){toast('生成失败');return}
       let shared=false;
       try{ if(navigator.share&&window.File){ const f=new File([b],name,{type:'image/png'}); if(!navigator.canShare||navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:'猪蛋记账月度画像'}); shared=true; } } }catch(e){}
-      if(!shared){ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+      if(!shared && !(window.ZD_SAVE_BLOB&&window.ZD_SAVE_BLOB(name,b))){ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
       toast(shared?'已分享画像':'已生成分享图');
     },'image/png');
   }catch(e){toast('生成失败')}
@@ -7856,6 +7862,26 @@ body{padding-bottom:calc(96px + var(--zd-bot))}
     if(sv){ try{ localStorage.setItem('zd_shell_ver',sv); }catch(e){} }
     var cr=q&&q.get?q.get('crash'):'';
     if(cr){ try{ localStorage.setItem('zd_shell_crash',cr); }catch(e){} }
+    /* WebView 壳桥：导出文件 / 读剪贴板（没有桥时返回 false/''，走原来的浏览器逻辑） */
+    window.ZD_SAVE_BLOB=function(name,blob){
+      try{
+        if(!(window.ZDShell&&window.ZDShell.saveFile&&blob)) return false;
+        var fr=new FileReader();
+        fr.onload=function(){
+          try{
+            var s=String(fr.result||'');
+            var i=s.indexOf(',')+1;
+            window.ZDShell.saveFile(String(name||'zhudan.dat'), blob.type||'application/octet-stream', s.slice(i));
+          }catch(e){}
+        };
+        fr.readAsDataURL(blob);
+        return true;
+      }catch(e){ return false; }
+    };
+    window.ZD_READ_CLIP=function(){
+      try{ if(window.ZDShell&&window.ZDShell.getClipboard){ return String(window.ZDShell.getClipboard()||''); } }catch(e){}
+      return '';
+    };
     function cmp(a,b){
       a=String(a||'').replace(/[^0-9.]/g,''); b=String(b||'').replace(/[^0-9.]/g,'');
       var x=a.split('.'), y=b.split('.');

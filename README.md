@@ -39,15 +39,22 @@ python -m http.server 5173
 
 仓库根目录就是站点根目录，开启 GitHub Pages（Settings → Pages → Branch: main / root）即可在线访问并安装为 PWA。
 
-## 安卓 TWA 壳（可选）
+## 安卓壳（可选，WebView 内核）
 
-仓库里带一个 Trusted Web Activity（TWA）安卓壳 `twa/`，由 GitHub Actions 自动构建签名 APK 并发布到 Releases：
+仓库里带一个安卓壳工程 `twa/`，由 GitHub Actions 自动构建签名 APK 并发布到 Releases：
 
 - 下载安装（固定地址，永远是最新壳）：`zhudan-ledger-twa.apk`
   <https://github.com/zhudan112/ledger/releases/latest/download/zhudan-ledger-twa.apk>
 - 壳内：「我的」页底部会对比 `shell-version.json`，发现新壳会显示「壳新版 vX ↓」按钮并 Toast 提示（新窗口下载 APK 覆盖安装即可）
-- 打开后全屏加载 `https://zhudan112.github.io/ledger/`，没有地址栏；它跑在 Chrome 内核里，和 Chrome 中打开的是同一个站点、共用同一份数据（`localStorage`）
-- v1.1.0 起是**沉浸全屏**（`DISPLAY_MODE=immersive`）：状态栏、导航条默认隐藏，从屏幕上/下边缘滑动可临时呼出；网页侧用 `zd-edge-css` 的安全区变量（`--zd-top` / `--zd-bot`）自动避让刘海与手势区
+- **v1.3.0 起是自建 WebView 壳**（`MainActivity` + `android.webkit.WebView`，不再依赖 Chrome TWA / Custom Tabs）：
+  - 状态栏 / 导航栏**透明**：`WindowCompat.setDecorFitsSystemWindows(false)` + 透明色，网页背景（含 `.ambient` 渐变）直接铺到屏幕最顶与最底，不再有黑条
+  - 系统栏图标深浅跟随皮肤：换肤时网页调 `window.ZDShell.setTheme(dark, bg)` → `WindowInsetsControllerCompat.setAppearanceLightStatusBars/NavigationBars`
+  - 安全区：壳量出 `statusBars | displayCutout` 与 `navigationBars | displayCutout`，除以 density 后调 `window.ZD_SET_INSETS(topCss, bottomCss)` 写入 `--zd-sat/--zd-sab`；IME 用 `Type.ime()` 给 WebView 加底部 padding（等同 adjustResize）
+  - 桥：`ZDShell.saveFile(name, mime, base64)` → 存到「下载」（API 29+ 走 `MediaStore.Downloads`，导出 JSON/CSV/月报图都走它）；`ZDShell.copy(text)` / `ZDShell.getClipboard()` → 复制备份 / 智能识别读剪贴板；`ZDShell.setTheme`
+  - 返回键走 `WebView.goBack()`（网页的 pushState 面板/二级页可逐级返回）；外链交给系统浏览器；`onShowFileChooser` 支持导入 JSON / CSV
+  - 崩溃落盘 `last_crash.txt`，下次启动弹窗可复制，摘要经 `?crash=` 显示在「我的」页
+  - **数据迁移**：WebView 的 localStorage / IndexedDB 与 Chrome 相互独立，升级 v1.3.0 后请先在旧版「我的 → 数据与备份 → 导出 JSON」，再到新壳「数据与备份 → 导入恢复」一次
+- v1.0–v1.2 是 TWA 版（Chrome 内核、与 Chrome 共用数据）；v1.3.0 同包名同签名，可直接覆盖安装
 - 工作流：`.github/workflows/twa.yml`，`twa/**` 或 `icon-512.png` 变更时自动跑，也可以在 Actions 页手动 `Run workflow`
   - 首次运行用 `keytool` 生成签名密钥 `twa/app/keystore.jks` 并自动提交（口令 / 别名写在 `twa/app/build.gradle`，仅供私人发布；要分发给别人请改存仓库 Secret）
   - 同时把证书 SHA-256 写入 `twa/fingerprint.txt`
@@ -56,7 +63,7 @@ python -m http.server 5173
   - TWA 只认**域名根目录**的 `/.well-known/assetlinks.json`，所以单独建了用户主页仓库 `zhudan112/zhudan112.github.io` 放这个文件（并把根路径跳转到 `/ledger/`）
   - 该仓库带 `.nojekyll` 与 `_config.yml`（`include: [.well-known]`），否则 Pages 的 Jekyll 会把点开头的目录过滤掉（404）
   - 换了签名密钥必须同步更新指纹，否则会退化成带地址栏的 Custom Tab
-- 包名 `io.github.zhudan112.ledger`，入口 `io.github.zhudan112.ledger.MainActivity`（继承 `androidbrowserhelper` 的 `LauncherActivity`，v1.2.0 起负责崩溃弹窗/日志、启动失败自动改用浏览器打开、URL 附带 `?shell=<版本>`；竖屏、启动闪屏用 `icon-512.png`、`autoVerify` 接管 `/ledger` 链接、`<queries>` 声明包可见性）
+- 包名 `io.github.zhudan112.ledger`，入口 `io.github.zhudan112.ledger.MainActivity`（v1.3.0 起是纯 WebView 壳：透明系统栏 + 安全区注入 + JS 桥 + 崩溃日志；竖屏、启动背景用 `icon-512.png`、`autoVerify` 接管 `/ledger` 链接、`<queries>` 声明包可见性；`assetlinks` 仍保留，用来接住 https 链接）
 
 ## 数据与隐私
 
@@ -78,6 +85,18 @@ python -m http.server 5173
 ## 更新日志
 
 ## 更新日志
+
+### 2026-12-30 修复版（四十七）：安卓壳换 WebView 内核 —— 状态栏/导航栏真正「融进 App」
+
+- **安卓壳 v1.3.0**：`twa/app/.../MainActivity.java` 重写为 WebView 壳（去掉 `androidbrowserhelper` 依赖），`AndroidManifest` 简化成单个 `MainActivity`（`INTERNET` + `VIBRATE`、`configChanges`、`adjustResize`）
+  - 透明系统栏：`WindowCompat.setDecorFitsSystemWindows(false)` + `statusBarColor/navigationBarColor=TRANSPARENT` + `setStatusBarContrastEnforced/setNavigationBarContrastEnforced(false)` + `layoutInDisplayCutoutMode=SHORT_EDGES`；窗口/WebView 底色 `#EEF2FF`，网页 `.ambient` 渐变一直铺到状态栏后面（黑条消失）
+  - 安全区注入：`setOnApplyWindowInsetsListener` 取 `statusBars|displayCutout` 与 `navigationBars|displayCutout` → `ZD_SET_INSETS(topCss,bottomCss)`；IME 高度给 WebView 加底部 padding；`onPageFinished` 再补推一次
+  - 图标深浅：`ZDShell.setTheme(dark,bg)` → `setAppearanceLightStatusBars/NavigationBars` + 窗口/WebView 底色跟随
+  - 桥：`saveFile`（导出存到「下载」，API 29+ `MediaStore.Downloads`）、`copy` / `getClipboard`、`setTheme`；返回键 `WebView.goBack()`；外链交系统浏览器；`onShowFileChooser` 选 JSON/CSV；崩溃 `last_crash.txt` 弹窗 + `?crash=`
+  - 安全：`setAllowFileAccess(false)` / `setAllowContentAccess(false)` / `MIXED_CONTENT_NEVER_ALLOW` / `setTextZoom(100)` / `setAlgorithmicDarkeningAllowed(false)`（API 33+）
+- **网页适配**：`zd-shell-js` 增加 `ZD_SAVE_BLOB(name,blob)`（FileReader→base64→`ZDShell.saveFile`）与 `ZD_READ_CLIP()`；`downloadFile`、月报/画像导出、复制备份、智能识别读剪贴板、读剪贴板按钮全部优先走壳桥，浏览器里行为不变
+- **数据迁移提示**：WebView 的存储与 Chrome 独立 —— 旧版「我的 → 数据与备份 → 导出 JSON」→ 新壳「导入恢复」一次；`shell-version.json` → `1.3.0`
+- `APP_VERSION` → `2026.12.30.47`，`sw.js` → `zhudan-pwa-v60`；自检 `?test=1` ALL PASS (12)
 
 ### 2026-12-30 修复版（四十六）：修复「一打开就闪退」+ 壳更新提示
 
