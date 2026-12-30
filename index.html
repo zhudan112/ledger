@@ -724,13 +724,24 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
 
   <!-- 记账 -->
   <div id="view-home">
+    <div class="zh-hero" id="zhHero">
+      <div class="zh-hero-l">
+        <div class="zh-hero-day">今天</div>
+        <div class="zh-hero-date" id="zhHeroDate">—</div>
+      </div>
+      <div class="zh-hero-r">
+        <button class="zh-orb" id="zhHeroSearch" type="button" aria-label="搜索明细"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg></button>
+        <button class="zh-orb zh-orb-main" id="zhHeroAdd" type="button" aria-label="记一笔"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+    </div>
     <div class="card hidden" id="dueRecurringCard">
       <div class="section-head" style="margin:0 0 8px"><h2>到期周期账单</h2><span id="dueRecurringCount"></span></div>
       <div id="dueRecurringList"></div>
     </div>
 
-    <div class="card">
-      <div class="hero-top"><span class="hero-label">本月结余</span><span class="hero-label" id="heroMonthLabel"></span></div>
+    <div class="card zh-ticket" id="heroCard">
+      <div class="hero-top"><span class="hero-label">本月结余 · 猪蛋小票</span><span class="hero-label" id="heroMonthLabel"></span></div>
+      <div class="zh-stamp" aria-hidden="true"><b>猪蛋</b><i>记账</i></div>
       <div class="hero-row"><div class="hero-balance" id="sumBalance">¥0.00</div><button class="eye-btn" id="privacyBtn"></button></div>
       <div class="hero-flow-row">
         <div class="flow-pill"><span class="k">收入</span><b class="income" id="sumIncome">¥0.00</b></div>
@@ -742,6 +753,7 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
       </div>
       <div class="budget-note"><span id="budgetLeft">未设置预算</span><span id="budgetRight"></span></div>
     </div>
+    <div class="zh-ruler" id="zhRuler"></div>
 
     <div class="card credit-home hidden" id="creditHome">
       <div class="ch-head"><div><span class="ch-title">💳 下月待还</span><span class="ch-sub">点账户可记录已还款</span></div><b class="ch-total" id="creditHomeTotal">¥0.00</b></div>
@@ -1426,7 +1438,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.30.49';
+const APP_VERSION='2026.12.30.50';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -2010,7 +2022,7 @@ function renderUI(){
   document.querySelectorAll('#roundGroup button').forEach(b=>b.classList.toggle('active',b.dataset.round===s.round));
   {const mym=(s.my||{}).mat||'none';document.querySelectorAll('#myMat button').forEach(b=>b.classList.toggle('active',b.dataset.m===mym));}
   {const mo=s.motion||'std';document.querySelectorAll('#motionGroup button').forEach(b=>b.classList.toggle('active',b.dataset.mo===mo));}
-{const pf=s.perf||'auto';document.querySelectorAll('#perfGroup button').forEach(b=>b.classList.toggle('active',b.dataset.pf===pf));}
+{const pf=s.perf||'auto';document.querySelectorAll('#perfGroup button[data-pf]').forEach(b=>b.classList.toggle('active',b.dataset.pf===pf));}
   {const st=s.style||'auto';document.querySelectorAll('#styleGroup button').forEach(b=>b.classList.toggle('active',b.dataset.st===st));}
   document.querySelectorAll('#privacyGroup button').forEach(b=>b.classList.toggle('active',b.dataset.privacy===(s.privacy?'on':'off')));
  {const nt=s.notify?'on':'off';document.querySelectorAll('#notifyGroup button').forEach(b=>b.classList.toggle('active',b.dataset.nt===nt));}
@@ -6335,7 +6347,7 @@ html[data-motion="off"][data-perf] #zdFx *,html[data-motion="off"][data-perf] :i
 
   /* 设置页：性能模式切换 */
   try{
-    document.querySelectorAll('#perfGroup button').forEach(function(b){
+    document.querySelectorAll('#perfGroup button[data-pf]').forEach(function(b){
       b.onclick=function(){
         var v=b.dataset.pf||'auto';
         try{ settings().perf=v; saveDB(); }catch(e){}
@@ -8000,6 +8012,76 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
       setTimeout(function(){
         try{ if(window.ZD_FLUID&&window.ZD_FLUID.refreshPill) window.ZD_FLUID.refreshPill(); }catch(e){}
       }, 120);
+    }
+  }catch(e){}
+})();
+</script>
+<style id="zh-art-css">
+/* ===== 首页美术升级 v2：今日 Hero + 猪蛋小票（撕口/骑缝章/虚线）+ 日期刻度尺 ===== */
+.zh-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 4px 12px}
+.zh-hero-day{font-size:30px;font-weight:900;letter-spacing:-.5px;line-height:1.08;color:var(--text)}
+.zh-hero-date{margin-top:5px;font-size:12.5px;font-weight:650;color:var(--muted);letter-spacing:.4px}
+.zh-hero-r{display:flex;align-items:center;gap:10px}
+.zh-orb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--text);background:linear-gradient(150deg,var(--surface-strong,var(--surface)),var(--surface));border:1px solid var(--border);box-shadow:0 8px 20px rgba(15,23,42,.10),inset 0 1px 0 rgba(255,255,255,.7);transition:transform .18s var(--ease)}
+.zh-orb:active{transform:scale(.92)}
+.zh-orb-main{color:#fff;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 10px 22px var(--accent-soft),inset 0 1px 0 rgba(255,255,255,.45)}
+/* 小票：两侧半圆撕口（mask） */
+.zh-ticket{position:relative;border-radius:24px;padding:16px 18px 14px;overflow:visible;
+  -webkit-mask:radial-gradient(circle 11px at 0 64%,transparent 97%,#000 100%) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 64%,transparent 97%,#000 100%) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 11px at 0 64%,transparent 97%,#000 100%) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% 64%,transparent 97%,#000 100%) right/51% 100% no-repeat}
+/* 虚线撕线 */
+.zh-ticket::before{content:"";position:absolute;left:16px;right:16px;top:64%;border-top:2px dashed var(--border);opacity:.95;pointer-events:none}
+/* 骑缝章：朱红小印盖在撕线上 */
+.zh-stamp{position:absolute;left:14px;top:10px;width:38px;height:38px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;font-weight:900;font-size:10px;letter-spacing:1px;color:var(--expense,#d9463e);border:2px solid rgba(217,70,62,.55);background:rgba(217,70,62,.07);transform:rotate(-8deg);opacity:.86;pointer-events:none;z-index:2}
+.zh-ticket .hero-top{padding-left:44px}
+.zh-stamp i{font-style:normal;font-size:9px;letter-spacing:1.6px;font-weight:800;opacity:.92}
+.zh-ticket .hero-flow-row{margin-top:10px}
+/* 日期刻度尺 */
+.zh-ruler{display:flex;align-items:flex-end;justify-content:space-between;padding:4px 6px 10px;margin:0 2px 4px}
+.zh-rd{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 0;background:none;border:0;color:var(--muted);font-family:inherit;position:relative}
+.zh-rd i{display:block;width:2px;height:10px;border-radius:2px;background:currentColor;opacity:.32}
+.zh-rd:nth-child(odd) i{height:7px;opacity:.2}
+.zh-rd b{font-size:12px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.zh-rd.zh-today{color:var(--accent)}
+.zh-rd.zh-today i{height:20px;width:3px;opacity:1;background:linear-gradient(180deg,var(--accent),var(--accent2));box-shadow:0 0 10px var(--accent-soft);border-radius:3px}
+.zh-rd.zh-today b{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));padding:2px 8px;border-radius:999px;font-size:12px;box-shadow:0 6px 14px var(--accent-soft)}
+</style>
+<script id="zh-art-js">
+(function(){
+  try{
+    var hd=document.getElementById('zhHeroDate');
+    if(hd){
+      var d=new Date();
+      var wk=['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
+      hd.textContent=wk+' · '+(d.getMonth()+1)+'月'+d.getDate()+'日';
+    }
+    var ha=document.getElementById('zhHeroAdd');
+    if(ha) ha.onclick=function(){
+      try{
+        var q=document.getElementById('quickCard');
+        if(q) q.scrollIntoView({behavior:'smooth',block:'center'});
+        setTimeout(function(){ var a=document.getElementById('amount'); if(a) a.focus(); },240);
+        if(typeof vibrate==='function') vibrate();
+      }catch(e){}
+    };
+    var hs=document.getElementById('zhHeroSearch');
+    if(hs) hs.onclick=function(){ try{ var b=document.getElementById('openAllList'); if(b) b.click(); }catch(e){} };
+    var rl=document.getElementById('zhRuler');
+    if(rl){
+      var base=new Date(); var out='';
+      function pad2(n){ return n<10?('0'+n):(''+n); }
+      for(var i=-4;i<=4;i++){
+        var dd=new Date(base.getFullYear(),base.getMonth(),base.getDate()+i);
+        var isT=i===0;
+        var lab=(dd.getDate()===1)?((dd.getMonth()+1)+'月'):String(dd.getDate());
+        out+='<button type="button" class="zh-rd'+(isT?' zh-today':'')+'" data-d="'+dd.getFullYear()+'-'+pad2(dd.getMonth()+1)+'-'+pad2(dd.getDate())+'"><i></i><b>'+lab+'</b></button>';
+      }
+      rl.innerHTML=out;
+      rl.addEventListener('click',function(e){
+        var b=e.target&&e.target.closest?e.target.closest('.zh-rd'):null;
+        if(!b) return;
+        try{ if(typeof window.switchTab==='function') window.switchTab('cal'); }catch(_){}
+      });
     }
   }catch(e){}
 })();
