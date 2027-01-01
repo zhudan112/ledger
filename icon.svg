@@ -33,9 +33,9 @@
 
     <!-- Z 的墨色 -->
     <linearGradient id="zdInk" x1="8%" y1="0%" x2="92%" y2="100%">
-      <stop offset="0%" stop-color="#1e2029"/>
-      <stop offset="40%" stop-color="#08080c"/>
-      <stop offset="100%" stop-color="#14151b"/>
+      <stop offset="0%" stop-color="#17181e"/>
+      <stop offset="40%" stop-color="#000000"/>
+      <stop offset="100%" stop-color="#0a0a0e"/>
     </linearGradient>
 
     <!-- 玫瑰金 -->
@@ -69,6 +69,19 @@
     <clipPath id="zdTileClip">
       <rect x="28" y="28" width="456" height="456" rx="106"/>
     </clipPath>
+
+    <!-- 金属拉丝：斜向高光带（只在卡箍内部，靠 clipPath 裁） -->
+    <linearGradient id="zdBrush" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="26%" stop-color="#ffffff" stop-opacity=".08"/>
+      <stop offset="40%" stop-color="#ffffff" stop-opacity=".46"/>
+      <stop offset="46%" stop-color="#ffffff" stop-opacity=".10"/>
+      <stop offset="60%" stop-color="#ffffff" stop-opacity=".30"/>
+      <stop offset="72%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="zdClipL"><rect x="16" y="246" width="148" height="60" rx="10"/></clipPath>
+    <clipPath id="zdClipR"><rect x="346" y="300" width="148" height="60" rx="10"/></clipPath>
   </defs>
 
   <!-- 背景 -->
@@ -91,11 +104,11 @@
   </g>
 
   <!-- Z：玻璃里的凹槽（外圈阴影 → 白色倒角 → 墨色笔画） -->
-  <path d="M170 200 L380 142 L152 336 L364 388" fill="none" stroke="#9fb1cb" stroke-opacity=".45" stroke-width="88" stroke-linecap="round" stroke-linejoin="round" filter="url(#zdSoftS)"/>
-  <path d="M170 200 L380 142 L152 336 L364 388" fill="none" stroke="#ffffff" stroke-opacity=".98" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M170 200 L380 142 L152 336 L364 388" fill="none" stroke="#9fb1cb" stroke-opacity=".42" stroke-width="80" stroke-linecap="round" stroke-linejoin="round" filter="url(#zdSoftS)"/>
+  <path d="M170 200 L380 142 L152 336 L364 388" fill="none" stroke="#ffffff" stroke-opacity=".98" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M170 200 L380 142 L152 336 L364 388" fill="none" stroke="url(#zdInk)" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- 墨面冷高光（沿上缘） -->
-  <path d="M155 188 L388 127" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="14" stroke-linecap="round"/>
+  <!-- 墨面冷高光（沿上缘，窄一点更像玻璃反光而不是灰边） -->
+  <path d="M155 188 L388 127" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="10" stroke-linecap="round"/>
 
   <!-- 玫瑰金扣件：左（跨过玻璃边，像卡箍咬住玻璃） -->
   <g>
@@ -108,6 +121,8 @@
     <!-- 折边：金属在这里拐过玻璃的侧面 -->
     <rect x="27" y="246" width="7" height="60" fill="#7d4e2f" opacity=".22"/>
     <rect x="35" y="246" width="4" height="60" fill="#ffffff" opacity=".40"/>
+    <!-- 拉丝斜光 -->
+    <g clip-path="url(#zdClipL)"><rect x="16" y="246" width="148" height="60" fill="url(#zdBrush)"/></g>
     <rect x="16" y="246" width="148" height="60" rx="10" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="2"/>
   </g>
   <!-- 玫瑰金扣件：右 -->
@@ -121,6 +136,8 @@
     <!-- 折边 -->
     <rect x="474" y="300" width="7" height="60" fill="#7d4e2f" opacity=".22"/>
     <rect x="485" y="300" width="4" height="60" fill="#ffffff" opacity=".40"/>
+    <!-- 拉丝斜光 -->
+    <g clip-path="url(#zdClipR)"><rect x="346" y="300" width="148" height="60" fill="url(#zdBrush)"/></g>
     <rect x="346" y="300" width="148" height="60" rx="10" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="2"/>
   </g>
 

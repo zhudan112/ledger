@@ -941,7 +941,7 @@ html[data-theme="poppies"]{--bg:#f4f7ea;--surface:rgba(253,255,250,.76);--surfac
 <div class="tabbar"><div class="tabbar-glass">
   <button class="tab active" data-tab="home"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M12 8v8M8 12h8"/></svg>记账</button>
   <button class="tab" data-tab="cal"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>日历</button>
-  <button class="tab" data-tab="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>统计</button>
+  <button class="tab" data-tab="stats"><svg viewBox="0 0 24 24"><path d="M6.6 19.4v-5.2M12 19.4V8.8M17.4 19.4v-8.2"/><circle cx="12" cy="5.2" r="1.7"/></svg>统计</button>
   <button class="tab" data-tab="plan"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h10M5 18h7"/><circle cx="18" cy="17" r="3"/></svg>计划</button>
 <button class="tab" data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>我的</button>
 </div></div>
@@ -1478,7 +1478,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2027.01.01.61';
+const APP_VERSION='2027.01.01.62';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -5391,14 +5391,14 @@ html[data-theme] .orb{
        background / box-shadow 各写两遍：先 rgba+accent-soft 兜底，再 color-mix 加强版。 */
     +'#zdBackBtn .zd-drop{position:relative;width:56px;height:56px;display:grid;place-items:center;border-radius:50%;'
     +'background-image:'
-    +'radial-gradient(circle at 50% 48%, rgba(255,255,255,0) 42%, rgba(255,255,255,.06) 58%, var(--accent-soft,#4f7cff2e) 88%, var(--accent-soft,#4f7cff2e) 100%),'
-    +'radial-gradient(circle at 46% 40%, var(--accent-soft,#4f7cff2e), var(--accent-soft,#4f7cff2e) 100%),'
+    +'radial-gradient(circle at 50% 46%, rgba(255,255,255,.5) 0 32%, rgba(255,255,255,.26) 60%, var(--accent-soft,#4f7cff2e) 86%, var(--accent-soft,#4f7cff2e) 100%),'
+    +'radial-gradient(circle at 46% 38%, var(--accent-soft,#4f7cff2e), var(--accent-soft,#4f7cff2e) 100%),'
     +'radial-gradient(58% 26% at 50% 94%, rgba(255,255,255,.72), rgba(255,255,255,0) 74%),'
     +'radial-gradient(circle at 30% 22%, rgba(255,255,255,.98) 0 5%, rgba(255,255,255,.5) 12%, rgba(255,255,255,0) 30%),'
     +'radial-gradient(circle at 70% 30%, rgba(255,255,255,.82) 0 2.5%, rgba(255,255,255,0) 12%);'
     +'background-image:'
-    +'radial-gradient(circle at 50% 48%, rgba(255,255,255,0) 40%, rgba(255,255,255,.06) 56%, color-mix(in srgb, var(--accent,#4f7cff) 54%, transparent) 86%, color-mix(in srgb, var(--accent2,#9b6bff) 72%, transparent) 100%),'
-    +'radial-gradient(circle at 46% 40%, color-mix(in srgb, var(--accent2,#9b6bff) 30%, transparent), color-mix(in srgb, var(--accent,#4f7cff) 44%, transparent) 100%),'
+    +'radial-gradient(circle at 50% 46%, rgba(255,255,255,.5) 0 32%, rgba(255,255,255,.26) 60%, color-mix(in srgb, var(--accent,#4f7cff) 80%, transparent) 86%, color-mix(in srgb, var(--accent2,#9b6bff) 94%, transparent) 100%),'
+    +'radial-gradient(circle at 46% 38%, color-mix(in srgb, var(--accent2,#9b6bff) 58%, transparent), color-mix(in srgb, var(--accent,#4f7cff) 74%, transparent) 100%),'
     +'radial-gradient(58% 26% at 50% 94%, rgba(255,255,255,.72), rgba(255,255,255,0) 74%),'
     +'radial-gradient(circle at 30% 22%, rgba(255,255,255,.98) 0 5%, rgba(255,255,255,.5) 12%, rgba(255,255,255,0) 30%),'
     +'radial-gradient(circle at 70% 30%, rgba(255,255,255,.82) 0 2.5%, rgba(255,255,255,0) 12%);'
@@ -5973,6 +5973,18 @@ html[data-fs="small"]{zoom:.94}
           window.switchTab(vBefore);
         }catch(e){ ghostOk=false; }
         ok('换 tab 旧页立即隐藏(无残影)',cssClean&&ghostOk);
+        /* v62：支出节奏折线只画细线，不铺整块面积（面积会把柱状图糊成灰块） */
+        var cumOk=true;
+        try{
+          var sBefore=(typeof activeTab!=='undefined')?activeTab:'home';
+          window.switchTab('stats');
+          var cumEl=document.querySelector('#zhStatsViz .zh-cum');
+          if(cumEl&&cumEl.querySelector('polygon')) cumOk=false;
+          var barEl=document.querySelector('#zhStatsViz .zh-bar');
+          if(barEl&&parseFloat(getComputedStyle(barEl).opacity)<0.10) cumOk=false;
+          window.switchTab(sBefore);
+        }catch(e){ cumOk=false; }
+        ok('节奏图不铺整块面积遮挡柱子',cumOk);
       })();
     }catch(e){out.push('ERROR '+e.message)}
     var pre=document.createElement('pre');pre.id='zdTestOut';pre.textContent=out.join('\n');
@@ -8330,11 +8342,12 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
 .zh-viz .zh-vz-title{font-size:14px;font-weight:850;color:var(--text)}
 .zh-viz .zh-vz-sub{font-size:11px;color:var(--muted);font-weight:650;white-space:nowrap}
 .zh-bars{position:relative;display:flex;align-items:flex-end;gap:3px;height:92px;padding-top:14px}
-.zh-bars .zh-bar{flex:1;min-width:3px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,var(--accent),var(--accent2));opacity:.4}
+.zh-bars .zh-bar{flex:1;min-width:3px;border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,var(--accent),var(--accent2));opacity:.55}
 .zh-bars .zh-bar.on{opacity:1;box-shadow:0 4px 12px var(--accent-soft)}
-.zh-bars .zh-bar.zero{opacity:.1}
+.zh-bars .zh-bar.zero{opacity:.14}
 .zh-bars .zh-cum{position:absolute;left:0;right:0;top:14px;bottom:0;width:100%;height:calc(100% - 14px);pointer-events:none;overflow:visible}
-.zh-bars .zh-cum .line{fill:none;stroke:var(--text);stroke-opacity:.5;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.zh-bars .zh-cum .line{fill:none;stroke:var(--text);stroke-opacity:.5;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.zh-bars .zh-cum .zd-pace-ideal{fill:none;stroke:var(--muted);stroke-opacity:.35;stroke-width:1.2;stroke-dasharray:5 6;vector-effect:non-scaling-stroke}
 .zh-bars .zh-avg{position:absolute;left:0;right:0;border-top:1px dashed var(--muted);opacity:.5;pointer-events:none}
 .zh-bars .zh-avg b{position:absolute;right:0;top:-7px;font-size:9px;line-height:14px;color:var(--muted);font-weight:700;background:var(--surface-strong,var(--surface));padding:0 4px;border-radius:6px}
 .zh-bx{display:flex;gap:3px;margin-top:4px}
@@ -8377,16 +8390,16 @@ html[data-shell="1"] :is(.empty::before,.fav-empty::before){animation:none!impor
    每条都写两遍：先写纯 rgba 兜底版，再写 color-mix 加强版（不支持的浏览器自动退回上一行）。 */
 .zh-ball-core{position:absolute;inset:0;border-radius:50%;opacity:0;
   background-image:
-    radial-gradient(circle at 50% 48%, rgba(255,255,255,0) 42%, rgba(255,255,255,.06) 58%, var(--accent-soft) 88%, var(--accent-soft) 100%),
-    radial-gradient(circle at 46% 40%, var(--accent-soft), var(--accent-soft) 100%),
+    radial-gradient(circle at 50% 46%, rgba(255,255,255,.46) 0 30%, rgba(255,255,255,.24) 58%, var(--accent-soft) 84%, var(--accent-soft) 100%),
+    radial-gradient(circle at 46% 38%, var(--accent-soft), var(--accent-soft) 100%),
     radial-gradient(58% 26% at 50% 94%, rgba(255,255,255,.7), rgba(255,255,255,0) 74%),
     radial-gradient(circle at 70% 30%, rgba(255,255,255,.85) 0 1.8%, rgba(255,255,255,0) 10%);
   background-image:
-    radial-gradient(circle at 50% 48%, rgba(255,255,255,0) 38%, rgba(255,255,255,.07) 54%,
-      color-mix(in srgb, var(--accent) 62%, transparent) 82%,
-      color-mix(in srgb, var(--accent2) 80%, transparent) 100%),
-    radial-gradient(circle at 46% 40%, color-mix(in srgb, var(--accent2) 26%, transparent),
-      color-mix(in srgb, var(--accent) 34%, transparent) 100%),
+    radial-gradient(circle at 50% 46%, rgba(255,255,255,.46) 0 30%, rgba(255,255,255,.24) 58%,
+      color-mix(in srgb, var(--accent) 82%, transparent) 84%,
+      color-mix(in srgb, var(--accent2) 96%, transparent) 100%),
+    radial-gradient(circle at 46% 38%, color-mix(in srgb, var(--accent2) 56%, transparent),
+      color-mix(in srgb, var(--accent) 72%, transparent) 100%),
     radial-gradient(58% 26% at 50% 94%, rgba(255,255,255,.7), rgba(255,255,255,0) 74%),
     radial-gradient(circle at 70% 30%, rgba(255,255,255,.85) 0 1.8%, rgba(255,255,255,0) 10%);
   box-shadow:
@@ -8704,14 +8717,18 @@ html[data-motion="off"] .zh-ball{display:none!important}
       var max=Math.max.apply(null, vals.concat([1]));
       var sum=vals.reduce(function(a,b){return a+b;},0);
       var cum=[], acc=0; vals.forEach(function(v){ acc+=v; cum.push(acc); });
-      var W=100, H=40, pts=[], area=['0,'+H];
+      /* 折线：y 压在 [2, H-2] 里（原来 y=0 会被 viewBox 裁掉，看着像没画），
+         x 对齐柱子中心（原来 (k/(n-1)) 会导致第 1 天贴在左边缘）；
+         只画细线，不铺整块面积 —— 面积在「前段花完」的情况下会铺满整格，
+         既把柱状图糊成灰块，又什么都没表达。 */
+      var W=100, H=40, pts=[], ideal=[];
       for(var k=0;k<cum.length;k++){
-        var x=cum.length>1?(k/(cum.length-1))*W:W/2;
-        var y=sum>0?H-(cum[k]/sum)*H:H;
+        var x=cum.length>1?((k+0.5)/cum.length)*W:W/2;
+        var y=sum>0?(H-2)-((cum[k]/sum)*(H-4)):(H-2);
         pts.push(x.toFixed(1)+','+y.toFixed(1));
-        area.push(x.toFixed(1)+','+y.toFixed(1));
       }
-      area.push(W+','+H);
+      /* 理想节奏：均匀花钱时的直线（低于它=花得慢，高于它=超前） */
+      ideal.push('0,'+(H-2)); ideal.push(W+',2');
       var bars='';
       for(var b=0;b<vals.length;b++){
         var h=sum>0?Math.max(2,Math.round(vals[b]/max*100)):2;
@@ -8742,7 +8759,7 @@ html[data-motion="off"] .zh-ball{display:none!important}
           '<div class="zh-vz-head"><div class="zh-vz-title">'+esc(nm)+' · '+esc(unit)+'</div><div class="zh-vz-sub">合计 '+fmtMask(sum)+' · 日均 '+fmtMask(avg)+'</div></div>'+
           '<div class="zh-bars">'+bars+
             (sum>0?'<div class="zh-avg" style="top:'+avgTop.toFixed(0)+'px"><b>日均</b></div>':'')+
-            '<svg class="zh-cum" viewBox="0 0 100 40" preserveAspectRatio="none"><defs><linearGradient id="zhCumG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><polygon points="'+area.join(' ')+'" fill="url(#zhCumG)" style="color:var(--accent)"/><polyline class="line" points="'+pts.join(' ')+'"/></svg>'+
+            (sum>0?'<svg class="zh-cum" viewBox="0 0 100 40" preserveAspectRatio="none"><polyline class="zd-pace-ideal" points="'+ideal.join(' ') +'"/><polyline class="line" points="'+pts.join(' ')+'"/></svg>':'')+
           '</div>'+
           '<div class="zh-bx">'+lbls+'</div>'+
         '</div>'+

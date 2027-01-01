@@ -88,9 +88,9 @@ python -m http.server 5173
 
 ## 自检
 
-页面自带运行时自检，当前 **24 项**（金额表达式 / 日期校验 / 智能识别 / 数据迁移 / 返回栈 / 隐私打码 / 动效 token）：
+页面自带运行时自检，当前 **25 项**（金额表达式 / 日期校验 / 智能识别 / 数据迁移 / 返回栈 / 隐私打码 / 动效 token / 换 tab 无残影 / 节奏图不糊柱子）：
 
-- 浏览器：打开 `index.html?test=1`，黑色面板列出 PASS / FAIL，`document.title` 变成 `TEST ALL PASS (24)`
+- 浏览器：打开 `index.html?test=1`，黑色面板列出 PASS / FAIL，`document.title` 变成 `TEST ALL PASS (25)`
 - 命令行（Windows）：`powershell -ExecutionPolicy Bypass -File tools\run-test.ps1`（用本机 Edge / Chrome 无头跑一遍）
 - CI：`.github/workflows/ci.yml`，每次 push 用 `tools/test-runner.mjs`（Playwright）断言标题含 `ALL PASS`
 
@@ -120,8 +120,10 @@ powershell -ExecutionPolicy Bypass -File tools\build-icons.ps1
 
 完整记录见 [CHANGELOG.md](CHANGELOG.md)，最近一条：
 
-### 2027-01-01 修复版（六十一）：图标小猪徽章改香槟金
+### 2027-01-01 修复版（六十二）：统计 tab 图标 + 折线图修好 + 水球不那么透 + 图标收尾
 
-- 银白铬合金小猪在白玻璃板上对比太弱（像一团白）→ 换成香槟金，和玫瑰金卡箍同色系
-- 试过黑铬版：跟黑色 Z 撞色、耳朵糊进头里 → 放弃
-- 三个 PNG 已重出；自检 `?test=1` **ALL PASS (24)**；`APP_VERSION` → `2027.01.01.61`，`sw.js` → `zhudan-pwa-v74`
+- 「支出节奏」折线图：去掉会铺满整格的面积填充，只留细线 + 一条「理想节奏」虚线；y 不再被裁、x 对齐柱子中心
+- 统计 tab 图标换成三根圆头小柱子 + 小圆球，和其他四个图标一个画风，激活时果冻弹
+- 悬浮返回钮 / 账本切换水球：中心改成 50% / 46% 白，边缘更实，不再透出底下的字
+- 图标：Z 的凹槽白边收窄、墨色压到纯黑；左右玫瑰金卡箍加斜向拉丝高光
+- 自检 `?test=1` **ALL PASS (25)**；`APP_VERSION` → `2027.01.01.62`，`sw.js` → `zhudan-pwa-v75`
