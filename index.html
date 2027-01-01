@@ -1478,7 +1478,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2027.01.01.66';
+const APP_VERSION='2027.01.01.67';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -1504,7 +1504,8 @@ const todayStrFromDate=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.get
 let idSequence=0;
 const newId=()=>`${Date.now()}${String(++idSequence).padStart(4,'0')}`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const vibrate=()=>{try{if(typeof settings==='function'&&settings().vib===false)return;navigator.vibrate&&navigator.vibrate(6)}catch(e){}};
+let _zdVibAt=0;
+const vibrate=(ms)=>{try{if(typeof settings==='function'&&settings().vib===false)return;const t=Date.now();if(t-_zdVibAt<45)return;_zdVibAt=t;navigator.vibrate&&navigator.vibrate(ms||6)}catch(e){}};
 function toast(msg, actionLabel, onAction){
   const t=$('toast');t.innerHTML='';
   const span=document.createElement('span');span.textContent=msg;t.appendChild(span);
@@ -2092,10 +2093,30 @@ function renderBookList(){
     row.innerHTML=`<div class="item-icon">${esc(b.icon||'🐷')}</div><div class="item-main"><div class="name">${esc(b.name)} ${isActive?'<span class="rec-badge">当前</span>':''}</div><div class="meta">${bookRecordsCount(b.id)} 笔记录</div></div><div class="mini-btns">${isActive?'':'<button class="mini-btn" data-switch>切换</button>'}<button class="mini-btn" data-rename>改名</button>${DB.books.length>1?'<button class="mini-btn danger" data-del>删除</button>':''}</div>`;
 if(!isActive)row.querySelector('[data-switch]').onclick=()=>{switchBook(b.id);renderBookList()};
     row.querySelector('[data-rename]').onclick=()=>{
-      const name=prompt('输入新账本名称',b.name);if(name===null)return;
-      const icon=prompt('输入新图标（一个表情或字符）',b.icon||'🐷');if(icon===null)return;
-      if(!name.trim())return toast('名称不能为空');
-      b.name=name.trim();b.icon=icon.trim().slice(0,2)||'🐷';saveDB();renderBookHeader();renderBookList();renderMeInfo();toast('账本已更新');
+      if(typeof window.showForm!=='function'){        /* 万一面板没加载，退回老路子 */
+        const name=prompt('输入新账本名称',b.name);if(name===null)return;
+        const icon=prompt('输入新图标（一个表情或字符）',b.icon||'🐷');if(icon===null)return;
+        if(!name.trim())return toast('名称不能为空');
+        b.name=name.trim();b.icon=icon.trim().slice(0,2)||'🐷';saveDB();renderBookHeader();renderBookList();renderMeInfo();toast('账本已更新');
+        return;
+      }
+      window.showForm({
+        title:'重命名账本',
+        sub:'名称和图标都能改，随时改回来。',
+        okText:'保存',
+        fields:[
+          {key:'name',label:'账本名称',value:b.name,placeholder:'如 旅行账本',maxlength:12},
+          {key:'icon',label:'图标',value:b.icon||'🐷',placeholder:'一个表情，如 ✈️',maxlength:2,icon:true}
+        ],
+        onOk:function(v){
+          if(!v.name||!v.name.trim()){ toast('名称不能为空'); return false; }
+          b.name=v.name.trim();
+          b.icon=(v.icon||'').trim().slice(0,2)||'🐷';
+          saveDB();renderBookHeader();renderBookList();renderMeInfo();
+          toast('账本已更新');
+          return true;
+        }
+      });
     };
     if(DB.books.length>1)row.querySelector('[data-del]').onclick=()=>{
       showConfirm('删除账本',`确定删除「${b.name}」及其所有记录？此操作不可恢复。`,()=>{
@@ -2577,7 +2598,8 @@ $('metricCount').textContent=cur.length;const days=new Set(cur.map(r=>r.date)).s
   else sorted.forEach(([name,amt])=>{
     const pct=total?Math.round(amt/total*100):0;
     const row=document.createElement('div');row.className='stat-row';
-    row.innerHTML=`<div class="stat-name"><span>${getIcon(name)}</span><span>${esc(name)}</span></div><div class="stat-track"><div class="stat-bar" style="width:${pct}%;background:${hashColor(name)}"></div></div><div class="stat-amt">${fmtMask(amt)}</div><div class="stat-pct">${pct}%</div>`;
+    row.style.setProperty('--c',hashColor(name));
+    row.innerHTML=`<div class="stat-name"><i class="stat-ico">${getIcon(name)}</i><span class="stat-t">${esc(name)}</span></div><div class="stat-track"><div class="stat-bar" style="width:${pct}%;background:linear-gradient(90deg,${hashColor(name)}99,${hashColor(name)})"></div></div><div class="stat-amt">${fmtMask(amt)}</div><div class="stat-pct">${pct}%</div>`;
     list.appendChild(row);
     if(statType==='expense'&&cm[name]){
       const b=Number(cm[name])||0;
@@ -6042,6 +6064,26 @@ html[data-fs="small"]{zoom:.94}
             &&(be.ok||be.why.length>4));   /* 不支持时必须给得出人话原因 */
         }catch(e){}
         ok('指纹可用性会给出原因(bioEnv)',pvBio);
+        /* v67：应用内表单弹窗 + 全局震动 + Q弹样式块 */
+        var pvForm=false;
+        try{
+          if(typeof window.showForm==='function'){
+            window.showForm({title:'自检表单',fields:[{key:'a',label:'A',value:'x'}]});
+            pvForm=!!document.querySelector('.zf-modal');
+            [].slice.call(document.querySelectorAll('.zf-modal [data-zf-x]')).forEach(function(b){ if(b.onclick) b.onclick(); });
+            var left=document.querySelector('.zf-modal');
+            if(left){ var mk=left.closest&&left.closest('.modal-mask'); if(mk) mk.remove(); }
+            if(document.querySelector('.zf-modal')) pvForm=false;
+          }
+        }catch(e){ pvForm=false; }
+        ok('账本改名走应用内弹窗(showForm)',pvForm);
+        var pvVib=true;
+        try{ if(typeof vibrate!=='function') pvVib=false; else vibrate(); }catch(e){ pvVib=false; }
+        ok('全局震动反馈可用',pvVib);
+        var pvCss=false;
+        try{ pvCss=!!(document.getElementById('zd-feel-v67-css')&&document.getElementById('zd-stats-v67-css')
+          &&document.getElementById('zd-set-v67-css')&&document.getElementById('zd-form-v67-css')); }catch(e){}
+        ok('v67 手感/统计/设置样式块齐了',pvCss);
       })();
     }catch(e){out.push('ERROR '+e.message)}
     var pre=document.createElement('pre');pre.id='zdTestOut';pre.textContent=out.join('\n');
@@ -10037,11 +10079,11 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
     if(!group) return;
     var row=document.createElement('div');
     row.className='setting-row'; row.id='zpSetRow';
-    row.innerHTML='<div><div>隐私账本（黑箱 · 加密）</div><div class="desc">长按首页小眼睛进入 · <span data-zp-state>未设置</span><br>'
-      +'密码派生密钥（PBKDF2→AES-GCM），密文只存本机；忘记密码即无法找回。</div></div>'
+    row.innerHTML='<div><div>隐私账本</div><div class="desc">长按首页小眼睛进入 · <span data-zp-state>未设置</span><br>'
+      +'密码派生密钥加密，忘记密码无法找回。</div></div>'
       +'<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">'
       +'<div style="display:flex;gap:6px"><button class="chip-btn" data-zp-bio type="button">指纹</button><button class="chip-btn" data-zp-reset type="button">重设</button></div>'
-      +'<div class="chip-group" id="zpIdleGroup"><button class="chip-btn" data-zp-idle="0" type="button">不自动退</button><button class="chip-btn" data-zp-idle="60" type="button">1 分钟</button><button class="chip-btn" data-zp-idle="300" type="button">5 分钟</button></div>'
+      +'<div class="chip-group" id="zpIdleGroup"><button class="chip-btn" data-zp-idle="0" type="button">关</button><button class="chip-btn" data-zp-idle="60" type="button">1 分</button><button class="chip-btn" data-zp-idle="300" type="button">5 分</button></div>'
       +'</div>';
     group.appendChild(row);
     row.querySelector('[data-zp-bio]').onclick=function(){
@@ -10211,5 +10253,250 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
 </script>
 
 
+
+<style id="zd-feel-v67-css">
+/* ===== v67：按压手感（Q弹回弹） =====
+   v59 那条只保证「按下去 70ms 到位」，松手是 .22,1,.36,1（不弹）。
+   这里把「松手」换成带过冲的 --zd-pop 曲线，并按下去时略收一点 —— 按完会弹回来。 */
+:is(.cat-btn,.chip-btn,.tpl-chip,.sf-chip,.ch-item,.mini-btn,.btn-ghost,.btn-primary,.sub-row,.book-pill,.tab,.cal-cell,.modal-close,.sub-back,.kp-key,.zd-opt,.zd-mo-btn,.zd-dp-cell,.set-head,.fav-chip,.skin-card,.series-row,.rc-chip){
+  transition:transform .28s cubic-bezier(.34,1.56,.64,1),box-shadow .2s ease,background .2s ease,color .18s ease,opacity .16s ease!important;
+}
+:is(.cat-btn,.chip-btn,.tpl-chip,.sf-chip,.ch-item,.mini-btn,.btn-ghost,.btn-primary,.sub-row,.book-pill,.tab,.cal-cell,.modal-close,.sub-back,.kp-key,.zd-opt,.zd-mo-btn,.zd-dp-cell,.set-head,.fav-chip,.skin-card,.series-row,.rc-chip):active{
+  transition-duration:.07s!important;
+}
+/* 记账页那排分类图标：按下去明显缩一下，松手过冲弹回，图标再转一点 */
+.cat-btn:active{transform:scale(.88)!important}
+.cat-btn .ico{transition:transform .28s cubic-bezier(.34,1.56,.64,1)}
+.cat-btn:active .ico{transform:scale(1.16) rotate(-5deg)}
+@keyframes zdCatPop{0%{transform:scale(.88)}58%{transform:scale(1.08) rotate(.4deg)}80%{transform:scale(.98)}100%{transform:scale(1)}}
+.cat-btn.zc-pop{animation:zdCatPop .34s cubic-bezier(.22,1,.36,1)}
+/* 底栏、chip 选中态弹一下 */
+@keyframes zdPickPop{0%{transform:scale(.92)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+:is(.chip-btn,.tpl-chip,.sf-chip,.zd-opt,.zd-mo-btn,.zd-dp-cell).zpick{animation:zdPickPop .3s cubic-bezier(.22,1,.36,1)}
+/* 小尺寸按钮的按压幅度收一点，别晃眼 */
+.mini-btn:active,.chip-btn:active,.tpl-chip:active,.sf-chip:active,.fav-chip:active{transform:scale(.94)!important}
+</style>
+
+<style id="zd-stats-v67-css">
+/* ===== v67：统计页视觉升级（圆环 / 指标卡 / 分类明细卡） ===== */
+#view-stats .donut{width:190px;height:190px;filter:drop-shadow(0 14px 26px rgba(55,65,110,.16))}
+#view-stats .donut svg circle{stroke-linecap:round}
+#view-stats .donut-center{inset:17px;background:linear-gradient(160deg,var(--surface-strong,var(--surface)),var(--surface2));
+  border:1px solid var(--border);box-shadow:inset 0 1px 0 rgba(255,255,255,.78),0 6px 18px rgba(55,65,110,.1)}
+#view-stats .donut-center .t{font-size:11px;font-weight:700;letter-spacing:.4px}
+#view-stats .donut-center .v{font-size:21px;letter-spacing:-.4px}
+#view-stats .metric-grid{gap:10px;margin-bottom:12px}
+#view-stats .metric{border-radius:18px;padding:12px 8px;background:linear-gradient(160deg,var(--surface2),var(--surface3));
+  border:1px solid var(--border);box-shadow:inset 0 1px 0 rgba(255,255,255,.55)}
+#view-stats .metric .k{font-size:10.5px;font-weight:750;letter-spacing:.3px}
+#view-stats .metric .v{font-size:15px;margin-top:4px;letter-spacing:-.2px}
+
+/* 分类明细：一行一张小卡片 —— 图标 + 名字 + 金额 + 百分比，条子在第二行铺满 */
+#statsList{display:flex;flex-direction:column;gap:8px}
+#statsList .stat-row{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0;padding:10px 12px 11px;border-radius:16px;
+  background:linear-gradient(160deg,var(--surface2),var(--surface3));border:1px solid var(--border);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5);
+}
+#statsList .stat-name{order:1;flex:1 1 auto;width:auto;min-width:0;gap:8px;align-items:center;font-size:12.5px;font-weight:800}
+#statsList .stat-ico{
+  width:26px;height:26px;flex:none;display:grid;place-items:center;font-style:normal;font-size:14px;border-radius:9px;
+  background:color-mix(in srgb,var(--c,#6366F1) 16%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c,#6366F1) 30%,transparent);
+}
+#statsList .stat-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#statsList .stat-amt{order:2;width:auto;font-size:13px;font-weight:850}
+#statsList .stat-pct{
+  order:3;width:auto;min-width:34px;text-align:center;font-size:11px;font-weight:800;color:var(--muted);
+  padding:2px 7px;border-radius:999px;background:var(--surface3);box-shadow:inset 0 0 0 1px var(--border-soft);
+}
+#statsList .stat-track{order:4;flex:1 0 100%;height:8px;margin-top:1px;border:0;border-radius:999px;
+  background:var(--surface3);box-shadow:inset 0 0 0 1px var(--border-soft);overflow:hidden}
+#statsList .stat-bar{border-radius:999px;transform-origin:left center;animation:zdStatGrow .52s cubic-bezier(.22,1,.36,1) both}
+@keyframes zdStatGrow{from{transform:scaleX(.04)}to{transform:scaleX(1)}}
+#statsList .stat-budget{order:5;flex:1 0 100%;width:auto;padding-left:34px;margin:-2px 0 0;font-size:11px}
+#statsList .stat-row:first-child{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 20px -12px color-mix(in srgb,var(--c,#6366F1) 60%,transparent)}
+</style>
+
+<style id="zd-set-v67-css">
+/* ===== v67：设置页（外观与皮肤里的三组折叠）视觉优化 ===== */
+#subAppearance .set-group{
+  border:1px solid var(--border);border-radius:18px;margin:10px 0;overflow:hidden;
+  background:linear-gradient(160deg,var(--surface2),var(--surface3));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5);
+}
+#subAppearance .set-head{padding:13px 14px;font-size:14px;font-weight:800;gap:10px}
+#subAppearance .set-head .set-ico{font-size:15px;width:22px;text-align:center;flex:none}
+#subAppearance .set-head .set-t{flex:1;min-width:0}
+#subAppearance .set-head .set-arw{
+  margin-left:2px;font-style:normal;font-size:16px;color:var(--muted);flex:none;
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+}
+#subAppearance .set-group.open .set-head .set-arw{transform:rotate(90deg)}
+#subAppearance .set-body{padding:0 14px}
+#subAppearance .set-group.open .set-body{max-height:1500px;padding-bottom:4px}
+#subAppearance .setting-row{padding:11px 0;font-size:13.5px;gap:12px;align-items:flex-start}
+#subAppearance .setting-row>div:first-child{min-width:0;flex:1}
+#subAppearance .setting-row .desc{font-size:11px;line-height:1.5;margin-top:3px}
+#subAppearance .chip-group{gap:6px;justify-content:flex-end;max-width:62%}
+#subAppearance .chip-btn{padding:6px 11px;font-size:11.5px}
+#subAppearance input[type="color"]{width:42px;height:32px;border-radius:11px;border:1px solid var(--border);background:var(--surface2);padding:2px}
+</style>
+
+<style id="zd-form-v67-css">
+/* ===== v67：应用内表单弹窗（替掉原生 prompt） ===== */
+.zf-modal{max-width:430px;padding:18px 18px 16px}
+.zf-sub{margin:0 0 14px;font-size:12.5px;line-height:1.6;color:var(--muted)}
+.zf-field{margin-bottom:12px}
+.zf-field label{display:block;margin:0 0 6px 2px;font-size:11.5px;font-weight:800;letter-spacing:.2px;color:var(--muted)}
+.zf-input{
+  width:100%;box-sizing:border-box;padding:12px 14px;border-radius:var(--radius-sm);font-family:inherit;
+  font-size:15px;font-weight:750;color:var(--text);outline:none;
+  background:linear-gradient(160deg,var(--surface2),var(--surface3));border:1px solid var(--border);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5);
+  transition:border-color .18s ease,box-shadow .2s ease;
+}
+.zf-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),inset 0 1px 0 rgba(255,255,255,.5)}
+.zf-input::placeholder{color:var(--muted);font-weight:650}
+.zf-iconrow{display:flex;gap:10px;align-items:center}
+.zf-input.zf-sm{width:76px;flex:none;text-align:center;font-size:22px;padding:8px 4px}
+.zf-emoji{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.zf-emoji button{
+  width:38px;height:38px;display:grid;place-items:center;font-size:19px;border-radius:12px;
+  background:linear-gradient(160deg,var(--surface2),var(--surface3));border:1px solid var(--border);
+  transition:transform .28s cubic-bezier(.34,1.56,.64,1),box-shadow .2s ease,border-color .18s ease;
+}
+.zf-emoji button:active{transform:scale(.86)!important;transition-duration:.07s!important}
+.zf-emoji button.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.zf-err{min-height:16px;margin:0 0 8px;font-size:11.5px;font-weight:800;color:var(--expense);text-align:center}
+.zf-shake{animation:zfShake .32s ease}
+@keyframes zfShake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+/* 新账本那块的图标快选 */
+.nb-emoji{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.nb-emoji button{
+  width:34px;height:34px;display:grid;place-items:center;font-size:17px;border-radius:11px;
+  background:linear-gradient(160deg,var(--surface2),var(--surface3));border:1px solid var(--border);
+  transition:transform .28s cubic-bezier(.34,1.56,.64,1),box-shadow .2s ease,border-color .18s ease;
+}
+.nb-emoji button:active{transform:scale(.86)!important;transition-duration:.07s!important}
+.nb-emoji button.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+</style>
+
+<script id="zd-feel-v67-js">
+/* ===== v67：全局震动 + Q弹点击 + 应用内表单弹窗 ===== */
+(function(){
+  /* 1) 触觉反馈：所有能点的东西都震一下（重复调用在 vibrate() 里被节流掉） */
+  var SEL='button,[role="button"],.book-row,.item,.cat-btn,.kp-key,.cal-cell,.zh-rc,.ch-item,.sub-row,.chip-btn,.mini-btn,.tab,.rc-chip,.zd-opt,.zd-mo-btn,.zd-dp-cell,.zd-kb-btn,.zf-emoji button,.nb-emoji button';
+  document.addEventListener('pointerdown',function(e){
+    if(e.pointerType==='mouse'&&e.button!==0) return;
+    var t=e.target&&e.target.closest?e.target.closest(SEL):null;
+    if(!t||t.disabled) return;
+    try{ vibrate(); }catch(_){}
+  },true);
+
+  /* 2) 点完弹一下（分类图标 / chip / 抽屉选项） */
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('.cat-btn,.chip-btn,.tpl-chip,.sf-chip,.zd-opt,.zd-mo-btn,.zd-dp-cell'):null;
+    if(!t) return;
+    var cls=t.classList.contains('cat-btn')?'zc-pop':'zpick';
+    try{
+      t.classList.remove(cls); void t.offsetWidth; t.classList.add(cls);
+      clearTimeout(t._zdPopT);
+      t._zdPopT=setTimeout(function(){ t.classList.remove(cls); },380);
+    }catch(_){}
+  },true);
+
+  /* 3) 应用内表单弹窗 —— 替掉原生 prompt */
+  var ICONS=['🐷','📘','💼','🏠','✈️','🍜','🎁','💰','🎮','📚','🧾','🐱','🌱','🎬','🏥','🚗'];
+  function fesc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  window.showForm=function(opt){
+    opt=opt||{};
+    var fields=opt.fields||[];
+    var mask=document.createElement('div');
+    mask.className='modal-mask';
+    mask.innerHTML='<div class="modal zf-modal">'
+      +'<div class="modal-head"><h3>'+fesc(opt.title||'填写')+'</h3><button class="modal-close" type="button" data-zf-x>×</button></div>'
+      +(opt.sub?('<p class="zf-sub">'+fesc(opt.sub)+'</p>'):'')
+      +'<div class="zf-body"></div><div class="zf-err"></div>'
+      +'<div class="confirm-actions"><button class="btn-ghost" type="button" data-zf-x>取消</button>'
+      +'<button class="btn-primary" type="button" data-zf-ok>'+fesc(opt.okText||'保存')+'</button></div>'
+      +'</div>';
+    document.body.appendChild(mask);
+    var body=mask.querySelector('.zf-body'), err=mask.querySelector('.zf-err'), modal=mask.querySelector('.zf-modal');
+    var inputs={};
+    fields.forEach(function(f){
+      var w=document.createElement('div'); w.className='zf-field';
+      if(f.icon){
+        w.innerHTML='<label>'+fesc(f.label||'图标')+'</label><div class="zf-iconrow">'
+          +'<input class="zf-input zf-sm" data-k="'+fesc(f.key)+'" maxlength="'+(f.maxlength||2)+'" placeholder="🐷" value="'+fesc(f.value||'')+'">'
+          +'<span class="zf-sub" style="margin:0">也可以用下面的表情</span></div><div class="zf-emoji"></div>';
+      }else{
+        w.innerHTML='<label>'+fesc(f.label||'')+'</label>'
+          +'<input class="zf-input" data-k="'+fesc(f.key)+'" maxlength="'+(f.maxlength||40)+'" placeholder="'+fesc(f.placeholder||'')+'" value="'+fesc(f.value||'')+'">';
+      }
+      body.appendChild(w);
+      var inp=w.querySelector('input'); inputs[f.key]=inp;
+      if(f.icon){
+        var box=w.querySelector('.zf-emoji');
+        ICONS.forEach(function(em){
+          var b=document.createElement('button'); b.type='button'; b.textContent=em;
+          if(inp.value===em) b.classList.add('on');
+          b.onclick=function(){
+            inp.value=em;
+            [].slice.call(box.children).forEach(function(x){ x.classList.remove('on'); });
+            b.classList.add('on');
+          };
+          box.appendChild(b);
+        });
+        inp.addEventListener('input',function(){
+          [].slice.call(box.children).forEach(function(x){ x.classList.toggle('on', x.textContent===inp.value); });
+        });
+      }
+      inp.addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); ok(); } });
+    });
+    function close(){ try{ mask.remove(); document.removeEventListener('keydown',onKey); }catch(e){} }
+    function vals(){ var o={}; fields.forEach(function(f){ o[f.key]=inputs[f.key]?inputs[f.key].value:''; }); return o; }
+    function ok(){
+      var r=true;
+      try{ r=opt.onOk?opt.onOk(vals()):true; }catch(e){ r=false; }
+      if(r===false){ shake('还没填好'); return; }
+      close();
+    }
+    function shake(msg){
+      err.textContent=msg||'';
+      modal.classList.remove('zf-shake'); void modal.offsetWidth; modal.classList.add('zf-shake');
+      try{ vibrate(10); }catch(_){}
+    }
+    function onKey(ev){ if(ev.key==='Escape') close(); }
+    document.addEventListener('keydown',onKey);
+    mask.querySelectorAll('[data-zf-x]').forEach(function(b){ b.onclick=close; });
+    mask.querySelector('[data-zf-ok]').onclick=ok;
+    mask.addEventListener('click',function(e){ if(e.target===mask) close(); });
+    setTimeout(function(){
+      var first=fields[0]&&inputs[fields[0].key];
+      if(first){ try{ first.focus(); first.select&&first.select(); }catch(e){} }
+    },160);
+    return {close:close};
+  };
+
+  /* 4) 新建账本：图标快选 */
+  try{
+    var nb=document.getElementById('newBookIcon');
+    if(nb&&!document.getElementById('nbEmoji')){
+      var row=document.createElement('div'); row.className='nb-emoji'; row.id='nbEmoji';
+      ICONS.slice(0,12).forEach(function(em){
+        var b=document.createElement('button'); b.type='button'; b.textContent=em;
+        b.onclick=function(){
+          nb.value=em;
+          [].slice.call(row.children).forEach(function(x){ x.classList.remove('on'); });
+          b.classList.add('on');
+        };
+        row.appendChild(b);
+      });
+      nb.parentNode.parentNode.insertBefore(row, nb.parentNode.nextSibling);
+    }
+  }catch(e){}
+})();
+</script>
 </body>
 </html>

@@ -32,7 +32,8 @@ tools/build-icons.ps1    由 icon.svg 生成上面三个 PNG
 tools/run-test.ps1       本机无头跑一遍 ?test=1（不需要 Node）
 tools/shot.ps1           无头注入一段 JS + 截图（视觉回归用）
 tools/visual-check.ps1   批量出图：tools/shots/*.js → %TEMP%\zd-visual
-tools/shots/*.js         每张图的注入脚本（home / stats / privacy-lock / privacy-black）
+tools/shots/*.js         每张图的注入脚本（home / stats / settings / rename-book / privacy-lock / privacy-black）
+TODO.md                  欠账清单（待办，做完打勾）
 tools/test-runner.mjs    CI 用：headless 跑 ?test=1
 CHANGELOG.md             完整更新日志
 PRIVACY.md               数据与隐私说明
@@ -93,9 +94,9 @@ python -m http.server 5173
 
 ## 自检
 
-页面自带运行时自检，当前 **31 项**（金额表达式 / 日期校验 / 智能识别 / 数据迁移 / 返回栈 / 隐私打码 / 动效 token / 换 tab 无残影 / 节奏图不糊柱子 / 隐私账本 & 加密接口 / 指纹可用性原因）：
+页面自带运行时自检，当前 **34 项**（金额表达式 / 日期校验 / 智能识别 / 数据迁移 / 返回栈 / 隐私打码 / 动效 token / 换 tab 无残影 / 节奏图不糊柱子 / 隐私账本 & 加密接口 / 指纹可用性原因 / 表单弹窗 & 震动 & v67 样式块）：
 
-- 浏览器：打开 `index.html?test=1`，黑色面板列出 PASS / FAIL，`document.title` 变成 `TEST ALL PASS (31)`
+- 浏览器：打开 `index.html?test=1`，黑色面板列出 PASS / FAIL，`document.title` 变成 `TEST ALL PASS (34)`
 - 命令行（Windows）：`powershell -ExecutionPolicy Bypass -File tools\run-test.ps1`（用本机 Edge / Chrome 无头跑一遍）
 - CI：`.github/workflows/ci.yml`，每次 push 用 `tools/test-runner.mjs`（Playwright）断言标题含 `ALL PASS`
 
@@ -139,6 +140,15 @@ powershell -ExecutionPolicy Bypass -File tools\build-icons.ps1
 ## 更新日志
 
 完整记录见 [CHANGELOG.md](CHANGELOG.md)，最近一条：
+
+### 2027-01-01 新版（六十七）：Q 弹按压 + 统计页改版 + 设置页优化 + 全站震动 + 改名弹窗
+
+- 分类图标 / chip 按下 `scale(.88)`、松手过度回弹（`cubic-bezier(.34,1.56,.64,1)` + `zdCatPop`），不再「按着发死」
+- 统计页：圆环加粗圆头、指标改玻璃卡、分类明细改成「图标 + 名称 + 金额 + 百分比胶囊 / 铺满进度条」的卡片
+- 设置页三组折叠改成圆角卡片 + 箭头回弹，行距和 chip 布局收紧
+- 全站 `pointerdown` 委托 + 45ms 节流：所有按钮都震（设置里的开关照旧有效）
+- 账本改名换成应用内 `showForm()` 弹窗（名称 + 图标表情快选），原生 `prompt` 彻底没了
+- 新增 `TODO.md` 记录欠账；自检 `?test=1` **ALL PASS (34)**；`APP_VERSION` → `2027.01.01.67`，`sw.js` → `zhudan-pwa-v80`
 
 ### 2027-01-01 修复版（六十六）：水泡挪到左下 / 去掉「长按眼睛退出」/ 隐私里不换皮肤 / 图标纯黑更简约
 

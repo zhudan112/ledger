@@ -16,6 +16,8 @@ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $jobs = @(
   @{ name = 'home';          inj = 'home.js';          budget = 3000 },
   @{ name = 'stats';         inj = 'stats.js';         budget = 4000 },
+  @{ name = 'settings';      inj = 'settings.js';      budget = 4000 },
+  @{ name = 'rename-book';   inj = 'rename-book.js';   budget = 4000 },
   @{ name = 'privacy-lock';  inj = 'privacy-lock.js';  budget = 3000 },
   @{ name = 'privacy-black'; inj = 'privacy-black.js'; budget = 4000 }
 )
