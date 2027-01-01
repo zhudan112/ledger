@@ -1478,7 +1478,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2027.01.01.63';
+const APP_VERSION='2027.01.01.64';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -5996,10 +5996,16 @@ html[data-fs="small"]{zoom:.94}
           window.renderBookList();
           var bl=document.getElementById('bookList');
           var privInList=bl?(bl.textContent.indexOf('隐私账本')>=0):false;
-          var bk=(window.ZD_PRIVACY&&typeof DB!=='undefined')?DB.books.some(function(b){return b.id==='private';}):false;
-          pvHide=(!privInList)&&bk;
+          var plainOnDisk=JSON.stringify(DB).indexOf('"private"')>=0;
+          pvHide=(!privInList)&&(!plainOnDisk);
         }catch(e){}
         ok('隐私账本不出现在账本列表',pvHide);
+        var pvEnc=false;
+        try{
+          pvEnc=!!(window.ZD_PRIVACY&&typeof window.ZD_PRIVACY.cryptoRoundTrip==='function'
+            &&window.crypto&&crypto.subtle&&typeof window.ZD_PRIVACY.hasPin==='function');
+        }catch(e){}
+        ok('隐私账本加密接口就绪(WebCrypto)',pvEnc);
         var pvDark=false;
         try{
           var de=document.documentElement;
@@ -9190,6 +9196,7 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
 .zp-flag b{opacity:.55;font-weight:700;font-size:10.5px}
 .zp-em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.5px;padding:2px 7px;border-radius:999px;
   color:#0a0a0c;background:linear-gradient(135deg,#f2f5fa,#b9c1d1);vertical-align:2px;margin-left:2px}
+.zp-flag.zp-inline{margin-top:0!important}
 /* 左上角退出水泡 */
 .zp-exit{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:140;
   display:flex;align-items:center;gap:8px;padding:0 14px 0 4px;height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
@@ -9252,19 +9259,231 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
 (function(){
   var PB='private', BNAME='隐私账本';
   var on=false, prevBook='', prevScroll=0, busy=false;
+  var privData=null, privKey=null, privRawKey='', idleTimer=null, encTimer=null;
+  var ITER=120000, VER_TOKEN='zd-priv-v2';
 
   function cfg(){
     var s=DB.settings;
-    if(!s.privLock||typeof s.privLock!=='object') s.privLock={hash:'',bio:false,credId:''};
-    if(typeof s.privLock.hash!=='string') s.privLock.hash='';
-    return s.privLock;
+    if(!s.privLock||typeof s.privLock!=='object') s.privLock={};
+    var c=s.privLock;
+    if(typeof c.salt!=='string') c.salt='';
+    if(typeof c.iter!=='number') c.iter=0;
+    if(typeof c.hash!=='string') c.hash='';       /* v63 旧版：PIN 的 SHA-256（升级用） */
+    if(!c.ver||typeof c.ver!=='object') c.ver=null;
+    if(typeof c.bio!=='boolean') c.bio=false;
+    if(typeof c.credId!=='string') c.credId='';
+    if(typeof c.idle!=='number') c.idle=60;
+    return c;
   }
+  function hasPin(){ var c=cfg(); return !!((c.salt&&c.ver)||c.hash); }
   function privBook(){ return DB.books.filter(function(b){return b.id===PB})[0]; }
   function visibleBooks(){ return DB.books.filter(function(b){return b.id!==PB}) }
-  function ensureBook(){
-    if(!privBook()) DB.books.push({id:PB,name:BNAME,icon:'🔒',hidden:true});
-    if(!DB.data[PB]) DB.data[PB]=defaultBookData({});
-    saveDB();
+
+  /* ---- 加解密：PIN → PBKDF2 → AES-GCM，密文只存在 IndexedDB ---- */
+  function subtleOk(){ try{ return !!(window.crypto&&crypto.subtle&&window.TextEncoder&&window.TextDecoder); }catch(e){ return false; } }
+  function rndBytes(n){
+    var a=new Uint8Array(n||16);
+    try{ (window.crypto||{}).getRandomValues&&crypto.getRandomValues(a); }catch(e){}
+    return a;
+  }
+  function deriveKey(pin,salt,iter){
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(String(pin)), {name:'PBKDF2'}, false, ['deriveKey'])
+      .then(function(km){
+        return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:iter,hash:'SHA-256'}, km,
+          {name:'AES-GCM',length:256}, true, ['encrypt','decrypt']);
+      });
+  }
+  function encText(key,text){
+    var iv=rndBytes(12);
+    return crypto.subtle.encrypt({name:'AES-GCM',iv:iv}, key, new TextEncoder().encode(text))
+      .then(function(ct){ return {iv:toB64(iv), ct:toB64(ct)}; });
+  }
+  function decText(key,obj){
+    return crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(obj.iv)}, key, fromB64(obj.ct))
+      .then(function(buf){ return new TextDecoder().decode(buf); });
+  }
+  function rawKeyOf(key){
+    try{ return crypto.subtle.exportKey('raw', key).then(function(b){ return toB64(b); }).catch(function(){ return ''; }); }
+    catch(e){ return Promise.resolve(''); }
+  }
+  function keyFromRaw(b64){
+    try{ return crypto.subtle.importKey('raw', fromB64(b64), {name:'AES-GCM'}, true, ['encrypt','decrypt']).catch(function(){ return null; }); }
+    catch(e){ return Promise.resolve(null); }
+  }
+  /* 密文（{v:2,iv,ct} / 兜底 {v:1,plain}）就存在 localStorage 里 —— 反正它是密文；
+     file:// 下 IndexedDB 是不透明源、根本不可用，所以这里不能依赖 IDB。
+     IDB 只当额外镜像，失败无所谓。 */
+  var BLOB_KEY='zd_priv_blob', KEY_KEY='zd_priv_key';
+  function blobGet(){
+    try{
+      var raw=localStorage.getItem(BLOB_KEY);
+      if(raw) return Promise.resolve(JSON.parse(raw));
+    }catch(e){}
+    return new Promise(function(res){
+      var done=false;
+      function fin(v){ if(done) return; done=true; res(v); }
+      try{
+        idbGet('zd_priv').then(function(v){ fin(v?JSON.parse(v):null); }).catch(function(){ fin(null); });
+        setTimeout(function(){ fin(null); },1500);   /* IDB 不应声就放过 */
+      }catch(e){ fin(null); }
+    });
+  }
+  function blobPut(obj){
+    var txt=JSON.stringify(obj);
+    try{ localStorage.setItem(BLOB_KEY, txt); }catch(e){}
+    try{ idbPut('zd_priv', txt).catch(function(){}); }catch(e){}
+    return Promise.resolve();
+  }
+  function keyStoreGet(){
+    try{ return Promise.resolve(localStorage.getItem(KEY_KEY)||''); }catch(e){ return Promise.resolve(''); }
+  }
+  function keyStorePut(v){
+    try{
+      if(v) localStorage.setItem(KEY_KEY, String(v));
+      else localStorage.removeItem(KEY_KEY);
+    }catch(e){}
+    try{ idbPut('zd_privkey', String(v||'')).catch(function(){}); }catch(e){}
+    return Promise.resolve();
+  }
+  /* ---- 设密码 / 解锁 / 落盘 ---- */
+  function setupPin(pin){
+    var c=cfg();
+    if(!subtleOk()){
+      /* 没有 WebCrypto（极老浏览器）：退回 v63 的 SHA-256 校验 + 明文存 IDB */
+      return hashPin(pin).then(function(h){
+        c.hash=h; c.salt=''; c.iter=0; c.ver=null;
+        if(DB.data[PB]&&(DB.data[PB].records||[]).length){ privData=DB.data[PB]; delete DB.data[PB]; }
+        if(!privData) privData=defaultBookData({});
+        saveDB();
+        return persistNow();
+      });
+    }
+    var salt=rndBytes(16), iter=ITER;
+    return deriveKey(pin,salt,iter).then(function(key){
+      return encText(key,VER_TOKEN).then(function(ver){
+        return rawKeyOf(key).then(function(raw){
+          privKey=key; privRawKey=raw;
+          c.salt=toB64(salt); c.iter=iter; c.ver=ver; c.hash='';
+          /* 兼容 v63：之前明文存在 DB.data.private 里的记录搬进加密仓 */
+          if(DB.data[PB]&&(DB.data[PB].records||[]).length){
+            privData=DB.data[PB];
+            delete DB.data[PB];
+          }
+          if(!privData) privData=defaultBookData({});
+          var back=DB.activeBook;
+          saveDB();                      /* 这里 on=false，会把旧明文从 localStorage 里抹掉 */
+          DB.activeBook=back;
+          return persistNow();
+        });
+      });
+    });
+  }
+  function verifyPin(pin){
+    var c=cfg();
+    if(!subtleOk()||!c.salt||!c.ver){
+      if(!c.hash) return Promise.resolve(false);
+      return hashPin(pin).then(function(h){ return h===c.hash ? loadData() : false; });
+    }
+    var salt=fromB64(c.salt);
+    return deriveKey(pin,salt,c.iter||ITER).then(function(key){
+      return decText(key,c.ver).then(function(txt){
+        if(txt!==VER_TOKEN) return false;
+        privKey=key;
+        return rawKeyOf(key).then(function(raw){
+          privRawKey=raw;
+          return loadData();
+        }).then(function(ok){ return ok; });
+      });
+    }).catch(function(){ return false; });
+  }
+  function loadData(){
+    return blobGet().then(function(b){
+      if(!b) { privData=defaultBookData({}); return true; }
+      if(b.v===1&&typeof b.plain==='string'){ try{ privData=JSON.parse(b.plain); return true; }catch(e){ privData=defaultBookData({}); return true; } }
+      if(!privKey) return false;
+      return decText(privKey,b).then(function(txt){
+        privData=JSON.parse(txt);
+        return true;
+      }).catch(function(){ return false; });
+    });
+  }
+  function persistNow(){
+    if(!privData) return Promise.resolve();
+    var txt=JSON.stringify(privData);
+    if(!privKey||!subtleOk()){ return blobPut({v:1,plain:txt}); }  /* 无 WebCrypto 的兜底：明文存 IDB */
+    return encText(privKey,txt).then(function(ed){
+      return blobPut({v:2,iv:ed.iv,ct:ed.ct});
+    }).catch(function(){});
+  }
+  function queueEncrypt(){
+    if(!on) return;
+    clearTimeout(encTimer);
+    encTimer=setTimeout(function(){ persistNow(); },420);
+  }
+  /* ---- 隐私模式里：bookData 指向内存里的隐私账本；saveDB 写盘时把隐私账本摘掉 ---- */
+  var _bookData=window.bookData, _saveDB=window.saveDB;
+  try{
+    window.bookData=function(){
+      if(on&&privData) return privData;
+      return _bookData.apply(this,arguments);
+    };
+  }catch(e){}
+  try{
+    window.saveDB=function(){
+      if(!on) return _saveDB.apply(this,arguments);
+      var keepData=DB.data[PB], hadBook=!!privBook();
+      DB.books=DB.books.filter(function(b){return b.id!==PB;});
+      delete DB.data[PB];
+      var prevActive=DB.activeBook;
+      DB.activeBook=(visibleBooks()[0]||{id:'default'}).id;
+      var r;
+      try{ r=_saveDB.apply(this,arguments); }catch(e){}
+      DB.activeBook=prevActive;
+      if(hadBook) DB.books.push({id:PB,name:BNAME,icon:'🔒',hidden:true});
+      DB.data[PB]=keepData;
+      queueEncrypt();
+      return r;
+    };
+  }catch(e){}
+  /* ---- 导出：隐私账本要单独提醒；整库备份默认不含隐私账本 ---- */
+  function wrapExports(){
+    function guardBtn(id,tip,fn){
+      var b=document.getElementById(id);
+      if(!b||b._zp) return;
+      var orig=b.onclick;
+      b.onclick=function(e){
+        if(!on) return typeof orig==='function'?orig.call(this,e):undefined;
+        var self=this,args=arguments;
+        try{
+          showConfirm('导出隐私账本',tip,function(){
+            if(typeof orig==='function') orig.call(self,e);
+          },'继续导出',true);
+        }catch(_){}
+      };
+      b._zp=1;
+    }
+    guardBtn('exportBookBtn','这是隐私账本的记录。导出的文件是明文，谁拿到都能看。',null);
+    guardBtn('exportCsvBtn','这是隐私账本的记录。导出的 CSV 是明文，谁拿到都能看。',null);
+    ['exportBtn','shareBackupBtn','copyBackupBtn'].forEach(function(id){
+      var b=document.getElementById(id);
+      if(!b||b._zp) return;
+      var orig=b.onclick;
+      b.onclick=function(e){
+        if(!on) return typeof orig==='function'?orig.call(this,e):undefined;
+        /* 整库备份：临时把隐私账本摘掉，备份里就不含它 */
+        var savedBook=privBook(), savedData=DB.data[PB], savedActive=DB.activeBook;
+        DB.books=DB.books.filter(function(x){return x.id!==PB;});
+        delete DB.data[PB];
+        DB.activeBook=(visibleBooks()[0]||{id:'default'}).id;
+        var r;
+        try{ r=typeof orig==='function'?orig.call(this,e):undefined; }catch(_){}
+        if(savedBook) DB.books.push(savedBook);
+        DB.data[PB]=savedData; DB.activeBook=savedActive;
+        try{ toast('已排除隐私账本（要单独导出它，用「导出当前账本」）'); }catch(_){}
+        return r;
+      };
+      b._zp=1;
+    });
   }
   function stripRows(root){
     try{
@@ -9305,9 +9524,20 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
       bub.setAttribute('aria-label','退出隐私账本');
       bub.innerHTML='<span class="zp-exit-core">'+lockSvg(true)+'</span><span class="zp-exit-tip">退出隐私账本</span>';
       bub.addEventListener('click',function(){ askExit(); });
+      /* 点、长按、侧滑 —— 怎么碰它都能退 */
+      bub.addEventListener('pointerup',function(){ askExit(); });
       document.body.appendChild(bub);
     }
     if(!on&&bub) bub.remove();
+    var vs=document.getElementById('view-stats');
+    var hint=document.getElementById('zpStatsHint');
+    if(on&&vs&&!hint){
+      hint=document.createElement('div');
+      hint.id='zpStatsHint'; hint.className='zp-flag zp-inline';
+      hint.innerHTML='<i></i><span>下面的图表只统计隐私账本</span>';
+      vs.insertBefore(hint, vs.firstChild);
+    }
+    if(!on&&hint) hint.remove();
     var h1=document.querySelector('.brand h1');
     if(h1) h1.innerHTML = on ? '猪蛋记账<em class="zp-em">隐私</em>' : '猪蛋记账';
     var mt=document.querySelector('meta[name="theme-color"]');
@@ -9332,7 +9562,13 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
     var row=document.getElementById('zpSetRow'); if(!row) return;
     var c=cfg();
     var t=row.querySelector('[data-zp-state]');
-    if(t) t.textContent=(c.hash?'已设 6 位密码':'未设置')+(c.credId?' · 指纹已启用':'');
+    if(t) t.textContent=(hasPin()?(c.salt?'已设 6 位密码 · 已加密':'已设 6 位密码（未加密）'):'未设置')
+      +(c.credId?' · 指纹已启用':'');
+    try{
+      row.querySelectorAll('[data-zp-idle]').forEach(function(b){
+        b.classList.toggle('active', Number(b.dataset.zpIdle)===Number(c.idle||0));
+      });
+    }catch(e){}
   }
 
   /* ---- 页面上的隐私标识 ---- */
@@ -9459,18 +9695,22 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
           shake('两次输入不一致');
           return;
         }
-        hashPin(pin).then(function(h){
-          var c=cfg(); c.hash=h; saveDB();
+        hint.textContent='';
+        title('正在加密…','用你的密码派生密钥，把隐私账本加密后存进本机。');
+        setupPin(pin).then(function(){
           close();
-          try{ toast('隐私密码已设置'); }catch(e){}
+          try{ toast('隐私密码已设置，账本已加密'); }catch(e){}
           done('set');
+        }).catch(function(){
+          title('设置隐私密码','两次不一致就重来；加密失败时也可以重试。');
+          shake('设置失败，请再试一次');
         });
         return;
       }
-      hashPin(pin).then(function(h){
-        if(h===cfg().hash){ close(); done('ok'); }
+      verifyPin(pin).then(function(ok){
+        if(ok){ close(); done('ok'); }
         else shake('密码不对，再试一次');
-      });
+      }).catch(function(){ shake('解锁失败，再试一次'); });
     }
     function close(){ try{ wrap.remove(); }catch(e){} }
     wrap._zpClose=close;
@@ -9480,7 +9720,19 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
       var bb=document.createElement('button');
       bb.type='button'; bb.className='zp-bio'; bb.textContent='用指纹 / 面容解锁';
       bb.onclick=function(){
-        bioUnlock().then(function(){ close(); done('ok'); }).catch(function(){ shake('指纹没通过，用密码吧'); });
+        bioUnlock().then(function(){
+          return keyStoreGet().then(function(raw){
+            if(!raw) return false;
+            return keyFromRaw(raw).then(function(k){
+              if(!k) return false;
+              privKey=k;
+              return loadData();
+            });
+          });
+        }).then(function(ok){
+          if(ok){ close(); done('ok'); }
+          else shake('指纹过了，但要输一次密码才能解密');
+        }).catch(function(){ shake('指纹没通过，用密码吧'); });
       };
       acts.appendChild(bb);
     }
@@ -9516,24 +9768,51 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
     }
   }
   function doEnter(){
-    ensureBook();
+    if(!privData) privData=defaultBookData({});
     if(DB.activeBook!==PB) prevBook=DB.activeBook;
     try{ prevScroll=window.scrollY||0; }catch(e){}
     on=true;
+    /* 运行时才把隐私账本挂进 DB；saveDB 写盘时会把它摘掉，localStorage 里永远只有主账本 */
+    if(!privBook()) DB.books.push({id:PB,name:BNAME,icon:'🔒',hidden:true});
+    DB.data[PB]=privData;
     DB.activeBook=PB; saveDB();
     applyPrivacyState(true);
     try{ renderBookHeader(); renderAll(); renderMeInfo(); }catch(e){}
     paint();
-    try{ toast('已进入隐私账本（黑箱）'); vibrate&&vibrate(); }catch(e){}
+    touchIdle();
+    try{ toast('已进入隐私账本（黑箱·已加密）'); vibrate&&vibrate(); }catch(e){}
   }
   function doExit(){
     var back=visibleBooks().filter(function(b){return b.id===prevBook})[0]||visibleBooks()[0]||{id:'default'};
     on=false;
+    clearTimeout(idleTimer); idleTimer=null;
+    clearTimeout(encTimer);
+    try{ persistNow(); }catch(e){}                 /* 最后再加密落盘一次 */
+    DB.books=DB.books.filter(function(b){return b.id!==PB;});
+    delete DB.data[PB];
+    privData=null; privKey=null; privRawKey='';
     DB.activeBook=back.id; saveDB();
     applyPrivacyState(false);
     try{ renderBookHeader(); renderAll(); renderMeInfo(); }catch(e){}
     paint();
     try{ toast('已退出隐私账本'); vibrate&&vibrate(); }catch(e){}
+  }
+  /* ---- 无操作自动退出 ---- */
+  function touchIdle(){
+    if(!on) return;
+    clearTimeout(idleTimer);
+    var sec=cfg().idle||0;
+    if(!sec) return;
+    idleTimer=setTimeout(function(){
+      if(!on) return;
+      try{ toast(sec>=60?((sec/60)+' 分钟没操作，已自动退出隐私账本'):(sec+' 秒没操作，已自动退出隐私账本')); }catch(e){}
+      askExit();
+    }, sec*1000);
+  }
+  function bindIdleWatch(){
+    ['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){
+      document.addEventListener(ev,function(){ if(on) touchIdle(); },true);
+    });
   }
   function reduceMotion(){
     try{
@@ -9541,20 +9820,22 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
         || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     }catch(e){ return false; }
   }
+  var startRetry=null;
   function startEnter(){
-    if(busy||on) return;
+    if(on) return;
+    if(busy){ clearTimeout(startRetry); startRetry=setTimeout(startEnter,220); return; }
     busy=true;
-    if(reduceMotion()){ doEnter(); setTimeout(function(){ busy=false; },300); return; }
+    if(reduceMotion()){ doEnter(); setTimeout(function(){ busy=false; },250); return; }
     inkEnter(function(){ doEnter(); });
-    setTimeout(function(){ busy=false; },1500);
+    setTimeout(function(){ busy=false; },900);
   }
   function askExit(){
     if(busy||!on) return;
     busy=true;
     removeExitBubble();
-    if(reduceMotion()){ doExit(); setTimeout(function(){ busy=false; },300); return; }
+    if(reduceMotion()){ doExit(); setTimeout(function(){ busy=false; },250); return; }
     veilExit(function(){ doExit(); });
-    setTimeout(function(){ busy=false; },1400);
+    setTimeout(function(){ busy=false; },900);
   }
   function removeExitBubble(){ try{ var b=document.getElementById('zpExit'); if(b) b.remove(); }catch(e){} }
   /* 进入：墨滴从眼睛炸开 → 黑幕铺满 → 内容浮出 */
@@ -9640,7 +9921,7 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
   /* ---- 授权入口 ---- */
   function openAuthFlow(){
     var c=cfg();
-    if(!c.hash){
+    if(!hasPin()){
       openKeypad('set',function(){
         startEnter();
         setTimeout(askBioAfterSet,1700);
@@ -9649,8 +9930,19 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
     }
     if(c.credId&&bioSupported()){
       try{ vibrate&&vibrate(); }catch(e){}
-      bioUnlock().then(function(){ startEnter(); })
-        .catch(function(){ openKeypad('unlock',function(){ startEnter(); }); });
+      bioUnlock().then(function(){
+        return keyStoreGet().then(function(raw){
+          if(!raw) throw new Error('no-key');
+          return keyFromRaw(raw).then(function(k){
+            if(!k) throw new Error('no-key');
+            privKey=k;
+            return loadData();
+          });
+        });
+      }).then(function(ok){
+        if(ok) startEnter();
+        else openKeypad('unlock',function(){ startEnter(); });
+      }).catch(function(){ openKeypad('unlock',function(){ startEnter(); }); });
       return;
     }
     openKeypad('unlock',function(){ startEnter(); });
@@ -9658,9 +9950,12 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
   function askBioAfterSet(){
     if(!bioSupported()) return;
     try{
-      showConfirm('启用指纹 / 面容解锁','以后长按首页小眼睛，直接用指纹或面容进入隐私账本；密码仍然可以兜底。',function(){
-        bioRegister().then(function(){ toast('指纹解锁已启用'); refreshSetRow(); })
-          .catch(function(){ toast('没有启用指纹，继续用密码'); });
+      showConfirm('启用指纹 / 面容解锁','以后长按首页小眼睛，直接用指纹或面容进入隐私账本；密码仍然可以兜底。注意：启用后解密密钥会留一份在本机，指纹只当门禁。',function(){
+        bioRegister().then(function(){
+          return keyStorePut(privRawKey).then(function(){
+            toast('指纹解锁已启用'); refreshSetRow();
+          });
+        }).catch(function(){ toast('没有启用指纹，继续用密码'); });
       },'启用',false);
     }catch(e){}
   }
@@ -9696,21 +9991,35 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
     if(!group) return;
     var row=document.createElement('div');
     row.className='setting-row'; row.id='zpSetRow';
-    row.innerHTML='<div><div>隐私账本（黑箱）</div><div class="desc">长按首页小眼睛进入 · <span data-zp-state>未设置</span></div></div>'
-      +'<div style="display:flex;gap:6px"><button class="chip-btn" data-zp-bio type="button">指纹</button><button class="chip-btn" data-zp-reset type="button">重设</button></div>';
+    row.innerHTML='<div><div>隐私账本（黑箱 · 加密）</div><div class="desc">长按首页小眼睛进入 · <span data-zp-state>未设置</span><br>'
+      +'密码派生密钥（PBKDF2→AES-GCM），密文只存本机；忘记密码即无法找回。</div></div>'
+      +'<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">'
+      +'<div style="display:flex;gap:6px"><button class="chip-btn" data-zp-bio type="button">指纹</button><button class="chip-btn" data-zp-reset type="button">重设</button></div>'
+      +'<div class="chip-group" id="zpIdleGroup"><button class="chip-btn" data-zp-idle="0" type="button">不自动退</button><button class="chip-btn" data-zp-idle="60" type="button">1 分钟</button><button class="chip-btn" data-zp-idle="300" type="button">5 分钟</button></div>'
+      +'</div>';
     group.appendChild(row);
     row.querySelector('[data-zp-bio]').onclick=function(){
       if(!bioSupported()) return toast('这台设备或浏览器不支持指纹 / 面容');
-      bioRegister().then(function(){ toast('指纹解锁已启用'); refreshSetRow(); })
-        .catch(function(){ toast('没有启用指纹'); });
+      bioRegister().then(function(){
+        return keyStorePut(privRawKey||'').then(function(){ toast('指纹解锁已启用'); refreshSetRow(); });
+      }).catch(function(){ toast('没有启用指纹'); });
     };
     row.querySelector('[data-zp-reset]').onclick=function(){
       showConfirm('重设隐私密码','重设会清空隐私账本里的全部记录（主账本不受影响），确定继续？',function(){
-        var c=cfg(); c.hash=''; c.bio=false; c.credId='';
-        try{ DB.data[PB]=defaultBookData({}); }catch(e){}
+        var c=cfg(); c.hash=''; c.salt=''; c.iter=0; c.ver=null; c.bio=false; c.credId='';
+        try{ keyStorePut(''); localStorage.removeItem('zd_priv_blob'); localStorage.removeItem('zd_priv_key'); }catch(e){}
+        try{ if(DB.data[PB]) delete DB.data[PB]; }catch(e){}
+        privData=null; privKey=null; privRawKey='';
         saveDB(); refreshSetRow(); toast('隐私账本已清空，密码已重置');
       },'重设',true);
     };
+    var ig=row.querySelector('#zpIdleGroup');
+    if(ig) ig.addEventListener('click',function(e){
+      var b=e.target.closest('[data-zp-idle]'); if(!b) return;
+      cfg().idle=Number(b.dataset.zpIdle)||0;
+      saveDB(); refreshSetRow();
+      toast(cfg().idle?('无操作 '+cfg().idle+' 秒自动退出隐私账本'):'已关闭自动退出');
+    });
     refreshSetRow();
   }
   /* ---- 把隐私账本从账本列表里抹掉 + 挡住换账本 ---- */
@@ -9751,29 +10060,61 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
     };
     w._zp=1; window.renderUI=w;
   }
-  /* ---- 启动：隐私模式不跨刷新保留 ---- */
+  /* ---- 启动：隐私账本不落明文盘，也不跨刷新保留 ---- */
   try{
-    ensureBook();
-    if(DB.activeBook===PB){
-      DB.activeBook=(visibleBooks()[0]||{id:'default'}).id;
+    var hadStray=DB.books.some(function(b){return b.id===PB;})||!!DB.data[PB];
+    if(DB.activeBook===PB) DB.activeBook=(visibleBooks()[0]||{id:'default'}).id;
+    if(hadStray&&!hasPin()){
+      /* v63 明文旧数据：先留在内存/DB 里，等用户设一次密码就自动加密搬走 */
+      if(!DB.data[PB]) DB.data[PB]=defaultBookData({});
+      DB.books=DB.books.filter(function(b){return b.id!==PB;});
+      DB.books.push({id:PB,name:BNAME,icon:'🔒',hidden:true});
+      saveDB();
+      try{ renderBookHeader(); renderAll(); renderMeInfo(); }catch(e){}
+    }else if(hadStray){
+      DB.books=DB.books.filter(function(b){return b.id!==PB;});
+      delete DB.data[PB];
       saveDB();
       try{ renderBookHeader(); renderAll(); renderMeInfo(); }catch(e){}
     }
-    saveDB();
   }catch(e){}
   on=false;
   injectSetRow();
   bindLongPress();
+  bindIdleWatch();
   wrapLists();
   wrapSwitch();
   wrapRenderUI();
+  wrapExports();
   window.ZD_PRIVACY={
     on:function(){ return on; },
     bookId:PB,
     config:cfg,
-    enter:function(){ startEnter(); },
+    hasPin:hasPin,
+    /* 没解出数据就不能直接进（别让调试口子绕过解锁） */
+    enter:function(){ if(!privData){ openAuthFlow(); return; } startEnter(); },
+    /* 只给视觉回归截图用：tools\shots\privacy-black.js 先置 window.__ZD_VISUAL=true 再调它。
+       它不碰任何密文/密钥，只是把黑箱界面摆出来，方便截图 diff。 */
+    visualEnter:function(){
+      if(!window.__ZD_VISUAL) return;
+      if(!privData) privData=defaultBookData({});
+      startEnter();
+    },
     exit:function(){ askExit(); },
-    openAuthFlow:openAuthFlow
+    openAuthFlow:openAuthFlow,
+    touchIdle:touchIdle,
+    /* 给自检/调试用：验证 加解密往返 */
+    cryptoRoundTrip:function(txt){
+      if(!subtleOk()) return Promise.resolve(false);
+      var salt=rndBytes(16);
+      return deriveKey('000000',salt,1000).then(function(k){
+        return encText(k,txt).then(function(ed){
+          return decText(k,ed).then(function(plain){ return plain===txt; });
+        });
+      }).catch(function(){ return false; });
+    },
+    blobGet:blobGet,
+    _dbg:{cfg:cfg,load:loadData}
   };
 })();
 </script>

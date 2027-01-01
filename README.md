@@ -11,7 +11,7 @@
 - **计划**：周期账单（每月 / 每周，到期提醒一键入账）、常用模板、按分类的月度预算
 - **智能识别**：粘贴支付短信 / 账单文本，自动识别类型、金额、分类、备注
 - **外观**：40 个皮肤系列 · 231 款皮肤（液态玻璃 / 国风 / 科幻 / 材质 / 纹样 / 艺术画派…），支持搜索、筛选、收藏、自定义主色、三档圆角、隐私模式
-- **隐私账本（黑箱）**：长按首页小眼睛 → 6 位密码 / 指纹·面容解锁 → 整页切纯黑（独立账本、不上账本列表），左上角黑水泡退出
+- **隐私账本（黑箱 · 加密）**：长按首页小眼睛 → 6 位密码 / 指纹·面容解锁 → 整页切纯黑（独立账本、不上账本列表），密码派生密钥（PBKDF2→AES-GCM）加密后落盘，主库永不含它；左上角黑水泡一点就退，无操作可自动退出
 - **数据**：导出 JSON / CSV、导入恢复、复制备份、自动快照（最近 3 版，可一键回退）
 - **PWA**：安装到桌面、Service Worker 离线缓存
 
@@ -29,6 +29,10 @@ patterns.js              手绘图案资源（现为空壳，兼容旧引用；�
 art2.js                  主题手绘场景资源（129KB，首屏后动态加载）
 shell-version.json       安卓壳版本清单（壳内检查更新用）
 tools/build-icons.ps1    由 icon.svg 生成上面三个 PNG
+tools/run-test.ps1       本机无头跑一遍 ?test=1（不需要 Node）
+tools/shot.ps1           无头注入一段 JS + 截图（视觉回归用）
+tools/visual-check.ps1   批量出图：tools/shots/*.js → %TEMP%\zd-visual
+tools/shots/*.js         每张图的注入脚本（home / stats / privacy-lock / privacy-black）
 tools/test-runner.mjs    CI 用：headless 跑 ?test=1
 CHANGELOG.md             完整更新日志
 PRIVACY.md               数据与隐私说明
@@ -89,11 +93,26 @@ python -m http.server 5173
 
 ## 自检
 
-页面自带运行时自检，当前 **29 项**（金额表达式 / 日期校验 / 智能识别 / 数据迁移 / 返回栈 / 隐私打码 / 动效 token / 换 tab 无残影 / 节奏图不糊柱子 / 隐私账本）：
+页面自带运行时自检，当前 **30 项**（金额表达式 / 日期校验 / 智能识别 / 数据迁移 / 返回栈 / 隐私打码 / 动效 token / 换 tab 无残影 / 节奏图不糊柱子 / 隐私账本 & 加密接口）：
 
-- 浏览器：打开 `index.html?test=1`，黑色面板列出 PASS / FAIL，`document.title` 变成 `TEST ALL PASS (29)`
+- 浏览器：打开 `index.html?test=1`，黑色面板列出 PASS / FAIL，`document.title` 变成 `TEST ALL PASS (30)`
 - 命令行（Windows）：`powershell -ExecutionPolicy Bypass -File tools\run-test.ps1`（用本机 Edge / Chrome 无头跑一遍）
 - CI：`.github/workflows/ci.yml`，每次 push 用 `tools/test-runner.mjs`（Playwright）断言标题含 `ALL PASS`
+
+## 视觉回归（截图）
+
+改完 UI 跑一遍，把图丢进 `%TEMP%\zd-visual` 肉眼 diff：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\visual-check.ps1
+powershell -ExecutionPolicy Bypass -File tools\visual-check.ps1 -Only privacy-black   # 只出一张
+```
+
+无头（`--headless=new` + `--virtual-time-budget`）有三个坑，`tools\shots\*.js` 里都处理了：
+
+1. **CSS 动画 / WAAPI 会冻在 0%** —— 先 `document.documentElement.dataset.motion='off'`，需要终态时再对 `document.getAnimations()` 逐个 `.finish()`；
+2. **虚拟时间会快进，真实异步（WebCrypto / IndexedDB）回调来不及回来** —— 要么用轮询等状态，要么像 `privacy-black.js` 那样走 `ZD_PRIVACY.visualEnter()`（只摆界面、不碰密钥，必须先置 `window.__ZD_VISUAL=true`）；
+3. **60 秒的自动退出也会被快进触发** —— 截图前把 `ZD_PRIVACY.config().idle` 设成 0，否则拍到的是「已退出隐私账本」。
 
 ## 图标
 
@@ -120,6 +139,14 @@ powershell -ExecutionPolicy Bypass -File tools\build-icons.ps1
 ## 更新日志
 
 完整记录见 [CHANGELOG.md](CHANGELOG.md)，最近一条：
+
+### 2027-01-01 新版（六十四）：隐私账本真上锁（PBKDF2→AES-GCM）+ 自动退出 + 导出守门 + 视觉回归脚本
+
+- 隐私账本改成「密码派生密钥 + AES-GCM 加密后落盘」，主库 `ledger_db_v9` 里永远没有它；密文放 localStorage（`file://` 下 IDB 不可用），IDB 只做镜像
+- 水泡点 / 长按 / 侧滑都能退；无操作 1 分钟（可关 / 可调 5 分钟）自动退出
+- 隐私账本里导出会先提醒「文件是明文」，整库备份默认不含隐私账本
+- 新增 `tools\shot.ps1` + `tools\visual-check.ps1` + `tools\shots\*.js`
+- 自检 `?test=1` **ALL PASS (30)**；`APP_VERSION` → `2027.01.01.64`，`sw.js` → `zhudan-pwa-v77`
 
 ### 2027-01-01 新版（六十三）：隐私账本（黑箱）+ 图标改黑底玻璃 Z + 星环
 
