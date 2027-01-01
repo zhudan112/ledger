@@ -96,7 +96,7 @@ python -m http.server 5173
 
 ## 图标
 
-源文件是 `icon.svg`：白底 + 透明玻璃方板，板里嵌黑色 **Z**，左右两道玫瑰金卡箍咬住玻璃边缘，左上角一枚铬合金小猪徽章。改完跑一次：
+源文件是 `icon.svg`：白底 + 透明玻璃方板，板里嵌黑色 **Z**，左右两道玫瑰金卡箍咬住玻璃边缘，左上角一枚香槟金小猪徽章。改完跑一次：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\build-icons.ps1
@@ -120,9 +120,8 @@ powershell -ExecutionPolicy Bypass -File tools\build-icons.ps1
 
 完整记录见 [CHANGELOG.md](CHANGELOG.md)，最近一条：
 
-### 2027-01-01 修复版（六十）：换 tab 不再留残影 + 图标按参考图重做
+### 2027-01-01 修复版（六十一）：图标小猪徽章改香槟金
 
-- 换 tab 时旧页立刻撤下（不再绝对定位留在层叠里滑出），新页淡入 + 10px 微移，前 60% 补满不透明度
-- 删掉两套重复的入场动画（`viewIn*` / `.view-enter-*`），卡片错峰只留 `.zd-kin` 一条
-- 图标重画：白底玻璃方板 + 黑色 Z + 玫瑰金卡箍 + 铬合金小猪徽章；`tools/build-icons.ps1` 改用 `ZD:ART-START/END` 标记生成 maskable 版
-- 自检 `?test=1` **ALL PASS (24)**；`APP_VERSION` → `2027.01.01.60`，`sw.js` → `zhudan-pwa-v73`
+- 银白铬合金小猪在白玻璃板上对比太弱（像一团白）→ 换成香槟金，和玫瑰金卡箍同色系
+- 试过黑铬版：跟黑色 Z 撞色、耳朵糊进头里 → 放弃
+- 三个 PNG 已重出；自检 `?test=1` **ALL PASS (24)**；`APP_VERSION` → `2027.01.01.61`，`sw.js` → `zhudan-pwa-v74`
