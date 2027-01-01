@@ -1,139 +1,109 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <!-- 满幅底：深黑 + 中心微亮，像一张哑光黑玻璃 -->
-    <radialGradient id="zdBg" cx="50%" cy="42%" r="76%">
-      <stop offset="0%" stop-color="#17171c"/>
-      <stop offset="62%" stop-color="#0c0c10"/>
-      <stop offset="100%" stop-color="#060608"/>
-    </radialGradient>
-
-    <!-- 黑色板体：左上微亮、右下压暗 -->
-    <linearGradient id="zdTile" x1="12%" y1="2%" x2="88%" y2="100%">
-      <stop offset="0%" stop-color="#26262d"/>
-      <stop offset="38%" stop-color="#141419"/>
-      <stop offset="100%" stop-color="#08080b"/>
+    <!-- 板体：几乎纯黑，只在左上留一点点亮度 -->
+    <linearGradient id="zdTile" x1="14%" y1="4%" x2="86%" y2="96%">
+      <stop offset="0%" stop-color="#191a1e"/>
+      <stop offset="46%" stop-color="#0d0e11"/>
+      <stop offset="100%" stop-color="#08080a"/>
     </linearGradient>
-    <radialGradient id="zdTileHi" cx="30%" cy="14%" r="72%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity=".20"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="zdRim" x1="10%" y1="0%" x2="90%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity=".58"/>
-      <stop offset="34%" stop-color="#ffffff" stop-opacity=".12"/>
-      <stop offset="68%" stop-color="#ffffff" stop-opacity=".04"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity=".22"/>
+    <linearGradient id="zdRim" x1="12%" y1="0%" x2="88%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".40"/>
+      <stop offset="36%" stop-color="#ffffff" stop-opacity=".08"/>
+      <stop offset="70%" stop-color="#ffffff" stop-opacity=".03"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity=".12"/>
     </linearGradient>
 
-    <filter id="zdSoft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="18"/></filter>
-    <filter id="zdSoftS" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="zdSoft" x="-45%" y="-45%" width="190%" height="190%"><feGaussianBlur stdDeviation="18"/></filter>
     <filter id="zdSoftEdge" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4"/></filter>
-    <filter id="zdSoftXL" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
 
-    <!-- 玻璃白 Z：上白下灰，带一点冷调 -->
-    <linearGradient id="zdZBody" x1="18%" y1="0%" x2="82%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="42%" stop-color="#f7f8fb"/>
-      <stop offset="78%" stop-color="#e2e5ec"/>
-      <stop offset="100%" stop-color="#c9ced9"/>
+    <!-- 玻璃白 Z -->
+    <linearGradient id="zdZBody" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#fbfcfe"/>
+      <stop offset="46%" stop-color="#eef1f6"/>
+      <stop offset="82%" stop-color="#dde2ea"/>
+      <stop offset="100%" stop-color="#cbd1db"/>
     </linearGradient>
-    <!-- 斜向镜面高光（划过 Z 的几道细亮带，像抛光玻璃上的反光） -->
+    <!-- 一道很淡的斜向反光 -->
     <linearGradient id="zdZGloss" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset="30%" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset="38%" stop-color="#ffffff" stop-opacity=".34"/>
-      <stop offset="42%" stop-color="#ffffff" stop-opacity=".06"/>
-      <stop offset="50%" stop-color="#ffffff" stop-opacity=".18"/>
-      <stop offset="54%" stop-color="#ffffff" stop-opacity="0"/>
-      <stop offset="66%" stop-color="#ffffff" stop-opacity=".22"/>
-      <stop offset="71%" stop-color="#ffffff" stop-opacity=".04"/>
+      <stop offset="34%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="42%" stop-color="#ffffff" stop-opacity=".20"/>
+      <stop offset="47%" stop-color="#ffffff" stop-opacity=".04"/>
+      <stop offset="56%" stop-color="#ffffff" stop-opacity=".12"/>
+      <stop offset="62%" stop-color="#ffffff" stop-opacity="0"/>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </linearGradient>
 
-    <!-- 银色星环（铬合金） -->
+    <!-- 银色星环 -->
     <linearGradient id="zdRing" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#6f7684"/>
-      <stop offset="16%" stop-color="#cfd5e0"/>
-      <stop offset="34%" stop-color="#ffffff"/>
-      <stop offset="52%" stop-color="#b7bfcd"/>
-      <stop offset="70%" stop-color="#f4f7fb"/>
-      <stop offset="86%" stop-color="#9aa2b1"/>
-      <stop offset="100%" stop-color="#5d6472"/>
+      <stop offset="0%" stop-color="#7d8492"/>
+      <stop offset="18%" stop-color="#d7dce6"/>
+      <stop offset="36%" stop-color="#ffffff"/>
+      <stop offset="54%" stop-color="#bcc4d2"/>
+      <stop offset="72%" stop-color="#f2f5fa"/>
+      <stop offset="88%" stop-color="#a4abb9"/>
+      <stop offset="100%" stop-color="#6a7180"/>
     </linearGradient>
     <linearGradient id="zdRingDark" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#3a3f4a" stop-opacity=".9"/>
-      <stop offset="100%" stop-color="#1b1d23" stop-opacity=".95"/>
+      <stop offset="0%" stop-color="#333743" stop-opacity=".95"/>
+      <stop offset="100%" stop-color="#15171c" stop-opacity=".98"/>
     </linearGradient>
 
-    <!-- 板体裁剪：反光和星环都不许漏到圆角外 -->
+    <!-- 板体裁剪 -->
     <clipPath id="zdTileClip">
-      <rect x="26" y="26" width="460" height="460" rx="110"/>
+      <rect x="26" y="26" width="460" height="460" rx="112"/>
     </clipPath>
 
-    <!-- Z 的笔画遮罩：白 Z 的高光/阴影只在笔画内部生效 -->
+    <!-- Z 的笔画遮罩 -->
     <mask id="zdZMask">
-      <path d="M186 196 L380 140 L150 340 L358 394" fill="none" stroke="#ffffff" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M188 198 L380 142 L152 338 L356 392" fill="none" stroke="#ffffff" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/>
     </mask>
 
-    <!-- 星环前景裁剪（环的局部坐标：下半段压在 Z 前面） -->
+    <!-- 星环前景裁剪（环的下半段压在 Z 前面） -->
     <clipPath id="zdRingFront">
       <rect x="-260" y="262" width="520" height="90"/>
     </clipPath>
   </defs>
 
-
-  <rect width="512" height="512" fill="url(#zdBg)"/>
+  <!-- 纯黑底（满幅，maskable 也用它） -->
+  <rect width="512" height="512" fill="#000000"/>
 
   <!-- ZD:ART-START -->
-  <!-- 板体投影 -->
-  <rect x="30" y="38" width="452" height="452" rx="110" fill="#000000" opacity=".55" filter="url(#zdSoft)"/>
+  <!-- 黑板 -->
+  <rect x="26" y="26" width="460" height="460" rx="112" fill="url(#zdTile)"/>
+  <rect x="26" y="26" width="460" height="460" rx="112" fill="none" stroke="url(#zdRim)" stroke-width="2.5"/>
+  <rect x="41" y="41" width="430" height="430" rx="98" fill="none" stroke="#ffffff" stroke-opacity=".05" stroke-width="1.6"/>
 
-  <!-- 黑色玻璃板 -->
-  <rect x="26" y="26" width="460" height="460" rx="110" fill="url(#zdTile)"/>
+  <!-- 星环：后半段 -->
   <g clip-path="url(#zdTileClip)">
-    <rect x="26" y="26" width="460" height="460" fill="url(#zdTileHi)"/>
-    <ellipse cx="390" cy="452" rx="230" ry="120" fill="#3c4250" opacity=".55" filter="url(#zdSoftXL)"/>
-  </g>
-  <rect x="26" y="26" width="460" height="460" rx="110" fill="none" stroke="url(#zdRim)" stroke-width="3"/>
-  <rect x="40" y="40" width="432" height="432" rx="96" fill="none" stroke="#ffffff" stroke-opacity=".07" stroke-width="2"/>
-
-  <!-- 星环：后半段（在 Z 后面） -->
-  <g clip-path="url(#zdTileClip)">
-    <g transform="rotate(-17 256 262)">
-      <!-- 环的暗面厚度 -->
-      <ellipse cx="256" cy="270" rx="216" ry="64" fill="none" stroke="url(#zdRingDark)" stroke-width="26" opacity=".85"/>
-      <!-- 环体 -->
-      <ellipse cx="256" cy="262" rx="216" ry="64" fill="none" stroke="url(#zdRing)" stroke-width="20"/>
-      <!-- 环的上缘亮线 -->
-      <ellipse cx="256" cy="253" rx="216" ry="61" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="3.2"/>
+    <g transform="rotate(-16 256 262)">
+      <ellipse cx="256" cy="269" rx="212" ry="62" fill="none" stroke="url(#zdRingDark)" stroke-width="22"/>
+      <ellipse cx="256" cy="262" rx="212" ry="62" fill="none" stroke="url(#zdRing)" stroke-width="16"/>
+      <ellipse cx="256" cy="254" rx="212" ry="60" fill="none" stroke="#ffffff" stroke-opacity=".65" stroke-width="2.4"/>
     </g>
   </g>
 
-  <!-- Z 的白色辉光（黑底上的一点光晕） -->
-  <path d="M186 196 L380 140 L150 340 L358 394" fill="none" stroke="#ffffff" stroke-opacity=".13" stroke-width="90" stroke-linecap="round" stroke-linejoin="round" filter="url(#zdSoft)"/>
+  <!-- Z 的一点辉光（很克制） -->
+  <path d="M188 198 L380 142 L152 338 L356 392" fill="none" stroke="#ffffff" stroke-opacity=".10" stroke-width="86" stroke-linecap="round" stroke-linejoin="round" filter="url(#zdSoft)"/>
 
   <!-- 玻璃白 Z -->
   <g mask="url(#zdZMask)">
     <rect x="60" y="60" width="392" height="392" fill="url(#zdZBody)"/>
-    <!-- 右下暗面：给笔画做出厚度 -->
-    <path d="M198 212 L392 156 L162 356 L370 410" fill="none" stroke="#5c6675" stroke-opacity=".55" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" filter="url(#zdSoftEdge)"/>
-    <!-- 左上亮面：细一点，保边 -->
-    <path d="M180 190 L374 134 L144 334 L352 388" fill="none" stroke="#ffffff" stroke-opacity=".82" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" filter="url(#zdSoftEdge)"/>
-    <!-- 斜向镜面亮带 -->
+    <!-- 右下暗面：一点厚度，不糊边 -->
+    <path d="M200 214 L392 158 L164 354 L368 408" fill="none" stroke="#48515f" stroke-opacity=".5" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" filter="url(#zdSoftEdge)"/>
+    <!-- 斜向反光 -->
     <rect x="60" y="60" width="392" height="392" fill="url(#zdZGloss)"/>
   </g>
 
-  <!-- 星环：前半段（压在 Z 上面） -->
+  <!-- 星环：前半段 -->
   <g clip-path="url(#zdTileClip)">
-    <g transform="rotate(-17 256 262)">
+    <g transform="rotate(-16 256 262)">
       <g clip-path="url(#zdRingFront)">
-        <ellipse cx="256" cy="270" rx="216" ry="64" fill="none" stroke="url(#zdRingDark)" stroke-width="26" opacity=".7"/>
-        <ellipse cx="256" cy="262" rx="216" ry="64" fill="none" stroke="url(#zdRing)" stroke-width="20"/>
-        <ellipse cx="256" cy="266" rx="216" ry="62" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="2.6"/>
+        <ellipse cx="256" cy="269" rx="212" ry="62" fill="none" stroke="url(#zdRingDark)" stroke-width="22" opacity=".85"/>
+        <ellipse cx="256" cy="262" rx="212" ry="62" fill="none" stroke="url(#zdRing)" stroke-width="16"/>
+        <ellipse cx="256" cy="265" rx="212" ry="60" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="2"/>
       </g>
     </g>
   </g>
-
-  <!-- 顶缘一线高光，像黑玻璃被灯照到 -->
-  <path d="M112 76 Q256 40 400 76" fill="none" stroke="#ffffff" stroke-opacity=".10" stroke-width="4" stroke-linecap="round"/>
   <!-- ZD:ART-END -->
 </svg>

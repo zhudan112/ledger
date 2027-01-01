@@ -1478,7 +1478,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2027.01.01.65';
+const APP_VERSION='2027.01.01.66';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -9171,9 +9171,10 @@ html[data-privacy="1"] #zdGf{display:none!important}
 /* 切黑/退黑都一刀切干净：不要 0.3s 的变色（半路会出现"黑底深字"） */
 html[data-privacy="1"] *,html[data-privacy="1"] *::before,html[data-privacy="1"] *::after{transition:none!important}
 html[data-privacy-off="1"] *,html[data-privacy-off="1"] *::before,html[data-privacy-off="1"] *::after{transition:none!important}
-/* 给左上角水泡让出位置，顶栏整体下移，不跟标题打架 */
-html[data-privacy="1"] .topbar{top:58px!important;margin-top:6px!important}
-html[data-privacy="1"] .zp-flag{margin-top:40px!important}
+/* 隐私账本里不给换皮肤：入口藏起来，子页也关掉（界面别冗余） */
+html[data-privacy="1"] #openAppearance,
+html[data-privacy="1"] #subAppearance,
+html[data-privacy="1"] #subSeries{display:none!important}
 /* 卡片/顶栏/底栏：一律黑玻璃 */
 html[data-privacy="1"] :is(.card,.zh-ticket,.zh-daycard,.topbar-glass,.tabbar-glass,.modal,.zh-scrub){
   background:linear-gradient(168deg,rgba(30,30,35,.94),rgba(11,11,14,.97))!important;
@@ -9201,12 +9202,11 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
   color:#e9edf5;font-size:11.5px;font-weight:800;letter-spacing:.3px;box-shadow:0 10px 26px rgba(0,0,0,.7);width:100%;text-align:left}
 .zp-flag i{width:7px;height:7px;border-radius:50%;background:#ff7d8d;box-shadow:0 0 0 3px rgba(255,125,141,.18);flex:none}
 .zp-flag span{flex:1;min-width:0}
-.zp-flag b{opacity:.55;font-weight:700;font-size:10.5px}
 .zp-em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.5px;padding:2px 7px;border-radius:999px;
   color:#0a0a0c;background:linear-gradient(135deg,#f2f5fa,#b9c1d1);vertical-align:2px;margin-left:2px}
 .zp-flag.zp-inline{margin-top:0!important}
-/* 左上角退出水泡 */
-.zp-exit{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:140;
+/* 退出水泡：左下角（之前放左上会压到系统状态栏的时间/电量） */
+.zp-exit{position:fixed;left:14px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:140;
   display:flex;align-items:center;gap:8px;padding:0 14px 0 4px;height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
   background:radial-gradient(circle at 34% 26%, rgba(255,255,255,.16), rgba(255,255,255,.03) 58%, rgba(0,0,0,.62));
   background-color:rgba(8,8,10,.62);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
@@ -9255,7 +9255,7 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
   border:1px solid rgba(255,255,255,.22)}
 .zp-exit-core svg{width:19px;height:19px;fill:none;stroke:#f2f5fa;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .zp-exit-tip{white-space:nowrap}
-@keyframes zpExitIn{from{transform:translate3d(-24px,-10px,0) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes zpExitIn{from{transform:translate3d(-22px,14px,0) scale(.6);opacity:0}to{transform:none;opacity:1}}
 </style>
 
 
@@ -9520,7 +9520,7 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
     if(on&&!flag&&app){
       flag=document.createElement('div');
       flag.id='zpFlag'; flag.className='zp-flag';
-      flag.innerHTML='<i></i><span>隐私账本模式 · 仅本机可见</span><b>长按眼睛退出</b>';
+      flag.innerHTML='<i></i><span>隐私账本模式 · 仅本机可见</span>';
       var host=document.getElementById('view-home')||app;
       host.insertBefore(flag, host.firstChild);
     }
@@ -9785,6 +9785,7 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
   function applyPrivacyState(flag){
     var d=document.documentElement;
     if(flag){
+      try{ closeSkinPages(); }catch(e){}
       d.dataset.privacy='1'; d.dataset.mat='0'; d.dataset.style='none';
       try{ applySettings(); }catch(e){}
       d.dataset.privacy='1'; d.dataset.mat='0'; d.dataset.style='none';
@@ -9871,9 +9872,13 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
   function askExit(){
     if(busy||!on) return;
     busy=true;
+    /* 黑幕从水泡当前位置起爆（水泡现在在左下） */
+    var bub=document.getElementById('zpExit');
+    var br=bub?bub.getBoundingClientRect():null;
+    var ox=br?br.left+br.width/2:40, oy=br?br.top+br.height/2:(innerHeight-120);
     removeExitBubble();
     if(reduceMotion()){ doExit(); setTimeout(function(){ busy=false; },250); return; }
-    veilExit(function(){ doExit(); });
+    veilExit(ox,oy,function(){ doExit(); });
     setTimeout(function(){ busy=false; },900);
   }
   function removeExitBubble(){ try{ var b=document.getElementById('zpExit'); if(b) b.remove(); }catch(e){} }
@@ -9927,8 +9932,7 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
     },830);
   }
   /* 退出：黑幕从水泡涨开 → 换回主账本 → 黑幕像瞳孔一样收进水泡 */
-  function veilExit(done){
-    var ox=34, oy=38;
+  function veilExit(ox,oy,done){
     var vw=innerWidth, vh=innerHeight;
     var D=2*Math.max(Math.hypot(ox,oy),Math.hypot(vw-ox,oy),Math.hypot(ox,vh-oy),Math.hypot(vw-ox,vh-oy))+90;
     var veil=document.createElement('div'); veil.className='zp-ink';
@@ -10009,7 +10013,7 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
     var orig=btn.onclick;
     btn.onclick=function(e){
       if(fired){ fired=false; try{ e&&e.preventDefault(); }catch(_){} return; }
-      if(on){ try{ toast('已经在隐私账本里了，点左上角水泡退出'); }catch(_){} return; }
+      if(on){ try{ toast('已经在隐私账本里了，点左下角水泡退出'); }catch(_){} return; }
       if(typeof orig==='function') return orig.call(this,e);
     };
     function down(){
@@ -10093,6 +10097,36 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
       w._zp=1; window[fn]=w;
     });
   }
+  /* ---- 隐私账本里不给换皮肤（入口藏起来 + 逻辑上也挡住） ---- */
+  function guardSkinUI(){
+    var b=document.getElementById('openAppearance');
+    if(b&&!b._zp){
+      var o=b.onclick;
+      b.onclick=function(e){
+        if(on){ try{ toast('隐私账本里不换皮肤，要换先退出隐私账本'); }catch(_){} return; }
+        if(typeof o==='function') return o.call(this,e);
+      };
+      b._zp=1;
+    }
+    var os=window.openSeries;
+    if(typeof os==='function'&&!os._zp){
+      var w=function(sid){
+        if(on){ try{ toast('隐私账本里不换皮肤，要换先退出隐私账本'); }catch(_){} return; }
+        return os.apply(this,arguments);
+      };
+      w._zp=1; window.openSeries=w;
+    }
+  }
+  function closeSkinPages(){
+    try{
+      ['subAppearance','subSeries'].forEach(function(id){
+        var sp=document.getElementById(id);
+        if(!sp||!sp.classList.contains('open')) return;
+        var back=sp.querySelector('.sub-back');
+        if(back) back.click(); else sp.classList.remove('open');
+      });
+    }catch(e){}
+  }
   function wrapSwitch(){
     var o=window.switchBook;
     if(typeof o!=='function'||o._zp) return;
@@ -10140,6 +10174,7 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
   wrapSwitch();
   wrapRenderUI();
   wrapExports();
+  guardSkinUI();
   window.ZD_PRIVACY={
     on:function(){ return on; },
     bookId:PB,
