@@ -1478,7 +1478,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2026.12.30.58';
+const APP_VERSION='2027.01.01.59';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -2169,7 +2169,7 @@ function openRepayModal(acc){
   if(!isCreditAccount(acc))return;
   const due=creditDueOf(acc),paidAll=creditPaidAllOf(acc),spentAll=creditSpentAllOf(acc),spent=creditSpentOf(acc);
 window._repayAcc=acc;
-$('repayInfo').innerHTML=`<b>${esc(acc)}</b> · 累计已用 <b>${fmt(spentAll)}</b>（本月 ${fmt(spent)}） · 累计已还 <b>${fmt(paidAll)}</b> · 当前待还 <b>${fmt(due)}</b>`;
+$('repayInfo').innerHTML=`<b>${esc(acc)}</b> · 累计已用 <b>${fmtMask(spentAll)}</b>（本月 ${fmtMask(spent)}） · 累计已还 <b>${fmtMask(paidAll)}</b> · 当前待还 <b>${fmtMask(due)}</b>`;
   $('repayInput').value=due>0?due:'';
   $('repayModal').classList.remove('hidden');
   try{scheduleSync(50)}catch(e){}
@@ -2181,7 +2181,7 @@ function updateCreditTip(){
   const isExp=$('btnExpense')&&$('btnExpense').classList.contains('active');
   if(acc&&isExp&&isCreditAccount(acc)){
     const due=creditDueOf(acc),paidAll=creditPaidAllOf(acc),spentAll=creditSpentAllOf(acc);
-el.innerHTML=`<div class="credit-txt">💳 ${esc(acc)} · 累计已用 <b>${fmt(spentAll)}</b>${paidAll>0?` · 已还 <b>${fmt(paidAll)}</b>`:''} · 待还 <b>${fmt(due)}</b></div><button class="credit-repay-btn" id="creditRepayBtn" type="button">已还款</button>`;
+el.innerHTML=`<div class="credit-txt">💳 ${esc(acc)} · 累计已用 <b>${fmtMask(spentAll)}</b>${paidAll>0?` · 已还 <b>${fmtMask(paidAll)}</b>`:''} · 待还 <b>${fmtMask(due)}</b></div><button class="credit-repay-btn" id="creditRepayBtn" type="button">已还款</button>`;
 el.classList.remove('hidden');
     const rb=el.querySelector('#creditRepayBtn');if(rb)rb.onclick=()=>openRepayModal(acc);
   }else{
@@ -2243,8 +2243,8 @@ function renderCreditHome(){
   let total=0;
   const rows=list.map(a=>{const spentAll=creditSpentAllOf(a),spent=creditSpentOf(a),paidAll=creditPaidAllOf(a),due=creditDueOf(a);total+=due;const md=(DB.creditMeta||{})[a]||{};let hint='';if(md.due){const n=new Date(),dim=new Date(n.getFullYear(),n.getMonth()+1,0).getDate(),dd=Math.min(md.due,dim),d=dd-n.getDate();hint=d===0?' · 今天还款':d>0?' · '+d+'天后还':'';}return {a,spentAll,spent,paidAll,due,hint}});
 total=Math.round(total*100)/100;
-$('creditHomeTotal').textContent=fmt(total);
-$('creditHomeList').innerHTML=rows.map(r=>`<button type="button" class="ch-item" data-acc="${esc(r.a)}"><span class="ch-name">${esc(r.a)}</span><span class="ch-amt">${r.due>0?`待还 ${fmt(r.due)}`:(r.spentAll>0?'已结清':'暂无消费')}${r.hint}</span></button>`).join('');
+$('creditHomeTotal').textContent=fmtMask(total);
+$('creditHomeList').innerHTML=rows.map(r=>`<button type="button" class="ch-item" data-acc="${esc(r.a)}"><span class="ch-name">${esc(r.a)}</span><span class="ch-amt">${r.due>0?`待还 ${fmtMask(r.due)}`:(r.spentAll>0?'已结清':'暂无消费')}${r.hint}</span></button>`).join('');
   box.querySelectorAll('.ch-item').forEach(btn=>btn.onclick=()=>openRepayModal(btn.dataset.acc));
   box.classList.remove('hidden');
 }
@@ -2624,7 +2624,7 @@ function renderQuickTemplates(){
   const box=$('quickTemplates');box.innerHTML='';
   const add=document.createElement('button');add.type='button';add.className='tpl-chip add';add.textContent='＋ 新模板';add.onclick=()=>{switchTab('plan');setPlanTab('tpl')};box.appendChild(add);
   bookData().templates.slice(0,10).forEach(t=>{
-    const b=document.createElement('button');b.type='button';b.className='tpl-chip';b.innerHTML=`${getIcon(t.category)} ${esc(t.name)} ${fmt(t.amount)}`;
+    const b=document.createElement('button');b.type='button';b.className='tpl-chip';b.innerHTML=`${getIcon(t.category)} ${esc(t.name)} ${fmtMask(t.amount)}`;
     b.onclick=()=>fillFromTemplate(t);box.appendChild(b);
   });
 }
@@ -2644,11 +2644,12 @@ function renderTplList(){
   if(!arr.length){box.innerHTML='<div class="empty" style="padding:14px 0">还没有模板</div>';return}
   arr.forEach(t=>{
     const row=document.createElement('div');row.className='tpl-item';
-    row.innerHTML=`<div class="item-icon">${getIcon(t.category)}</div><div class="item-main"><div class="name">${esc(t.name)}</div><div class="meta">${t.type==='income'?'收入':'支出'} · ${fmt(t.amount)} · ${esc(t.category)}</div></div><div class="mini-btns"><button class="mini-btn" data-fill>填入</button><button class="mini-btn danger" data-del>删除</button></div>`;
+    row.innerHTML=`<div class="item-icon">${getIcon(t.category)}</div><div class="item-main"><div class="name">${esc(t.name)}</div><div class="meta">${t.type==='income'?'收入':'支出'} · ${fmtMask(t.amount)} · ${esc(t.category)}</div></div><div class="mini-btns"><button class="mini-btn" data-fill>填入</button><button class="mini-btn danger" data-del>删除</button></div>`;
 row.querySelector('.item-main').onclick=()=>fillFromTemplate(t);
     row.querySelector('[data-fill]').onclick=()=>fillFromTemplate(t);
-    row.querySelector('[data-del]').onclick=()=>showConfirm('删除模板',`确定删除模板「${t.name}」？`,()=>{
-      bookData().templates=bookData().templates.filter(x=>x.id!==t.id);saveDB();renderTplList();renderQuickTemplates();renderMeInfo();toast('模板已删除');
+    row.querySelector('[data-del]').onclick=()=>showConfirm('删除模板',`确定删除模板「${t.name}」？删掉后还能在提示条里点「撤销」。`,()=>{
+      bookData().templates=bookData().templates.filter(x=>x.id!==t.id);saveDB();renderTplList();renderQuickTemplates();renderMeInfo();
+      toast('模板已删除','撤销',()=>{bookData().templates.push(t);saveDB();renderTplList();renderQuickTemplates();renderMeInfo();toast('已撤销删除');vibrate()});
     },'删除',true);
     box.appendChild(row);
   });
@@ -2688,8 +2689,11 @@ function renderDueRecurring(){
     const row=document.createElement('div');row.className='due-row';
     row.innerHTML=`<div class="item-icon">${getIcon(r.category)}</div><div class="item-main"><div class="name">${esc(r.name)} <span class="rec-badge">${recDueText(r)}</span></div><div class="meta">${r.type==='income'?'收入':'支出'} · ${fmtMask(r.amount)} · ${esc(r.category)}</div></div><button class="cal-add-btn" data-due>记入</button>`;
     row.querySelector('[data-due]').onclick=()=>{
-      bookData().records.push({id:newId(),type:r.type,amount:r.amount,category:r.category,note:r.note||r.name,account:r.account||accounts()[0]||'默认',date:today});
-r.lastDone=today;saveDB();renderAll();toast('已入账：'+r.name);vibrate();
+      const rec={id:newId(),type:r.type,amount:r.amount,category:r.category,note:r.note||r.name,account:r.account||accounts()[0]||'默认',date:today};
+      bookData().records.push(rec);
+r.lastDone=today;saveDB();renderAll();
+      toast('已入账：'+r.name,'撤销',()=>{bookData().records=bookData().records.filter(x=>x.id!==rec.id);saveDB();renderAll();toast('已撤销本期入账');vibrate()});
+      vibrate();
     };
     box.appendChild(row);
   });
@@ -2699,13 +2703,14 @@ function renderRecList(){
   if(!arr.length){box.innerHTML='<div class="empty" style="padding:14px 0">还没有周期账单</div>';return}
   arr.forEach(r=>{
     const row=document.createElement('div');row.className='rec-item';
-    row.innerHTML=`<div class="item-icon">${getIcon(r.category)}</div><div class="item-main"><div class="name">${esc(r.name)} <span class="rec-badge">${recDueText(r)}</span></div><div class="meta">${r.type==='income'?'收入':'支出'} · ${fmt(r.amount)} · ${esc(r.category)}${r.note?' · '+esc(r.note):''}</div></div><div class="mini-btns"><button class="mini-btn" data-auto>${r.auto?'自动:开':'自动:关'}</button><button class="mini-btn" data-toggle>${r.enabled?'停用':'启用'}</button><button class="mini-btn" data-skip>跳过</button><button class="mini-btn danger" data-del>删除</button></div>`;
+    row.innerHTML=`<div class="item-icon">${getIcon(r.category)}</div><div class="item-main"><div class="name">${esc(r.name)} <span class="rec-badge">${recDueText(r)}</span></div><div class="meta">${r.type==='income'?'收入':'支出'} · ${fmtMask(r.amount)} · ${esc(r.category)}${r.note?' · '+esc(r.note):''}</div></div><div class="mini-btns"><button class="mini-btn" data-auto>${r.auto?'自动:开':'自动:关'}</button><button class="mini-btn" data-toggle>${r.enabled?'停用':'启用'}</button><button class="mini-btn" data-skip>跳过</button><button class="mini-btn danger" data-del>删除</button></div>`;
     row.querySelector('[data-toggle]').onclick=()=>{r.enabled=!r.enabled;saveDB();renderRecList();renderAll();toast(r.enabled?'已启用':'已停用')};
     row.querySelector('[data-auto]').onclick=()=>{r.auto=!r.auto;saveDB();renderRecList();toast(r.auto?'到期自动入账已开启':'到期自动入账已关闭')};
     row.querySelector('.item-main').onclick=()=>{recEditId=r.id;setRecType(r.type);$('recName').value=r.name;$('recAmount').value=r.amount;$('recCategory').value=r.category;$('recAccount').value=r.account||'默认';$('recCycle').value=r.cycle;renderRecDayOptions();$('recDay').value=r.day;$('recNote').value=r.note||'';$('saveRecBtn').textContent='保存修改';try{$('recName').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}};
     row.querySelector('[data-skip]').onclick=()=>{r.lastDone=todayStr();saveDB();renderRecList();renderAll();toast('已跳过本期')};
-row.querySelector('[data-del]').onclick=()=>showConfirm('删除周期账单',`确定删除「${r.name}」？`,()=>{
-      bookData().recurring=bookData().recurring.filter(x=>x.id!==r.id);saveDB();renderRecList();renderAll();renderMeInfo();toast('已删除');
+row.querySelector('[data-del]').onclick=()=>showConfirm('删除周期账单',`确定删除「${r.name}」？删掉后还能在提示条里点「撤销」。`,()=>{
+      bookData().recurring=bookData().recurring.filter(x=>x.id!==r.id);saveDB();renderRecList();renderAll();renderMeInfo();
+      toast('已删除','撤销',()=>{bookData().recurring.push(r);saveDB();renderRecList();renderAll();renderMeInfo();toast('已撤销删除');vibrate()});
     },'删除',true);
     box.appendChild(row);
   });
@@ -2817,8 +2822,11 @@ $('saveEdit').onclick=()=>{
   r.type=editType;r.amount=Math.round(amount*100)/100;r.category=editCategory;r.date=date;r.note=$('editNote').value.trim();r.account=$('editAccount').value||'默认';
 saveDB();$('editModal').classList.add('hidden');selectedCalDate=r.date;renderAll();toast('已保存修改');vibrate();
 };
-$('deleteEdit').onclick=()=>showConfirm('删除记录','确定删除这笔记录？此操作不可恢复。',()=>{
-  bookData().records=bookData().records.filter(x=>x.id!==editId);saveDB();$('editModal').classList.add('hidden');renderAll();renderMeInfo();toast('已删除');
+$('deleteEdit').onclick=()=>showConfirm('删除记录','确定删除这笔记录？删掉后还能在提示条里点「撤销」。',()=>{
+  const arr=bookData().records, idx=arr.findIndex(x=>x.id===editId), gone=idx>=0?arr[idx]:null;
+  bookData().records=arr.filter(x=>x.id!==editId);saveDB();$('editModal').classList.add('hidden');renderAll();renderMeInfo();
+  if(!gone)return toast('已删除');
+  toast('已删除','撤销',()=>{bookData().records.push(gone);saveDB();renderAll();renderMeInfo();toast('已撤销删除');vibrate()});
 },'删除',true);
 
 /* 外观事件 */
@@ -2989,8 +2997,8 @@ function checkReminders(force){
     const bg=Number(bookData().budget[m]||0);
     const lines=[];
     if(due>0)lines.push(`今天有 ${due} 笔周期账单待处理`);
-    if(bg>0&&exp>=bg)lines.push(`本月预算已超支：已花 ${fmt(exp)} / 预算 ${fmt(bg)}`);
-    else if(bg>0&&exp>=bg*0.8)lines.push(`本月预算已用 ${Math.round(exp/bg*100)}%：已花 ${fmt(exp)} / 预算 ${fmt(bg)}`);
+    if(bg>0&&exp>=bg)lines.push(`本月预算已超支：已花 ${fmtMask(exp)} / 预算 ${fmtMask(bg)}`);
+    else if(bg>0&&exp>=bg*0.8)lines.push(`本月预算已用 ${Math.round(exp/bg*100)}%：已花 ${fmtMask(exp)} / 预算 ${fmtMask(bg)}`);
     try{localStorage.setItem('zhudan_remind_day',JSON.stringify({date:today}))}catch(e){}
     if(!lines.length)return;
     fireNotify('猪蛋记账提醒',lines.join('\n'),'zd-daily');
@@ -3084,7 +3092,7 @@ function importCsvText(text){
   if(!out.length)return toast(dup?`识别到 ${dup} 条但都与现有记录重复，无新增`:'没有可导入的有效记录');
   const expN=out.filter(r=>r.type==='expense').length,incN=out.length-expN;
   const expSum=out.filter(r=>r.type==='expense').reduce((s,r)=>s+r.amount,0),incSum=out.filter(r=>r.type==='income').reduce((s,r)=>s+r.amount,0);
-  showConfirm('导入账单 CSV',`识别到 ${out.length} 笔（支出 ${expN} 笔 ${fmt(expSum)} · 收入 ${incN} 笔 ${fmt(incSum)}），重复 ${dup} 条将跳过。导入到当前账本「${activeBook().name}」？`,()=>{
+  showConfirm('导入账单 CSV',`识别到 ${out.length} 笔（支出 ${expN} 笔 ${fmtMask(expSum)} · 收入 ${incN} 笔 ${fmtMask(incSum)}），重复 ${dup} 条将跳过。导入到当前账本「${activeBook().name}」？`,()=>{
     const d=bookData(),ids=[];
     out.forEach(r=>{const rec={id:newId(),type:r.type,amount:r.amount,category:r.category,note:r.note,account:r.account,date:r.date};d.records.push(rec);ids.push(rec.id)});
     saveDB();applySettings();renderBookHeader();renderAccountSelects();renderAll();renderCatTags();renderCatBudgetInputs();renderRecList();renderTplList();renderMeInfo();
@@ -3243,9 +3251,9 @@ $('shareStatsBtn').onclick=()=>{
     g.fillStyle='#0f172a';g.fillRect(0,0,720,900);
     g.fillStyle='#fff';g.font='700 34px sans-serif';g.fillText('猪蛋记账 · 收支报告',40,80);
     g.font='400 22px sans-serif';g.fillStyle='#93a3b8';g.fillText((statType==='expense'?'支出':'收入')+' · '+(statRange==='week'?'近7天':statRange==='year'?m.slice(0,4)+'年':m.replace('-','年')+'月'),40,122);
-    g.fillStyle='#fff';g.font='800 56px sans-serif';g.fillText(fmt(total),40,214);
+    g.fillStyle='#fff';g.font='800 56px sans-serif';g.fillText(fmtMask(total),40,214);
     let y=300;const max=sorted.length?sorted[0][1]:1;
-    sorted.forEach(([k,v])=>{g.font='600 24px sans-serif';g.fillStyle='#e2e8f0';g.fillText(k,40,y);g.font='600 22px sans-serif';g.fillStyle='#93a3b8';g.fillText(fmt(v),560,y);g.fillStyle='#1e293b';g.fillRect(40,y+14,640,14);g.fillStyle=hashColor(k);g.fillRect(40,y+14,Math.max(6,640*(v/max)),14);y+=64;});
+    sorted.forEach(([k,v])=>{g.font='600 24px sans-serif';g.fillStyle='#e2e8f0';g.fillText(k,40,y);g.font='600 22px sans-serif';g.fillStyle='#93a3b8';g.fillText(fmtMask(v),560,y);g.fillStyle='#1e293b';g.fillRect(40,y+14,640,14);g.fillStyle=hashColor(k);g.fillRect(40,y+14,Math.max(6,640*(v/max)),14);y+=64;});
     g.fillStyle='#64748b';g.font='400 18px sans-serif';g.fillText('共 '+rows.length+' 笔 · 生成于 '+todayStr(),40,868);
     c.toBlob(b=>{const fn='猪蛋记账-报告-'+todayStr()+'.png';if(window.ZD_SAVE_BLOB&&window.ZD_SAVE_BLOB(fn,b)){toast('已保存到下载');return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('已生成分享图')},'image/png');
   }catch(e){toast('生成失败')}
@@ -3271,15 +3279,15 @@ $('shareStatsBtn').onclick=()=>{
     g.fillStyle=acc;g.fillRect(0,0,720,10);
     g.fillStyle=ink;g.font='700 36px sans-serif';g.fillText('猪蛋记账 · 月度画像',40,84);
     g.font='400 22px sans-serif';g.fillStyle=sub;g.fillText(all.length+' 笔记录 · '+(statRange==='week'?'近7天':statRange==='year'?m.slice(0,4)+'年':m.replace('-','年')+'月')+' · '+(statType==='expense'?'支出':'收入')+'视角',40,126);
-    g.fillStyle=ink;g.font='800 62px sans-serif';g.fillText(fmt(total),40,224);
-    g.font='400 22px sans-serif';g.fillStyle=sub;g.fillText(rows.length+' 笔 · 日均 '+fmt(total/(new Set(rows.map(r=>r.date)).size||1)),40,262);
+    g.fillStyle=ink;g.font='800 62px sans-serif';g.fillText(fmtMask(total),40,224);
+    g.font='400 22px sans-serif';g.fillStyle=sub;g.fillText(rows.length+' 笔 · 日均 '+fmtMask(total/(new Set(rows.map(r=>r.date)).size||1)),40,262);
     g.fillStyle=track;g.fillRect(40,296,640,90);
     g.fillStyle=sub;g.font='600 20px sans-serif';g.fillText('收入',64,332);g.fillText('支出',244,332);g.fillText('结余',424,332);
-    g.font='800 30px sans-serif';g.fillStyle='#16a34a';g.fillText(fmt(inc),64,370);g.fillStyle='#e11d48';g.fillText(fmt(exp),244,370);g.fillStyle=ink;g.fillText(fmt(inc-exp),424,370);
+    g.font='800 30px sans-serif';g.fillStyle='#16a34a';g.fillText(fmtMask(inc),64,370);g.fillStyle='#e11d48';g.fillText(fmtMask(exp),244,370);g.fillStyle=ink;g.fillText(fmtMask(inc-exp),424,370);
     let y=452;
     g.font='700 22px sans-serif';g.fillStyle=ink;g.fillText('分类 Top '+sorted.length,40,y);y+=46;
     const max=sorted.length?sorted[0][1]:1;
-    sorted.forEach(([k,v])=>{g.font='600 24px sans-serif';g.fillStyle=ink;g.fillText(k,40,y);g.font='600 22px sans-serif';g.fillStyle=sub;g.fillText(fmt(v)+' · '+Math.round(v/(total||1)*100)+'%',470,y);g.fillStyle=track;g.fillRect(40,y+14,640,14);g.fillStyle=hashColor(k);g.fillRect(40,y+14,Math.max(6,640*(v/max)),14);y+=62;});
+    sorted.forEach(([k,v])=>{g.font='600 24px sans-serif';g.fillStyle=ink;g.fillText(k,40,y);g.font='600 22px sans-serif';g.fillStyle=sub;g.fillText(fmtMask(v)+' · '+Math.round(v/(total||1)*100)+'%',470,y);g.fillStyle=track;g.fillRect(40,y+14,640,14);g.fillStyle=hashColor(k);g.fillRect(40,y+14,Math.max(6,640*(v/max)),14);y+=62;});
     g.fillStyle=sub;g.font='400 18px sans-serif';g.fillText('猪蛋记账 · '+todayStr()+' · 本地生成',40,930);
     const name='猪蛋记账-画像-'+todayStr()+'.png';
     c.toBlob(async b=>{
@@ -3294,9 +3302,9 @@ $('shareStatsBtn').onclick=()=>{
 $('backupTipGo').onclick=()=>{const el=$('subData');if(el)el.classList.add('open')};
 $('backupTipClose').onclick=()=>{try{localStorage.setItem('zhudan_backup_dismiss',todayStr())}catch(e){}renderBackupTip()};
 function autoPostRecurring(){
-  const today=todayStr();let n=0;
-  bookData().recurring.forEach(r=>{if(r&&r.auto&&isRecDue(r,today)){bookData().records.push({id:newId(),type:r.type,amount:r.amount,category:r.category,note:r.note||r.name,account:r.account||accounts()[0]||'默认',date:today});r.lastDone=today;n++;}});
-  if(n){saveDB();try{toast('已自动入账 '+n+' 笔周期账单')}catch(e){}}
+  const today=todayStr();let ids=[];
+  bookData().recurring.forEach(r=>{if(r&&r.auto&&isRecDue(r,today)){const id=newId();bookData().records.push({id,type:r.type,amount:r.amount,category:r.category,note:r.note||r.name,account:r.account||accounts()[0]||'默认',date:today});r.lastDone=today;ids.push(id);}});
+  if(ids.length){saveDB();try{toast('已自动入账 '+ids.length+' 笔周期账单','撤销',()=>{bookData().records=bookData().records.filter(x=>ids.indexOf(x.id)<0);saveDB();renderAll();toast('已撤销自动入账');})}catch(e){}}
 }
 let _raRaf=null;
 function renderAll(){if(_raRaf)return;_raRaf=requestAnimationFrame(function(){_raRaf=null;_renderAllNow()})}
@@ -3374,14 +3382,20 @@ refreshInstallUI();
   style.id = 'smooth-nav-style';
   style.textContent = `
     #view-home,#view-cal,#view-stats,#view-plan,#view-me{will-change:transform,opacity}
-    @keyframes viewInRight{from{opacity:0;transform:translate3d(20px,0,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-    @keyframes viewInLeft{from{opacity:0;transform:translate3d(-20px,0,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-    @keyframes viewInSoft{from{opacity:0;transform:translate3d(0,10px,0) scale(.992)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-    .view-enter-right{animation:viewInRight .32s cubic-bezier(.22,1,.36,1) both}
-.view-enter-left{animation:viewInLeft .32s cubic-bezier(.22,1,.36,1) both}
-    .view-enter-soft{animation:viewInSoft .26s cubic-bezier(.22,1,.36,1) both}
+    @keyframes viewInRight{from{opacity:0;transform:translate3d(16px,0,0) scale(.994)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+    @keyframes viewInLeft{from{opacity:0;transform:translate3d(-16px,0,0) scale(.994)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+    @keyframes viewInSoft{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+    .view-enter-right{animation:viewInRight .28s cubic-bezier(.22,1,.36,1) both}
+.view-enter-left{animation:viewInLeft .28s cubic-bezier(.22,1,.36,1) both}
+    .view-enter-soft{animation:viewInSoft .24s cubic-bezier(.22,1,.36,1) both}
+    /* 换 tab 时让「旧页一起走」：两页同帧起跑、同时长、同方向 → 连续位移而不是闪一下。
+       旧页在 .app 里绝对定位（JS 会把 top 设成它原来的 offsetTop），不占位、不吃点击。 */
+    @keyframes viewOutLeft{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(-14px,0,0) scale(.992)}}
+    @keyframes viewOutRight{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(14px,0,0) scale(.992)}}
+    :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vout-l{position:absolute;left:14px;right:14px;pointer-events:none;z-index:0;animation:viewOutLeft .26s cubic-bezier(.4,0,.7,1) forwards}
+    :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vout-r{position:absolute;left:14px;right:14px;pointer-events:none;z-index:0;animation:viewOutRight .26s cubic-bezier(.4,0,.7,1) forwards}
 
-    .app{transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .3s ease;transform-origin:center top}
+    .app{transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .26s ease;transform-origin:center top}
     body.sub-open .app{transform:scale(.975);opacity:.82}
     .sub-page{
   transform:translate3d(100%,0,0);
@@ -3389,7 +3403,7 @@ refreshInstallUI();
   visibility:hidden;
   pointer-events:none;
   box-shadow:none;
-  transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .28s ease,visibility 0s linear .38s;
+  transition:transform .3s cubic-bezier(.16,1,.3,1),opacity .28s ease,visibility 0s linear .3s;
 }
 .sub-page.open{
   transform:translate3d(0,0,0);
@@ -3622,24 +3636,48 @@ refreshInstallUI();
   lastDepth = 0;
 
 
-  /* 覆盖 switchTab，加入方向动画 */
+  /* 覆盖 switchTab，加入方向动画（v59：旧页也一起走，两页同帧反向微移 = 连续位移） */
   const TAB_ORDER = ['home','cal','stats','plan','me'];
+  let _voutTimer = null;
   window.switchTab = function(tab){
     const oldTab = (typeof activeTab !== 'undefined') ? activeTab : 'home';
     const oldIdx = TAB_ORDER.indexOf(oldTab);
     const newIdx = TAB_ORDER.indexOf(tab);
+    const cross = oldIdx !== -1 && newIdx !== -1 && oldIdx !== newIdx;
+    const leaveCls = cross ? (newIdx < oldIdx ? 'zd-vout-r' : 'zd-vout-l') : '';
     try { activeTab = tab; } catch(e) {}
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    /* 上一轮的旧页若还挂着离场类，先收拾干净 */
+    if (_voutTimer) { clearTimeout(_voutTimer); _voutTimer = null; }
+    const leaving = [];
     ['home','cal','stats','plan','me'].forEach(v => {
       const el = $('view-' + v);
       if (!el) return;
+      el.classList.remove('view-enter-left','view-enter-right','view-enter-soft','zd-vout-l','zd-vout-r');
+      el.style.top = '';
       if (v !== tab) {
-        el.classList.add('hidden');
-        el.classList.remove('view-enter-left','view-enter-right','view-enter-soft');
+        if (leaveCls && !el.classList.contains('hidden')) {
+          /* 旧页留场：绝对定位在它原来的位置，跟着方向滑出去 */
+          el.style.top = el.offsetTop + 'px';
+          el.classList.add(leaveCls);
+          leaving.push(el);
+        } else {
+          el.classList.add('hidden');
+        }
       } else {
         el.classList.remove('hidden');
       }
     });
+    if (leaving.length) {
+      _voutTimer = setTimeout(() => {
+        _voutTimer = null;
+        leaving.forEach(el => {
+          el.classList.remove('zd-vout-l','zd-vout-r');
+          el.style.top = '';
+          el.classList.add('hidden');
+        });
+      }, 300);
+    }
     if (tab === 'cal' && typeof renderCalendar === 'function') renderCalendar();
     if (tab === 'stats' && typeof renderStats === 'function') renderStats();
 if (tab === 'plan' && typeof setPlanTab === 'function') setPlanTab(planTab);
@@ -3649,14 +3687,14 @@ if (tab === 'plan' && typeof setPlanTab === 'function') setPlanTab(planTab);
     if (target) {
       target.classList.remove('view-enter-left','view-enter-right','view-enter-soft');
       void target.offsetWidth;
-      if (oldIdx !== -1 && newIdx !== -1 && oldIdx !== newIdx) {
+      if (cross) {
         target.classList.add(newIdx < oldIdx ? 'view-enter-left' : 'view-enter-right');
       } else {
         target.classList.add('view-enter-soft');
       }
       setTimeout(() => {
         target.classList.remove('view-enter-left','view-enter-right','view-enter-soft');
-      }, 360);
+      }, 300);
     }
     window.scrollTo({ top: 0, behavior: oldIdx === newIdx ? 'smooth' : 'auto' });
     try { vibrate(); } catch(e) {}
@@ -4405,11 +4443,11 @@ if (standalone) {
       from{opacity:0;transform:translate3d(0,9px,0) scale(.992)}
       to{opacity:1;transform:translate3d(0,0,0) scale(1)}
     }
-    .fx-stagger-in{animation:fxStaggerIn .32s var(--ease) both;animation-delay:calc(var(--fx-i,0) * 26ms)}
+    .fx-stagger-in{animation:fxStaggerIn .26s var(--ease) both;animation-delay:calc(var(--fx-i,0) * 18ms)}
 
-    /* 底栏滚动收拢 */
+    /* 底栏滚动收拢（v59 起停用：滚动时界面保持静止，只有内容在动才是「流水感」；
+       fx-scrolling 这个 class 仍会挂上去，用来暂停装饰层动画，不再改底栏外观） */
     .tabbar-glass{transition:transform .3s var(--ease),opacity .3s ease,box-shadow .3s ease,background .3s ease}
-    body.fx-scrolling .tabbar-glass{transform:translateY(3px) scale(.972);opacity:.9}
 
     /* 选中态立体感 */
     .type-switch button.active,.seg button.active,.plan-seg button.active{
@@ -4535,7 +4573,7 @@ if (standalone) {
       items.forEach(el => {
         if(el.dataset.fxStagger) return;
         el.dataset.fxStagger = '1';
-        el.style.setProperty('--fx-i', String(Math.min(idx++, 9)));
+        el.style.setProperty('--fx-i', String(Math.min(idx++, 5)));
         el.classList.add('fx-stagger-in');
       });
     });
@@ -5695,8 +5733,12 @@ html[data-theme^="neon"] .brand-badge{box-shadow:0 0 18px var(--accent-soft)}
     var now=Date.now();if(now-lastTap>700)taps=0;lastTap=now;taps++;
     if(taps>=5){taps=0;var box=document.getElementById('zdDbgBox');if(box)box.style.display=(box.style.display==='none'?'block':'none')}
   },true);
-  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class'],subtree:true});
-  sync();
+  /* v59 修复：这里原来写的是 sync（本作用域里根本没有这个函数），每次进入页面都会抛
+     「Uncaught ReferenceError: sync is not defined」，悬浮返回钮的同步也因此从没挂上。
+     现在改成通过 ZDNav.onSync 调回 zd-back-btn 里的 syncBtn。 */
+  var syncAll=function(){ try{ if(window.ZDNav&&typeof window.ZDNav.onSync==='function') window.ZDNav.onSync(); }catch(e){} };
+  try{ new MutationObserver(syncAll).observe(document.body,{attributes:true,attributeFilter:['class'],subtree:true}); }catch(e){}
+  syncAll();
 })();
 </script>
 
@@ -5950,6 +5992,35 @@ html[data-fs="small"]{zoom:.94}
         ok('ZDNav 空栈返回=false',(d0===0)?(nav.back()===false):true);
         ok('ZDNav 悬浮返回钮已挂载',!!document.getElementById('zdBackBtn'));
       })();
+
+      /* ---- v59：隐私模式 + 动效 token 自检 ---- */
+      (function(){
+        var s=settings(), old=!!s.privacy;
+        try{
+          s.privacy=true;
+          ok('隐私模式 fmtMask 打码',fmtMask(12.5)==='¥••••'&&fmtShort(12.5)==='••');
+          ok('隐私模式 fmt 本身不变',fmt(12.5)==='¥12.50');
+        }finally{ s.privacy=old; }
+        function bez(name){
+          var v=getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+          var m=v.match(/cubic-bezier\(([^)]+)\)/); if(!m) return null;
+          var p=m[1].split(',').map(Number); return p.length===4?p:null;
+        }
+        var b1=bez('--zd-sp'),b2=bez('--zd-sp2'),b3=bez('--zd-sp3');
+        ok('动效 token 无过冲(y<=1)',!!b1&&!!b2&&!!b3&&b1[1]<=1&&b1[3]<=1&&b2[1]<=1&&b2[3]<=1&&b3[1]<=1&&b3[3]<=1);
+        ok('动效 token --zd-pop 保留 Q 弹',!!bez('--zd-pop'));
+        var hasLeave=false;
+        try{
+          for(var i=0;i<document.styleSheets.length;i++){
+            var rs=document.styleSheets[i].cssRules||[];
+            for(var j=0;j<rs.length;j++){
+              var tx=rs[j].cssText||'';
+              if(tx.indexOf('viewOutLeft')>=0||tx.indexOf('zd-vout-l')>=0){ hasLeave=true; }
+            }
+          }
+        }catch(e){}
+        ok('换 tab 有旧页离场动画',hasLeave);
+      })();
     }catch(e){out.push('ERROR '+e.message)}
     var pre=document.createElement('pre');pre.id='zdTestOut';pre.textContent=out.join('\n');
     pre.style.cssText='position:fixed;inset:0;z-index:999999;background:#000;color:#7CFFB2;font:12px monospace;padding:12px;white-space:pre-wrap;overflow:auto';
@@ -5997,62 +6068,67 @@ setTimeout(function(){
 
 <style id="zd-joy-css">
 /* ===== Q弹动效包 Q-v1 ===== */
-:root{--zd-sp:cubic-bezier(.34,1.56,.64,1);--zd-sp2:cubic-bezier(.22,1.61,.36,1);--zd-sp3:cubic-bezier(.18,1.28,.34,1)}
+:root{--zd-sp:cubic-bezier(.2,0,0,1);--zd-sp2:cubic-bezier(.22,1,.36,1);--zd-sp3:cubic-bezier(.16,1,.3,1);--zd-pop:cubic-bezier(.34,1.56,.64,1)}
+/* 动效 token（v59 重定）：入场一律「带初速度 + 单调减速」，不再冲过头再弹回 —— 流水感就来自这里。
+   --zd-sp  M3 emphasized decelerate（弹窗 / 卡片 / 页面主体）
+   --zd-sp2 强减速（列表项 / 子元素）
+   --zd-sp3 最快减速（整页位移）
+   --zd-pop  真·Q 弹，只留给「很小」的元素（tab 图标、徽标），大面积一律不用 */
 /* 0. App 壳：禁选字 / 禁长按菜单 / 禁下拉刷新 / 双击缩放 */
 html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 body{touch-action:manipulation;-webkit-touch-callout:none}
 button,.tab,.sub-row,.item,.chip-btn,.mini-btn,.btn-primary,.btn-ghost,.kp-key,.cal-cell,.cat-btn,.ch-item,.tpl-chip,.sf-chip,.skin-card,.series-row,.fav-chip,.sub-back,.modal-close,.book-pill,.cal-add-btn,.credit-repay-btn,.smart-mini,.eye-btn{-webkit-user-select:none;user-select:none}
 input,textarea,select{-webkit-user-select:text;user-select:text}
 /* 1. 关键帧 */
-@keyframes zdCardIn{0%{opacity:0;transform:translate3d(0,26px,0) scale(.92)}58%{opacity:1;transform:translate3d(0,-7px,0) scale(1.022)}80%{transform:translate3d(0,2px,0) scale(.994)}100%{opacity:1;transform:none}}
-@keyframes zdItemIn{0%{opacity:0;transform:translate3d(-18px,0,0) scale(.94)}55%{opacity:1;transform:translate3d(5px,0,0) scale(1.015)}78%{transform:translate3d(-2px,0,0) scale(.997)}100%{opacity:1;transform:none}}
-@keyframes zdCellIn{0%{opacity:0;transform:scale(.5) rotate(-8deg)}60%{opacity:1;transform:scale(1.1) rotate(3deg)}82%{transform:scale(.96) rotate(-1.5deg)}100%{opacity:1;transform:none}}
-@keyframes zdModalIn{0%{opacity:0;transform:translate3d(0,46px,0) scale(.88)}54%{opacity:1;transform:translate3d(0,-10px,0) scale(1.024)}76%{transform:translate3d(0,4px,0) scale(.992)}100%{opacity:1;transform:none}}
-@keyframes zdToastIn{0%{opacity:0;transform:translateX(-50%) translateY(34px) scale(.66)}55%{opacity:1;transform:translateX(-50%) translateY(-7px) scale(1.07)}78%{transform:translateX(-50%) translateY(2px) scale(.985)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
-@keyframes zdTabJellyOn{0%{transform:translateY(-1px) scale(1,1)}24%{transform:translateY(1px) scale(1.16,.84)}44%{transform:translateY(-4px) scale(.88,1.14)}64%{transform:translateY(-1px) scale(1.09,.93)}82%{transform:translateY(-1px) scale(.98,1.02)}100%{transform:translateY(-1px) scale(1,1)}}
-@keyframes zdSubIn{0%{opacity:0;transform:translate3d(0,18px,0) scale(.97)}60%{opacity:1;transform:translate3d(0,-6px,0) scale(1.012)}82%{transform:translate3d(0,2px,0) scale(.997)}100%{opacity:1;transform:none}}
-@keyframes zdChipIn{0%{opacity:0;transform:scale(.42)}62%{opacity:1;transform:scale(1.1)}80%{transform:scale(.96)}100%{opacity:1;transform:none}}
-@keyframes zdViewRight{0%{opacity:0;transform:translate3d(30px,6px,0) scale(.955)}62%{opacity:1;transform:translate3d(-4px,-1px,0) scale(1.008)}100%{opacity:1;transform:none}}
-@keyframes zdViewLeft{0%{opacity:0;transform:translate3d(-30px,6px,0) scale(.955)}62%{opacity:1;transform:translate3d(4px,-1px,0) scale(1.008)}100%{opacity:1;transform:none}}
-@keyframes zdViewSoft{0%{opacity:0;transform:translate3d(0,16px,0) scale(.972)}60%{opacity:1;transform:translate3d(0,-4px,0) scale(1.008)}100%{opacity:1;transform:none}}
+@keyframes zdCardIn{0%{opacity:0;transform:translate3d(0,14px,0) scale(.985)}100%{opacity:1;transform:none}}
+@keyframes zdItemIn{0%{opacity:0;transform:translate3d(-10px,0,0)}100%{opacity:1;transform:none}}
+@keyframes zdCellIn{0%{opacity:0;transform:scale(.86)}100%{opacity:1;transform:none}}
+@keyframes zdModalIn{0%{opacity:0;transform:translate3d(0,26px,0) scale(.97)}100%{opacity:1;transform:none}}
+@keyframes zdToastIn{0%{opacity:0;transform:translateX(-50%) translateY(18px) scale(.96)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+@keyframes zdTabJellyOn{0%{transform:translateY(-1px) scale(1,1)}24%{transform:translateY(1px) scale(1.14,.86)}44%{transform:translateY(-3px) scale(.9,1.12)}64%{transform:translateY(-1px) scale(1.06,.95)}100%{transform:translateY(-1px) scale(1,1)}}
+@keyframes zdSubIn{0%{opacity:0;transform:translate3d(0,10px,0)}100%{opacity:1;transform:none}}
+@keyframes zdChipIn{0%{opacity:0;transform:scale(.88)}100%{opacity:1;transform:none}}
+@keyframes zdViewRight{0%{opacity:0;transform:translate3d(16px,0,0) scale(.994)}100%{opacity:1;transform:none}}
+@keyframes zdViewLeft{0%{opacity:0;transform:translate3d(-16px,0,0) scale(.994)}100%{opacity:1;transform:none}}
+@keyframes zdViewSoft{0%{opacity:0;transform:translate3d(0,10px,0)}100%{opacity:1;transform:none}}
 @keyframes zdFloatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
 @keyframes zdPigBob{0%,100%{transform:translateY(0) scale(1,1)}28%{transform:translateY(-16px) scale(.93,1.07)}48%{transform:translateY(2px) scale(1.1,.9)}62%{transform:translateY(-6px) scale(.97,1.03)}76%{transform:translateY(0) scale(1.04,.96)}100%{transform:translateY(0) scale(1,1)}}
 @keyframes zdSplashBar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
 /* 2. 视图：方向弹簧弹入 + 卡片错峰 */
-:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-r{animation:zdViewRight .5s var(--zd-sp3) both}
-:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-l{animation:zdViewLeft .5s var(--zd-sp3) both}
-:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-s{animation:zdViewSoft .46s var(--zd-sp) both}
-.zd-kin{animation:zdCardIn .56s var(--zd-sp) backwards!important;animation-delay:calc(var(--vi,0)*42ms)!important}
+:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-r{animation:zdViewRight .3s var(--zd-sp3) both}
+:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-l{animation:zdViewLeft .3s var(--zd-sp3) both}
+:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-s{animation:zdViewSoft .26s var(--zd-sp3) both}
+.zd-kin{animation:zdCardIn .34s var(--zd-sp2) backwards!important;animation-delay:calc(var(--vi,0)*18ms)!important}
 /* 3. 二级页：滑入带回弹，卡片依次弹起 */
-.sub-page{transition:transform .5s var(--zd-sp3),opacity .3s ease,visibility 0s linear .5s}
-.sub-page.open{transition:transform .5s var(--zd-sp3),opacity .3s ease,visibility 0s}
-.sub-page.open .sub-page-body{animation:zdSubIn .46s var(--zd-sp) backwards}
-.sub-page.open .sub-page-body > .card{animation:zdCardIn .56s var(--zd-sp) backwards}
-.sub-page.open .sub-page-body > .card:nth-child(2){animation-delay:.05s}
-.sub-page.open .sub-page-body > .card:nth-child(3){animation-delay:.1s}
-.sub-page.open .sub-page-body > .card:nth-child(n+4){animation-delay:.15s}
+.sub-page{transition:transform .3s var(--zd-sp3),opacity .3s ease,visibility 0s linear .3s}
+.sub-page.open{transition:transform .3s var(--zd-sp3),opacity .3s ease,visibility 0s}
+.sub-page.open .sub-page-body{animation:zdSubIn .28s var(--zd-sp2) backwards}
+.sub-page.open .sub-page-body > .card{animation:zdCardIn .34s var(--zd-sp2) backwards}
+.sub-page.open .sub-page-body > .card:nth-child(2){animation-delay:.04s}
+.sub-page.open .sub-page-body > .card:nth-child(3){animation-delay:.08s}
+.sub-page.open .sub-page-body > .card:nth-child(n+4){animation-delay:.12s}
 /* 4. 弹窗 / Toast / Tab */
-.modal-mask:not(.hidden):not(.closing) .modal{animation:zdModalIn .54s var(--zd-sp) both}
-#keypadModal:not(.hidden) .modal{animation:zdModalIn .54s var(--zd-sp) both}
-.toast.show{animation:zdToastIn .56s var(--zd-sp) backwards;transform-origin:50% 100%}
-.tab.active{animation:zdTabJellyOn .6s var(--zd-sp) backwards}
+.modal-mask:not(.hidden):not(.closing) .modal{animation:zdModalIn .28s var(--zd-sp2) both}
+#keypadModal:not(.hidden) .modal{animation:zdModalIn .28s var(--zd-sp2) both}
+.toast.show{animation:zdToastIn .28s var(--zd-sp2) backwards;transform-origin:50% 100%}
+.tab.active{animation:zdTabJellyOn .34s var(--zd-pop) backwards}
 
 /* 5. 列表 / 日历 / 标签 */
-.item-list > .item{animation:zdItemIn .5s var(--zd-sp2) backwards}
-.item-list > .item:nth-child(2){animation-delay:.03s}
-.item-list > .item:nth-child(3){animation-delay:.06s}
-.item-list > .item:nth-child(4){animation-delay:.09s}
-.item-list > .item:nth-child(5){animation-delay:.12s}
-.item-list > .item:nth-child(6){animation-delay:.15s}
-.item-list > .item:nth-child(7){animation-delay:.18s}
-.item-list > .item:nth-child(8){animation-delay:.21s}
-.item-list > .item:nth-child(9){animation-delay:.24s}
-.item-list > .item:nth-child(n+10){animation-delay:.27s}
-.day-head{animation:zdSubIn .42s var(--zd-sp2) backwards}
-#calGrid.zd-cal-in .cal-cell{animation:zdCellIn .5s var(--zd-sp) backwards;animation-delay:calc(var(--ci,0)*11ms)}
-.cat-tag{animation:zdChipIn .44s var(--zd-sp) backwards}
+.item-list > .item{animation:zdItemIn .3s var(--zd-sp2) backwards}
+.item-list > .item:nth-child(2){animation-delay:.015s}
+.item-list > .item:nth-child(3){animation-delay:.03s}
+.item-list > .item:nth-child(4){animation-delay:.045s}
+.item-list > .item:nth-child(5){animation-delay:.06s}
+.item-list > .item:nth-child(6){animation-delay:.075s}
+.item-list > .item:nth-child(7){animation-delay:.09s}
+.item-list > .item:nth-child(8){animation-delay:.09s}
+.item-list > .item:nth-child(9){animation-delay:.09s}
+.item-list > .item:nth-child(n+10){animation-delay:.09s}
+.day-head{animation:zdSubIn .26s var(--zd-sp2) backwards}
+#calGrid.zd-cal-in .cal-cell{animation:zdCellIn .26s var(--zd-sp2) backwards;animation-delay:calc(var(--ci,0)*6ms)}
+.cat-tag{animation:zdChipIn .22s var(--zd-sp2) backwards}
 /* 6. 细部：进度条 / FAB */
-.progress-fill{transition:width .85s var(--zd-sp3)}
+.progress-fill{transition:width .6s var(--zd-sp3)}
 /* 右下角悬浮按钮已删除（返回按钮是唯一的悬浮钮） */
 /* 7. Q弹档加强 */
 html[data-motion="bouncy"] .zd-kin{animation-duration:.68s!important;animation-delay:calc(var(--vi,0)*54ms)!important}
@@ -6139,7 +6215,7 @@ html[data-motion="bouncy"] .sub-page.open .sub-page-body > .card{animation-durat
       var k=kids[i];
       if(k.classList.contains('hidden')) continue;
       if(!(k.classList.contains('card')||k.classList.contains('section-head')||k.id==='listHome'||k.classList.contains('backup-tip')||k.classList.contains('btn-ghost'))) continue;
-      k.style.setProperty('--vi',String(Math.min(i,7)));
+      k.style.setProperty('--vi',String(Math.min(i,4)));
       k.classList.remove('zd-kin'); void k.offsetWidth; k.classList.add('zd-kin');
     }
   }
@@ -8705,7 +8781,7 @@ html[data-motion="off"] .zh-ball{display:none!important}
       var wdN=['一','二','三','四','五','六','日'];
       var tWd=(new Date().getDay()+6)%7, wk='';
       for(var w=0;w<7;w++){
-        wk+='<div class="zh-wb'+(w===tWd?' on':'')+'"><div class="zh-wv">'+(wdS[w]?fmt(wdS[w]):'')+'</div><div class="zh-wbar" style="height:'+Math.max(8,Math.round(wdS[w]/wdMax*62))+'px"><i></i></div><b>'+wdN[w]+'</b></div>';
+        wk+='<div class="zh-wb'+(w===tWd?' on':'')+'"><div class="zh-wv">'+(wdS[w]?fmtMask(wdS[w]):'')+'</div><div class="zh-wbar" style="height:'+Math.max(8,Math.round(wdS[w]/wdMax*62))+'px"><i></i></div><b>'+wdN[w]+'</b></div>';
       }
       var nm=(st==='expense'?'支出':'收入')+'节奏';
       box.innerHTML=
@@ -9015,5 +9091,18 @@ html[data-motion="off"] .zh-ball{display:none!important}
   }catch(e){}
 })();
 </script>
+
+<style id="zd-motion-v59-css">
+/* ===== 动效 v59：跟手 =====
+   一次点击只会走一条主通道：按下 70ms 内到位（手指压下去立刻看到反应），
+   松手才用 200ms 减速回弹。之前是「按下也要 140–240ms 才到位」，所以感觉钝。
+   这条规则放在文档最后，覆盖前面所有按压 transition（含带过冲的 --ease-spring）。 */
+:is(button,.tab,.sub-row,.item,.chip-btn,.mini-btn,.kp-key,.cal-cell,.cat-btn,.ch-item,.tpl-chip,.sf-chip,.skin-card,.series-row,.fav-chip,.sub-back,.modal-close,.book-pill,.cal-add-btn,.credit-repay-btn,.eye-btn,.smart-mini){
+  transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease,background .18s ease,opacity .16s ease;
+}
+:is(button,.tab,.sub-row,.item,.chip-btn,.mini-btn,.kp-key,.cal-cell,.cat-btn,.ch-item,.tpl-chip,.sf-chip,.skin-card,.series-row,.fav-chip,.sub-back,.modal-close,.book-pill,.cal-add-btn,.credit-repay-btn,.eye-btn,.smart-mini):active{
+  transition-duration:.07s;
+}
+</style>
 </body>
 </html>

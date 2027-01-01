@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 静态检查（版本号 / 清单 / 图标是否齐）
+        run: |
+          node -e "
+          const fs=require('fs');
+          const html=fs.readFileSync('index.html','utf8');
+          const sw=fs.readFileSync('sw.js','utf8');
+          const ver=(html.match(/APP_VERSION='([^']+)'/)||[])[1];
+          const cache=(sw.match(/CACHE_NAME\s*=\s*'([^']+)'/)||[])[1];
+          if(!ver) { console.error('index.html 里找不到 APP_VERSION'); process.exit(1); }
+          if(!cache) { console.error('sw.js 里找不到 CACHE_NAME'); process.exit(1); }
+          const man=JSON.parse(fs.readFileSync('manifest.json','utf8'));
+          for(const ic of man.icons){
+            const p=ic.src.replace('./','');
+            if(!fs.existsSync(p)) { console.error('manifest 指向的图标不存在: '+p); process.exit(1); }
+          }
+          const assets=(sw.match(/ASSETS\s*=\s*\[([^\]]+)\]/)||[])[1]||'';
+          for(const m of assets.matchAll(/'\.\/([^']+)'/g)){
+            if(m[1] && !fs.existsSync(m[1])) { console.error('sw.js 预缓存文件不存在: '+m[1]); process.exit(1); }
+          }
+          console.log('静态检查通过 · APP_VERSION='+ver+' · CACHE_NAME='+cache+' · icons='+man.icons.length);
+          "
+
+      - name: 安装 Playwright（Chromium）
+        run: |
+          npm install --no-save playwright@1.48.2
+          npx playwright install --with-deps chromium
+
+      - name: 跑页面自检 ?test=1
+        run: node tools/test-runner.mjs

@@ -1,9 +1,115 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#eef2ff"/>
-  <circle cx="256" cy="256" r="178" fill="#f7b84b"/>
-  <circle cx="190" cy="220" r="18" fill="#2f2a24"/>
-  <circle cx="322" cy="220" r="18" fill="#2f2a24"/>
-  <ellipse cx="256" cy="286" rx="72" ry="58" fill="#ffe2ad"/>
-  <circle cx="256" cy="276" r="13" fill="#b75f50"/>
-  <path d="M220 310c22 18 50 18 72 0" fill="none" stroke="#2f2a24" stroke-width="14" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- 底：深夜紫 → 靛蓝，斜向渐变 -->
+    <linearGradient id="zdBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3a2a86"/>
+      <stop offset="46%" stop-color="#221859"/>
+      <stop offset="100%" stop-color="#0c0a24"/>
+    </linearGradient>
+    <!-- 左上角冷光 -->
+    <radialGradient id="zdGlow" cx="30%" cy="14%" r="72%">
+      <stop offset="0%" stop-color="#8f7dff" stop-opacity=".62"/>
+      <stop offset="52%" stop-color="#6b54e0" stop-opacity=".16"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <!-- 金蛋溢出的暖反光 -->
+    <radialGradient id="zdWarm" cx="50%" cy="52%" r="60%">
+      <stop offset="0%" stop-color="#ffb347" stop-opacity=".30"/>
+      <stop offset="70%" stop-color="#ff9d2f" stop-opacity=".06"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <!-- 金蛋主体 -->
+    <radialGradient id="zdEgg" cx="34%" cy="26%" r="82%">
+      <stop offset="0%" stop-color="#fff9e8"/>
+      <stop offset="16%" stop-color="#ffe7a6"/>
+      <stop offset="40%" stop-color="#fbbe4a"/>
+      <stop offset="64%" stop-color="#e5921f"/>
+      <stop offset="84%" stop-color="#ab5f11"/>
+      <stop offset="100%" stop-color="#79400c"/>
+    </radialGradient>
+    <!-- 蛋体内阴影：越靠边越暗（球面体积） -->
+    <radialGradient id="zdEggShade" cx="38%" cy="32%" r="76%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="62%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="88%" stop-color="#4a2200" stop-opacity=".22"/>
+      <stop offset="100%" stop-color="#2b1300" stop-opacity=".40"/>
+    </radialGradient>
+    <!-- 主高光 -->
+    <linearGradient id="zdSpec" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".92"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <!-- 底部焦散亮弧 -->
+    <linearGradient id="zdCaus" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fff3d0" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#fff8e0" stop-opacity=".70"/>
+      <stop offset="100%" stop-color="#fff3d0" stop-opacity="0"/>
+    </linearGradient>
+    <!-- 蛋体投影 -->
+    <radialGradient id="zdShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#05030f" stop-opacity=".55"/>
+      <stop offset="100%" stop-color="#05030f" stop-opacity="0"/>
+    </radialGradient>
+    <!-- 玻璃外罩 -->
+    <linearGradient id="zdGlass" x1="30%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".18"/>
+      <stop offset="42%" stop-color="#ffffff" stop-opacity=".02"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <!-- 耳朵 -->
+    <linearGradient id="zdEar" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#ffd98a"/>
+      <stop offset="55%" stop-color="#e8912a"/>
+      <stop offset="100%" stop-color="#9d5310"/>
+    </linearGradient>
+    <!-- 蛋形裁剪（高光 / 焦散只画在蛋体内部） -->
+    <clipPath id="zdEggClip">
+      <path d="M256 96c74 0 134 66 134 148 0 84-60 140-134 140s-134-56-134-140C122 162 182 96 256 96z"/>
+    </clipPath>
+  </defs>
+
+  <!-- 底板 -->
+  <rect width="512" height="512" rx="114" fill="url(#zdBg)"/>
+  <rect width="512" height="512" rx="114" fill="url(#zdGlow)"/>
+  <rect width="512" height="512" rx="114" fill="url(#zdWarm)"/>
+
+  <!-- 蛋体在底面上的柔和投影 -->
+  <ellipse cx="256" cy="368" rx="146" ry="40" fill="url(#zdShadow)"/>
+
+  <!-- 两只耳朵（放在蛋体后面，只露上半；比上一版更小更收敛） -->
+  <path d="M170 130c-18-30-12-52 12-48 18 3 32 18 40 34z" fill="url(#zdEar)"/>
+  <path d="M342 130c18-30 12-52-12-48-18 3-32 18-40 34z" fill="url(#zdEar)"/>
+
+  <!-- 金蛋（上窄下宽的蛋形） -->
+  <path d="M256 96c74 0 134 66 134 148 0 84-60 140-134 140s-134-56-134-140C122 162 182 96 256 96z" fill="url(#zdEgg)"/>
+
+  <!-- 蛋体内部的一切（体积阴影 / 高光 / 焦散）都被蛋形裁掉 -->
+  <g clip-path="url(#zdEggClip)">
+    <path d="M256 96c74 0 134 66 134 148 0 84-60 140-134 140s-134-56-134-140C122 162 182 96 256 96z" fill="url(#zdEggShade)"/>
+    <ellipse cx="186" cy="162" rx="60" ry="38" fill="url(#zdSpec)" opacity=".66" transform="rotate(-26 186 162)"/>
+    <ellipse cx="332" cy="168" rx="19" ry="11" fill="#ffffff" opacity=".38" transform="rotate(28 332 168)"/>
+    <path d="M118 322c34 52 88 72 138 72s104-20 138-72c-34 30-84 46-138 46s-104-16-138-46z" fill="#fff8e0" opacity=".26"/>
+  </g>
+
+  <!-- 猪鼻（浮雕：上亮下暗两层，克制，不描边） -->
+  <g>
+    <rect x="200" y="258" width="112" height="80" rx="40" fill="#7d3d10" opacity=".32"/>
+    <rect x="200" y="252" width="112" height="80" rx="40" fill="#ffc9a8"/>
+    <rect x="200" y="252" width="112" height="40" rx="40" fill="#ffe2cc" opacity=".85"/>
+    <ellipse cx="234" cy="292" rx="12" ry="16" fill="#8c4a25" opacity=".85"/>
+    <ellipse cx="278" cy="292" rx="12" ry="16" fill="#8c4a25" opacity=".85"/>
+  </g>
+  <!-- 眼睛：两颗带高光的黑豆 -->
+  <g>
+    <ellipse cx="197" cy="214" rx="14" ry="16" fill="#2b1608"/>
+    <ellipse cx="315" cy="214" rx="14" ry="16" fill="#2b1608"/>
+    <circle cx="192" cy="208" r="4.6" fill="#ffffff" opacity=".92"/>
+    <circle cx="310" cy="208" r="4.6" fill="#ffffff" opacity=".92"/>
+  </g>
+
+  <!-- 玻璃外罩 + 细亮边 -->
+  <rect width="512" height="512" rx="114" fill="url(#zdGlass)"/>
+  <rect x="5" y="5" width="502" height="502" rx="110" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="4"/>
+  <rect x="10" y="10" width="492" height="492" rx="106" fill="none" stroke="#ffffff" stroke-opacity=".07" stroke-width="2"/>
 </svg>
+
