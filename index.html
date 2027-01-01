@@ -1478,7 +1478,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2027.01.01.64';
+const APP_VERSION='2027.01.01.65';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -6034,6 +6034,14 @@ html[data-fs="small"]{zoom:.94}
           }
         }catch(e){}
         ok('长按眼睛弹解锁面板',pvPanel);
+        var pvBio=false;
+        try{
+          var be=(window.ZD_PRIVACY&&window.ZD_PRIVACY.bioEnv)?window.ZD_PRIVACY.bioEnv():null;
+          pvBio=!!(be&&typeof be.ok==='boolean'&&typeof be.why==='string'
+            &&typeof window.ZD_PRIVACY.bioReady==='function'
+            &&(be.ok||be.why.length>4));   /* 不支持时必须给得出人话原因 */
+        }catch(e){}
+        ok('指纹可用性会给出原因(bioEnv)',pvBio);
       })();
     }catch(e){out.push('ERROR '+e.message)}
     var pre=document.createElement('pre');pre.id='zdTestOut';pre.textContent=out.join('\n');
@@ -9568,6 +9576,12 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
       row.querySelectorAll('[data-zp-idle]').forEach(function(b){
         b.classList.toggle('active', Number(b.dataset.zpIdle)===Number(c.idle||0));
       });
+      var bb=row.querySelector('[data-zp-bio]');
+      if(bb){
+        var env=bioEnv();
+        bb.style.opacity = env.ok ? '' : '.45';
+        bb.title = env.ok ? '点一下启用指纹 / 面容' : env.why;
+      }
     }catch(e){}
   }
 
@@ -9607,6 +9621,31 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
   function bioSupported(){
     try{ return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get); }
     catch(e){ return false; }
+  }
+  /* 说人话版：为什么用不了指纹 / 面容 */
+  function bioEnv(){
+    try{
+      var p=(location.protocol||'').toLowerCase();
+      var host=(location.hostname||'').toLowerCase();
+      var okProto = p==='https:' || p==='file:' || host==='localhost' || host==='127.0.0.1' || host==='::1';
+      if(!okProto){
+        return {ok:false, why:'现在是 ' + (p||'?') + '//' + (host||'本机') + ' 打开的 —— 浏览器只在 https 或本机地址才给用指纹/面容；换成 https 地址（比如 GitHub Pages 那个）就能用'};
+      }
+      if(!bioSupported()){
+        return {ok:false, why:'这个浏览器没有 WebAuthn：应用内浏览器（微信/QQ 等）和旧版 WebView 最常见，换成系统自带浏览器打开'};
+      }
+      return {ok:true, why:''};
+    }catch(e){ return {ok:false, why:'这台设备不支持指纹 / 面容'}; }
+  }
+  /* 异步再看一眼：这台设备到底有没有录过指纹 / 面容 */
+  function bioReady(){
+    if(!bioEnv().ok) return Promise.resolve(false);
+    try{
+      if(window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable){
+        return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function(){ return false; });
+      }
+    }catch(e){}
+    return Promise.resolve(true);
   }
   function bioRegister(){
     if(!bioSupported()) return Promise.reject(new Error('no-bio'));
@@ -9948,16 +9987,19 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
     openKeypad('unlock',function(){ startEnter(); });
   }
   function askBioAfterSet(){
-    if(!bioSupported()) return;
-    try{
-      showConfirm('启用指纹 / 面容解锁','以后长按首页小眼睛，直接用指纹或面容进入隐私账本；密码仍然可以兜底。注意：启用后解密密钥会留一份在本机，指纹只当门禁。',function(){
-        bioRegister().then(function(){
-          return keyStorePut(privRawKey).then(function(){
-            toast('指纹解锁已启用'); refreshSetRow();
-          });
-        }).catch(function(){ toast('没有启用指纹，继续用密码'); });
-      },'启用',false);
-    }catch(e){}
+    if(!bioEnv().ok) return;
+    bioReady().then(function(ready){
+      if(!ready) return;                    /* 设备上压根没录指纹 / 面容，别打扰 */
+      try{
+        showConfirm('启用指纹 / 面容解锁','以后长按首页小眼睛，直接用指纹或面容进入隐私账本；密码仍然可以兜底。注意：启用后解密密钥会留一份在本机，指纹只当门禁。',function(){
+          bioRegister().then(function(){
+            return keyStorePut(privRawKey).then(function(){
+              toast('指纹解锁已启用'); refreshSetRow();
+            });
+          }).catch(function(){ toast('没有启用指纹，继续用密码'); });
+        },'启用',false);
+      }catch(e){}
+    });
   }
   /* ---- 长按小眼睛 ---- */
   function bindLongPress(){
@@ -9999,10 +10041,22 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
       +'</div>';
     group.appendChild(row);
     row.querySelector('[data-zp-bio]').onclick=function(){
-      if(!bioSupported()) return toast('这台设备或浏览器不支持指纹 / 面容');
-      bioRegister().then(function(){
-        return keyStorePut(privRawKey||'').then(function(){ toast('指纹解锁已启用'); refreshSetRow(); });
-      }).catch(function(){ toast('没有启用指纹'); });
+      var env=bioEnv();
+      if(!env.ok) return toast(env.why);
+      bioReady().then(function(ready){
+        if(!ready){
+          toast('这台设备还没录指纹 / 面容 —— 先去系统设置里加一个（安卓录指纹、Windows 开 Windows Hello、Mac 开触控 ID），密码照样能用');
+          return;
+        }
+        return bioRegister().then(function(){
+          return keyStorePut(privRawKey||'').then(function(){ toast('指纹解锁已启用'); refreshSetRow(); });
+        }).catch(function(err){
+          var m=(err&&err.name)||'';
+          if(m==='NotAllowedError') toast('已取消，或者这个设备不允许用指纹');
+          else if(m==='InvalidStateError') toast('这台设备已经登记过了，直接用就行');
+          else toast('没启用成功（'+(m||'未知原因')+'）');
+        });
+      });
     };
     row.querySelector('[data-zp-reset]').onclick=function(){
       showConfirm('重设隐私密码','重设会清空隐私账本里的全部记录（主账本不受影响），确定继续？',function(){
@@ -10091,6 +10145,8 @@ html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!
     bookId:PB,
     config:cfg,
     hasPin:hasPin,
+    bioEnv:bioEnv,
+    bioReady:bioReady,
     /* 没解出数据就不能直接进（别让调试口子绕过解锁） */
     enter:function(){ if(!privData){ openAuthFlow(); return; } startEnter(); },
     /* 只给视觉回归截图用：tools\shots\privacy-black.js 先置 window.__ZD_VISUAL=true 再调它。

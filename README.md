@@ -93,9 +93,9 @@ python -m http.server 5173
 
 ## 自检
 
-页面自带运行时自检，当前 **30 项**（金额表达式 / 日期校验 / 智能识别 / 数据迁移 / 返回栈 / 隐私打码 / 动效 token / 换 tab 无残影 / 节奏图不糊柱子 / 隐私账本 & 加密接口）：
+页面自带运行时自检，当前 **31 项**（金额表达式 / 日期校验 / 智能识别 / 数据迁移 / 返回栈 / 隐私打码 / 动效 token / 换 tab 无残影 / 节奏图不糊柱子 / 隐私账本 & 加密接口 / 指纹可用性原因）：
 
-- 浏览器：打开 `index.html?test=1`，黑色面板列出 PASS / FAIL，`document.title` 变成 `TEST ALL PASS (30)`
+- 浏览器：打开 `index.html?test=1`，黑色面板列出 PASS / FAIL，`document.title` 变成 `TEST ALL PASS (31)`
 - 命令行（Windows）：`powershell -ExecutionPolicy Bypass -File tools\run-test.ps1`（用本机 Edge / Chrome 无头跑一遍）
 - CI：`.github/workflows/ci.yml`，每次 push 用 `tools/test-runner.mjs`（Playwright）断言标题含 `ALL PASS`
 
@@ -139,6 +139,12 @@ powershell -ExecutionPolicy Bypass -File tools\build-icons.ps1
 ## 更新日志
 
 完整记录见 [CHANGELOG.md](CHANGELOG.md)，最近一条：
+
+### 2027-01-01 修复版（六十五）：指纹「不支持」提示改成说人话
+
+- 以前只判断 WebAuthn API 在不在，把「http 打开 / 内置浏览器 / 设备没录指纹」都糊成一句「这台设备或浏览器不支持指纹 / 面容」
+- 现在分三种原因说清楚（`bioEnv()`），并用 `isUserVerifyingPlatformAuthenticatorAvailable()` 判断设备有没有录过指纹；不支持时设置里的「指纹」按钮变淡且带 `title` 说明
+- 自检 `?test=1` **ALL PASS (31)**；`APP_VERSION` → `2027.01.01.65`，`sw.js` → `zhudan-pwa-v78`
 
 ### 2027-01-01 新版（六十四）：隐私账本真上锁（PBKDF2→AES-GCM）+ 自动退出 + 导出守门 + 视觉回归脚本
 
