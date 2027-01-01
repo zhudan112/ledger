@@ -11,6 +11,7 @@
 - **计划**：周期账单（每月 / 每周，到期提醒一键入账）、常用模板、按分类的月度预算
 - **智能识别**：粘贴支付短信 / 账单文本，自动识别类型、金额、分类、备注
 - **外观**：40 个皮肤系列 · 231 款皮肤（液态玻璃 / 国风 / 科幻 / 材质 / 纹样 / 艺术画派…），支持搜索、筛选、收藏、自定义主色、三档圆角、隐私模式
+- **隐私账本（黑箱）**：长按首页小眼睛 → 6 位密码 / 指纹·面容解锁 → 整页切纯黑（独立账本、不上账本列表），左上角黑水泡退出
 - **数据**：导出 JSON / CSV、导入恢复、复制备份、自动快照（最近 3 版，可一键回退）
 - **PWA**：安装到桌面、Service Worker 离线缓存
 
@@ -88,15 +89,15 @@ python -m http.server 5173
 
 ## 自检
 
-页面自带运行时自检，当前 **25 项**（金额表达式 / 日期校验 / 智能识别 / 数据迁移 / 返回栈 / 隐私打码 / 动效 token / 换 tab 无残影 / 节奏图不糊柱子）：
+页面自带运行时自检，当前 **29 项**（金额表达式 / 日期校验 / 智能识别 / 数据迁移 / 返回栈 / 隐私打码 / 动效 token / 换 tab 无残影 / 节奏图不糊柱子 / 隐私账本）：
 
-- 浏览器：打开 `index.html?test=1`，黑色面板列出 PASS / FAIL，`document.title` 变成 `TEST ALL PASS (25)`
+- 浏览器：打开 `index.html?test=1`，黑色面板列出 PASS / FAIL，`document.title` 变成 `TEST ALL PASS (29)`
 - 命令行（Windows）：`powershell -ExecutionPolicy Bypass -File tools\run-test.ps1`（用本机 Edge / Chrome 无头跑一遍）
 - CI：`.github/workflows/ci.yml`，每次 push 用 `tools/test-runner.mjs`（Playwright）断言标题含 `ALL PASS`
 
 ## 图标
 
-源文件是 `icon.svg`：白底 + 透明玻璃方板，板里嵌黑色 **Z**，左右两道玫瑰金卡箍咬住玻璃边缘，左上角一枚香槟金小猪徽章。改完跑一次：
+源文件是 `icon.svg`：黑色哑光玻璃板，板里是一个**白色抛光玻璃 Z**，外面套一圈**铬合金星环**（环的后半段在 Z 后面、前半段压在 Z 前面）。改完跑一次：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\build-icons.ps1
@@ -119,6 +120,13 @@ powershell -ExecutionPolicy Bypass -File tools\build-icons.ps1
 ## 更新日志
 
 完整记录见 [CHANGELOG.md](CHANGELOG.md)，最近一条：
+
+### 2027-01-01 新版（六十三）：隐私账本（黑箱）+ 图标改黑底玻璃 Z + 星环
+
+- 长按首页小眼睛 → 6 位密码 / 指纹·面容解锁 → 整页纯黑（独立账本，不出现在账本列表），左上角黑色半透明水泡退出
+- 进入是墨滴从眼睛炸开，退出是黑幕像瞳孔一样收进水泡，都丝滑
+- 图标去掉小猪：黑色哑光玻璃板 + 白色抛光玻璃 Z + 铬合金星环
+- 自检 `?test=1` **ALL PASS (29)**；`APP_VERSION` → `2027.01.01.63`，`sw.js` → `zhudan-pwa-v76`
 
 ### 2027-01-01 修复版（六十二）：统计 tab 图标 + 折线图修好 + 水球不那么透 + 图标收尾
 

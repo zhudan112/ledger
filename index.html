@@ -1478,7 +1478,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2027.01.01.62';
+const APP_VERSION='2027.01.01.63';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -5985,6 +5985,49 @@ html[data-fs="small"]{zoom:.94}
           window.switchTab(sBefore);
         }catch(e){ cumOk=false; }
         ok('节奏图不铺整块面积遮挡柱子',cumOk);
+        /* v63：隐私账本模式 —— 不上架 / 黑箱样式 / 长按入口弹解锁面板 */
+        var pvApi=false;
+        try{
+          pvApi=!!(window.ZD_PRIVACY&&typeof window.ZD_PRIVACY.openAuthFlow==='function'&&document.getElementById('zd-priv-v63-js'));
+        }catch(e){}
+        ok('隐私账本接口就绪',pvApi);
+        var pvHide=false;
+        try{
+          window.renderBookList();
+          var bl=document.getElementById('bookList');
+          var privInList=bl?(bl.textContent.indexOf('隐私账本')>=0):false;
+          var bk=(window.ZD_PRIVACY&&typeof DB!=='undefined')?DB.books.some(function(b){return b.id==='private';}):false;
+          pvHide=(!privInList)&&bk;
+        }catch(e){}
+        ok('隐私账本不出现在账本列表',pvHide);
+        var pvDark=false;
+        try{
+          var de=document.documentElement;
+          de.dataset.privacy='1';
+          var bg=null, amb=null;
+          try{ bg=getComputedStyle(de).getPropertyValue('--bg').trim(); }catch(e){}
+          var ambEl=document.querySelector('.ambient');
+          if(ambEl) amb=ambEl.style.display||getComputedStyle(ambEl).display;
+          de.removeAttribute('data-privacy');
+          pvDark=(bg==='#000000');
+          if(amb&&amb!=='none') {
+            /* 环境层被 CSS 关掉才算真的黑箱 */
+            de.dataset.privacy='1';
+            pvDark=pvDark&&(getComputedStyle(ambEl).display==='none');
+            de.removeAttribute('data-privacy');
+          }
+        }catch(e){}
+        ok('隐私模式切纯黑并关掉皮肤层',pvDark);
+        var pvPanel=false;
+        try{
+          if(window.ZD_PRIVACY&&window.ZD_PRIVACY.openAuthFlow){
+            window.ZD_PRIVACY.openAuthFlow();
+            pvPanel=!!document.querySelector('.zp-auth')&&document.querySelectorAll('.zp-key').length>=10;
+            var pc=document.querySelector('.zp-auth .zp-auth-close');
+            if(pc) pc.click();
+          }
+        }catch(e){}
+        ok('长按眼睛弹解锁面板',pvPanel);
       })();
     }catch(e){out.push('ERROR '+e.message)}
     var pre=document.createElement('pre');pre.id='zdTestOut';pre.textContent=out.join('\n');
@@ -9074,5 +9117,667 @@ html[data-motion="off"] .zh-ball{display:none!important}
   transition-duration:.07s;
 }
 </style>
+
+<style id="zd-priv-v63-css">
+/* ===== v63：隐私账本模式（黑箱） =====
+   进入后整页切到纯黑，任何皮肤/纹理/风格效果都被压掉。
+   全部 !important，因为 applySettings() 会把 --accent / --bg / --mat-img 写成行内样式。 */
+html[data-privacy="1"]{
+  --bg:#000000!important;
+  --surface:rgba(23,23,27,.92)!important;
+  --surface-strong:rgba(14,14,17,.98)!important;
+  --surface2:rgba(255,255,255,.055)!important;
+  --surface3:rgba(255,255,255,.03)!important;
+  --text:#f4f5f8!important;
+  --muted:#7f8593!important;
+  --border:rgba(255,255,255,.09)!important;
+  --border-soft:rgba(255,255,255,.06)!important;
+  --accent:#e9edf5!important;
+  --accent2:#b6bece!important;
+  --accent-soft:rgba(233,237,245,.13)!important;
+  --income:#5ed6a8!important;
+  --expense:#ff7d8d!important;
+  --shadow:0 20px 46px rgba(0,0,0,.82),0 3px 10px rgba(0,0,0,.6)!important;
+  --glass-edge:inset 0 1px 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(0,0,0,.6)!important;
+  --mat-img:none!important;
+  --mat-highlight:0!important;
+}
+html[data-privacy="1"],html[data-privacy="1"] body{background-color:#000!important;color:var(--text)}
+html[data-privacy="1"] body{
+  background-image:
+    radial-gradient(124% 60% at 50% -10%, rgba(255,255,255,.06), rgba(255,255,255,0) 62%),
+    radial-gradient(96% 52% at 50% 110%, rgba(150,160,200,.08), rgba(150,160,200,0) 72%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.014) 0 2px, rgba(255,255,255,0) 2px 16px)!important;
+  background-attachment:fixed!important;
+}
+html[data-privacy="1"] #zdFx{display:none!important}
+/* 环境光/主题渐变/特效层全部关掉：隐私模式是"黑箱"，不许有皮肤的痕迹 */
+html[data-privacy="1"] .ambient{display:none!important}
+html[data-privacy="1"] #zdGf{display:none!important}
+/* 切黑/退黑都一刀切干净：不要 0.3s 的变色（半路会出现"黑底深字"） */
+html[data-privacy="1"] *,html[data-privacy="1"] *::before,html[data-privacy="1"] *::after{transition:none!important}
+html[data-privacy-off="1"] *,html[data-privacy-off="1"] *::before,html[data-privacy-off="1"] *::after{transition:none!important}
+/* 给左上角水泡让出位置，顶栏整体下移，不跟标题打架 */
+html[data-privacy="1"] .topbar{top:58px!important;margin-top:6px!important}
+html[data-privacy="1"] .zp-flag{margin-top:40px!important}
+/* 卡片/顶栏/底栏：一律黑玻璃 */
+html[data-privacy="1"] :is(.card,.zh-ticket,.zh-daycard,.topbar-glass,.tabbar-glass,.modal,.zh-scrub){
+  background:linear-gradient(168deg,rgba(30,30,35,.94),rgba(11,11,14,.97))!important;
+  border-color:rgba(255,255,255,.08)!important;
+  box-shadow:var(--shadow)!important;
+  backdrop-filter:blur(20px) saturate(120%)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(120%)!important;
+}
+html[data-privacy="1"] :is(.flow-pill,.mini-stat,.metric,.amount-box,.input,.cat-btn,.tpl-chip,.chip-btn,.cat-tag,.sub-row,.month-wrap,.eye-btn,.book-pill,.zh-orb,.kp-key,.cal-cell,.ch-item,.sf-chip,.plan-seg button,.seg button){
+  background:linear-gradient(168deg,rgba(255,255,255,.06),rgba(255,255,255,.022))!important;
+  border-color:rgba(255,255,255,.09)!important;
+  box-shadow:none!important;
+}
+/* accent 填充的按钮：黑字（银色底上白字看不清） */
+html[data-privacy="1"] :is(.tab.active,.chip-btn.active,.cat-btn.active,.btn-primary,.credit-chip.on,.credit-repay-btn,.sf-chip.active,.zd-opt.on,.zd-dp-cell.on,.zd-mo-btn.on,.zd-kb-btn.ok,.zh-orb-main,.zh-rd.zh-today b,.zh-today-btn.on,.zh-dpsub .zh-dp-add,.skin-card .sk-tick,.skin-card .sk-fav.on,.mini-skin .mk-tick,.mini-skin .mk-fav.on,.series-row .sr-cur,.profile-avatar,.brand-badge,#zdTabPill,#zdSplash .zs-bar i){
+  color:#0a0a0c!important;
+  background-image:linear-gradient(135deg,#f2f5fa,#b9c1d1)!important;
+  box-shadow:0 8px 20px rgba(0,0,0,.55)!important;
+}
+html[data-privacy="1"] :is(.tab.active svg,.zh-orb-main svg){stroke:#0a0a0c!important}
+html[data-privacy="1"] .zh-stamp{filter:grayscale(1) contrast(1.6) opacity(.55)!important}
+/* 隐私标：顶栏下面的黑条 */
+.zp-flag{display:flex;align-items:center;gap:8px;margin:0 2px 10px;padding:7px 12px;border-radius:999px;
+  background:linear-gradient(135deg,rgba(20,20,24,.94),rgba(8,8,10,.96));border:1px solid rgba(255,255,255,.14);
+  color:#e9edf5;font-size:11.5px;font-weight:800;letter-spacing:.3px;box-shadow:0 10px 26px rgba(0,0,0,.7);width:100%;text-align:left}
+.zp-flag i{width:7px;height:7px;border-radius:50%;background:#ff7d8d;box-shadow:0 0 0 3px rgba(255,125,141,.18);flex:none}
+.zp-flag span{flex:1;min-width:0}
+.zp-flag b{opacity:.55;font-weight:700;font-size:10.5px}
+.zp-em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.5px;padding:2px 7px;border-radius:999px;
+  color:#0a0a0c;background:linear-gradient(135deg,#f2f5fa,#b9c1d1);vertical-align:2px;margin-left:2px}
+/* 左上角退出水泡 */
+.zp-exit{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:140;
+  display:flex;align-items:center;gap:8px;padding:0 14px 0 4px;height:48px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
+  background:radial-gradient(circle at 34% 26%, rgba(255,255,255,.16), rgba(255,255,255,.03) 58%, rgba(0,0,0,.62));
+  background-color:rgba(8,8,10,.62);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
+  box-shadow:0 14px 32px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.22);
+  color:#e9edf5;font-size:12px;font-weight:800;letter-spacing:.2px;
+  animation:zpExitIn .52s cubic-bezier(.18,.9,.24,1) both}
+
+/* ---- 进入/退出动画 + 解锁面板 ---- */
+.zp-ink{position:fixed;z-index:300;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%) scale(0);
+  background:radial-gradient(circle at 50% 40%, #191a20 0%, #06060a 52%, #000 100%);
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.12),0 0 80px 26px rgba(0,0,0,.9)}
+.zp-ink-lock{position:fixed;left:50%;top:50%;z-index:301;width:66px;height:66px;margin:-33px 0 0 -33px;pointer-events:none;opacity:0}
+.zp-ink-lock svg{width:100%;height:100%;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+  filter:drop-shadow(0 0 14px rgba(255,255,255,.55))}
+.zp-veil{position:fixed;inset:0;z-index:300;background:#000;pointer-events:none}
+/* 解锁面板 */
+.zp-auth{position:fixed;inset:0;z-index:320;display:flex;align-items:flex-end;justify-content:center;padding:12px;
+  background:radial-gradient(120% 78% at 50% 0%, rgba(28,30,38,.88), rgba(0,0,0,.94));
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:zpFade .22s ease both}
+.zp-auth-card{position:relative;width:100%;max-width:430px;border-radius:28px;padding:22px 20px 18px;
+  background:linear-gradient(180deg,#18181d,#0a0a0c);border:1px solid rgba(255,255,255,.1);
+  box-shadow:0 24px 60px rgba(0,0,0,.82);color:#f4f5f8;animation:zpUp .34s cubic-bezier(.18,.9,.24,1) both}
+.zp-auth h3{margin:0 0 6px;font-size:17px;font-weight:850}
+.zp-auth p{margin:0 0 16px;font-size:12.5px;color:#8b91a0;line-height:1.6}
+.zp-dots{display:flex;gap:10px;justify-content:center;margin:8px 0 18px}
+.zp-dots i{width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,.14);transition:transform .18s ease,background .18s ease}
+.zp-dots i.on{background:linear-gradient(135deg,#f2f5fa,#b9c1d1);transform:scale(1.12)}
+.zp-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.zp-key{height:52px;border-radius:16px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.05);
+  color:#f4f5f8;font-size:20px;font-weight:800;transition:transform .12s ease,background .16s ease}
+.zp-key:active{transform:scale(.96);background:rgba(255,255,255,.13)}
+.zp-key.fn{font-size:13px;font-weight:800}
+.zp-auth-actions{display:flex;gap:10px;margin-top:14px}
+.zp-bio{flex:1;height:46px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);
+  color:#e9edf5;font-size:13px;font-weight:800}
+.zp-auth-close{position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:50%;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#c9cedb;font-size:16px;line-height:1}
+.zp-hint{min-height:16px;margin:12px 0 0;font-size:11.5px;color:#ff9aa6;text-align:center;font-weight:700}
+.zp-shake{animation:zpShake .34s ease}
+@keyframes zpFade{from{opacity:0}to{opacity:1}}
+@keyframes zpUp{from{transform:translateY(28px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+@keyframes zpShake{0%,100%{transform:none}18%{transform:translateX(-9px)}38%{transform:translateX(8px)}58%{transform:translateX(-5px)}78%{transform:translateX(4px)}}
+.zp-exit:active{transform:scale(.95)}
+.zp-exit-core{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;
+  background:radial-gradient(circle at 36% 28%, rgba(255,255,255,.26), rgba(255,255,255,.04) 60%, rgba(0,0,0,.5));
+  border:1px solid rgba(255,255,255,.22)}
+.zp-exit-core svg{width:19px;height:19px;fill:none;stroke:#f2f5fa;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.zp-exit-tip{white-space:nowrap}
+@keyframes zpExitIn{from{transform:translate3d(-24px,-10px,0) scale(.6);opacity:0}to{transform:none;opacity:1}}
+</style>
+
+
+<script id="zd-priv-v63-js">
+/* ===== v63：隐私账本模式（黑箱） =====
+   进入：长按首页小眼睛（620ms）→ 密码 / 指纹·面容解锁 → 墨滴从眼睛炸开，整页切纯黑。
+   退出：左上角黑色水泡 → 黑幕像瞳孔一样收进水泡，丝滑回到主账本。
+   隐私账本是 DB.books 里带 hidden 的一本，任何账本列表/切换面板都不显示它。 */
+(function(){
+  var PB='private', BNAME='隐私账本';
+  var on=false, prevBook='', prevScroll=0, busy=false;
+
+  function cfg(){
+    var s=DB.settings;
+    if(!s.privLock||typeof s.privLock!=='object') s.privLock={hash:'',bio:false,credId:''};
+    if(typeof s.privLock.hash!=='string') s.privLock.hash='';
+    return s.privLock;
+  }
+  function privBook(){ return DB.books.filter(function(b){return b.id===PB})[0]; }
+  function visibleBooks(){ return DB.books.filter(function(b){return b.id!==PB}) }
+  function ensureBook(){
+    if(!privBook()) DB.books.push({id:PB,name:BNAME,icon:'🔒',hidden:true});
+    if(!DB.data[PB]) DB.data[PB]=defaultBookData({});
+    saveDB();
+  }
+  function stripRows(root){
+    try{
+      if(!root) return;
+      root.querySelectorAll('.book-row').forEach(function(r){
+        var n=r.querySelector('.name');
+        if(n&&n.textContent.indexOf(BNAME)>=0) r.remove();
+      });
+    }catch(e){}
+  }
+  function lockSvg(open){
+    var shackle = open
+      ? '<path d="M8.4 10.4V8a3.6 3.6 0 0 1 6.8-1.4"/>'
+      : '<path d="M8.4 10.4V8a3.6 3.6 0 0 1 7.2 0v2.4"/>';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+      +'<rect x="4.6" y="10.4" width="14.8" height="10.2" rx="3.4"/>'+shackle
+      +'<path d="M12 14.2v2.4"/></svg>';
+  }
+
+  /* ---- 页面上的隐私标识：flag / 退出水泡 / 标题 / 状态栏 / 小票文案 ---- */
+  function paint(){
+    var d=document.documentElement;
+    if(on) d.dataset.privacy='1'; else d.removeAttribute('data-privacy');
+    var app=document.querySelector('.app');
+    var flag=document.getElementById('zpFlag');
+    if(on&&!flag&&app){
+      flag=document.createElement('div');
+      flag.id='zpFlag'; flag.className='zp-flag';
+      flag.innerHTML='<i></i><span>隐私账本模式 · 仅本机可见</span><b>长按眼睛退出</b>';
+      var host=document.getElementById('view-home')||app;
+      host.insertBefore(flag, host.firstChild);
+    }
+    if(!on&&flag) flag.remove();
+    var bub=document.getElementById('zpExit');
+    if(on&&!bub){
+      bub=document.createElement('button');
+      bub.id='zpExit'; bub.type='button'; bub.className='zp-exit';
+      bub.setAttribute('aria-label','退出隐私账本');
+      bub.innerHTML='<span class="zp-exit-core">'+lockSvg(true)+'</span><span class="zp-exit-tip">退出隐私账本</span>';
+      bub.addEventListener('click',function(){ askExit(); });
+      document.body.appendChild(bub);
+    }
+    if(!on&&bub) bub.remove();
+    var h1=document.querySelector('.brand h1');
+    if(h1) h1.innerHTML = on ? '猪蛋记账<em class="zp-em">隐私</em>' : '猪蛋记账';
+    var mt=document.querySelector('meta[name="theme-color"]');
+    if(mt){
+      if(!mt.dataset.orig) mt.dataset.orig=mt.getAttribute('content')||'#eef2ff';
+      mt.setAttribute('content', on ? '#000000' : mt.dataset.orig);
+    }
+    var hl=document.querySelector('#heroCard .hero-label');
+    if(hl){
+      if(on){ if(!hl.dataset.orig) hl.dataset.orig=hl.textContent; hl.textContent='本月结余 · 隐私小票'; }
+      else if(hl.dataset.orig) hl.textContent=hl.dataset.orig;
+    }
+    refreshEye();
+    refreshSetRow();
+  }
+  function refreshEye(){
+    if(!on) return;
+    var b=document.getElementById('privacyBtn');
+    if(b){ b.innerHTML=lockSvg(false); b.style.color='#e9edf5'; }
+  }
+  function refreshSetRow(){
+    var row=document.getElementById('zpSetRow'); if(!row) return;
+    var c=cfg();
+    var t=row.querySelector('[data-zp-state]');
+    if(t) t.textContent=(c.hash?'已设 6 位密码':'未设置')+(c.credId?' · 指纹已启用':'');
+  }
+
+  /* ---- 页面上的隐私标识 ---- */
+  /* ---- 密码 / 指纹 ---- */
+  function hashPin(pin){
+    function fb(){
+      var h=5381;
+      for(var i=0;i<pin.length;i++) h=((h*33)^pin.charCodeAt(i))>>>0;
+      return 'f'+h.toString(16);
+    }
+    try{
+      if(window.crypto&&crypto.subtle&&window.TextEncoder){
+        return crypto.subtle.digest('SHA-256', new TextEncoder().encode('zhudan|'+pin))
+          .then(function(buf){
+            var b=new Uint8Array(buf), s='';
+            for(var i=0;i<b.length;i++) s+=(b[i]<16?'0':'')+b[i].toString(16);
+            return s;
+          })
+          .catch(function(){ return fb(); });
+      }
+    }catch(e){}
+    return Promise.resolve(fb());
+  }
+  function rnd(){ var a=new Uint8Array(32); try{ (window.crypto||{}).getRandomValues&&crypto.getRandomValues(a); }catch(e){} return a; }
+  function toB64(buf){
+    var b=new Uint8Array(buf), s='';
+    for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]);
+    return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  function fromB64(s){
+    s=String(s).replace(/-/g,'+').replace(/_/g,'/');
+    var bin=atob(s), b=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i);
+    return b;
+  }
+  function bioSupported(){
+    try{ return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get); }
+    catch(e){ return false; }
+  }
+  function bioRegister(){
+    if(!bioSupported()) return Promise.reject(new Error('no-bio'));
+    var rp={name:'猪蛋记账'};
+    try{ if(location.hostname) rp.id=location.hostname; }catch(e){}
+    return navigator.credentials.create({publicKey:{
+      challenge:rnd(), rp:rp,
+      user:{id:rnd(), name:'privacy-ledger', displayName:'隐私账本'},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
+      timeout:60000, attestation:'none'
+    }}).then(function(cred){
+      if(!cred||!cred.rawId) throw new Error('no-cred');
+      var c=cfg(); c.bio=true; c.credId=toB64(cred.rawId); saveDB();
+      return true;
+    });
+  }
+  function bioUnlock(){
+    var c=cfg();
+    if(!c.credId||!bioSupported()) return Promise.reject(new Error('not-enrolled'));
+    return navigator.credentials.get({publicKey:{
+      challenge:rnd(),
+      allowCredentials:[{type:'public-key', id:fromB64(c.credId), transports:['internal']}],
+      userVerification:'required', timeout:60000
+    }}).then(function(a){ if(!a) throw new Error('no-assert'); return true; });
+  }
+
+  /* ---- 解锁面板（6 位数字小键盘） ---- */
+  function openKeypad(mode,done){
+    /* mode: 'set' 首次设置（输两遍）| 'unlock' 验证 */
+    var wrap=document.createElement('div');
+    wrap.className='zp-auth';
+    wrap.innerHTML=
+      '<div class="zp-auth-card">'
+      +'<button class="zp-auth-close" type="button" aria-label="关闭">×</button>'
+      +'<h3></h3><p></p>'
+      +'<div class="zp-dots">'+new Array(6+1).join('<i></i>')+'</div>'
+      +'<div class="zp-pad"></div>'
+      +'<div class="zp-hint"></div>'
+      +'<div class="zp-auth-actions"></div>'
+      +'</div>';
+    document.body.appendChild(wrap);
+    var h3=wrap.querySelector('h3'), p=wrap.querySelector('p'), dots=wrap.querySelector('.zp-dots'),
+        pad=wrap.querySelector('.zp-pad'), hint=wrap.querySelector('.zp-hint'),
+        acts=wrap.querySelector('.zp-auth-actions'), card=wrap.querySelector('.zp-auth-card');
+    var buf='', first='', step=(mode==='set'?'new':'verify');
+    var keys=['1','2','3','4','5','6','7','8','9','⌫','0','ok'];
+    function render(){
+      dots.innerHTML=new Array(6+1).join('<i></i>');
+      [].slice.call(dots.children).forEach(function(d,i){ d.classList.toggle('on', i<buf.length); });
+      pad.innerHTML='';
+      keys.forEach(function(k){
+        var b=document.createElement('button');
+        b.type='button'; b.className='zp-key'+(k.length>1?' fn':'');
+        b.textContent = k==='ok' ? '确定' : k==='⌫' ? '删除' : k;
+        if(k==='ok') b.style.visibility = buf.length===6 ? 'visible' : 'hidden';
+        b.onclick=function(){
+          if(k==='⌫'){ buf=buf.slice(0,-1); hint.textContent=''; render(); return; }
+          if(k==='ok'){ submit(); return; }
+          if(buf.length>=6) return;
+          buf+=k; render();
+          if(buf.length===6) setTimeout(function(){ if(buf.length===6) submit(); },150);
+        };
+        pad.appendChild(b);
+      });
+    }
+    function title(t,d){ h3.textContent=t; p.textContent=d; }
+    function shake(msg){
+      hint.textContent=msg||'';
+      card.classList.remove('zp-shake');
+      void card.offsetWidth;
+      card.classList.add('zp-shake');
+    }
+    function submit(){
+      if(buf.length!==6){ shake('要 6 位数字'); return; }
+      var pin=buf; buf=''; render();
+      if(step==='new'){
+        first=pin; step='confirm'; hint.textContent='';
+        title('再输一次','确认这 6 位密码，输错就重来。');
+        return;
+      }
+      if(step==='confirm'){
+        if(pin!==first){
+          first=''; step='new'; buf=''; render();
+          title('设置隐私密码','两次不一样，重新设置这 6 位密码。');
+          shake('两次输入不一致');
+          return;
+        }
+        hashPin(pin).then(function(h){
+          var c=cfg(); c.hash=h; saveDB();
+          close();
+          try{ toast('隐私密码已设置'); }catch(e){}
+          done('set');
+        });
+        return;
+      }
+      hashPin(pin).then(function(h){
+        if(h===cfg().hash){ close(); done('ok'); }
+        else shake('密码不对，再试一次');
+      });
+    }
+    function close(){ try{ wrap.remove(); }catch(e){} }
+    wrap._zpClose=close;
+    wrap.querySelector('.zp-auth-close').onclick=close;
+    wrap.addEventListener('click',function(e){ if(e.target===wrap) close(); });
+    if(mode==='unlock'&&cfg().credId&&bioSupported()){
+      var bb=document.createElement('button');
+      bb.type='button'; bb.className='zp-bio'; bb.textContent='用指纹 / 面容解锁';
+      bb.onclick=function(){
+        bioUnlock().then(function(){ close(); done('ok'); }).catch(function(){ shake('指纹没通过，用密码吧'); });
+      };
+      acts.appendChild(bb);
+    }
+    if(mode==='set') title('设置隐私密码','隐私账本要一个 6 位数字密码；忘掉就只能清空隐私账本重来。');
+    else title('隐私账本','输入 6 位密码进入隐私账本。');
+    render();
+    return { close:close };
+  }
+
+  /* ---- 进入 / 退出 ---- */
+  function applyPrivacyState(flag){
+    var d=document.documentElement;
+    if(flag){
+      d.dataset.privacy='1'; d.dataset.mat='0'; d.dataset.style='none';
+      try{ applySettings(); }catch(e){}
+      d.dataset.privacy='1'; d.dataset.mat='0'; d.dataset.style='none';
+      /* 皮肤/特效层可能用行内或主题渐变把底色刷回浅色，这里直接钉死 */
+      try{
+        d.style.setProperty('background','#000000','important');
+        document.body.style.setProperty('background','#000000','important');
+        d.style.setProperty('color-scheme','dark');
+      }catch(e){}
+    }else{
+      d.removeAttribute('data-privacy');
+      try{ d.setAttribute('data-privacy-off','1'); }catch(e){}
+      try{
+        d.style.removeProperty('background');
+        document.body.style.removeProperty('background');
+        d.style.removeProperty('color-scheme');
+      }catch(e){}
+      try{ applySettings(); }catch(e){}
+      setTimeout(function(){ try{ d.removeAttribute('data-privacy-off'); }catch(e){} },650);
+    }
+  }
+  function doEnter(){
+    ensureBook();
+    if(DB.activeBook!==PB) prevBook=DB.activeBook;
+    try{ prevScroll=window.scrollY||0; }catch(e){}
+    on=true;
+    DB.activeBook=PB; saveDB();
+    applyPrivacyState(true);
+    try{ renderBookHeader(); renderAll(); renderMeInfo(); }catch(e){}
+    paint();
+    try{ toast('已进入隐私账本（黑箱）'); vibrate&&vibrate(); }catch(e){}
+  }
+  function doExit(){
+    var back=visibleBooks().filter(function(b){return b.id===prevBook})[0]||visibleBooks()[0]||{id:'default'};
+    on=false;
+    DB.activeBook=back.id; saveDB();
+    applyPrivacyState(false);
+    try{ renderBookHeader(); renderAll(); renderMeInfo(); }catch(e){}
+    paint();
+    try{ toast('已退出隐私账本'); vibrate&&vibrate(); }catch(e){}
+  }
+  function reduceMotion(){
+    try{
+      return document.documentElement.dataset.motion==='off'
+        || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }catch(e){ return false; }
+  }
+  function startEnter(){
+    if(busy||on) return;
+    busy=true;
+    if(reduceMotion()){ doEnter(); setTimeout(function(){ busy=false; },300); return; }
+    inkEnter(function(){ doEnter(); });
+    setTimeout(function(){ busy=false; },1500);
+  }
+  function askExit(){
+    if(busy||!on) return;
+    busy=true;
+    removeExitBubble();
+    if(reduceMotion()){ doExit(); setTimeout(function(){ busy=false; },300); return; }
+    veilExit(function(){ doExit(); });
+    setTimeout(function(){ busy=false; },1400);
+  }
+  function removeExitBubble(){ try{ var b=document.getElementById('zpExit'); if(b) b.remove(); }catch(e){} }
+  /* 进入：墨滴从眼睛炸开 → 黑幕铺满 → 内容浮出 */
+  function inkEnter(done){
+    var el=document.getElementById('privacyBtn');
+    var r=el?el.getBoundingClientRect():null;
+    var ox=r?r.left+r.width/2:innerWidth-46, oy=r?r.top+r.height/2:innerHeight*0.34;
+    var vw=innerWidth, vh=innerHeight;
+    var D=2*Math.max(Math.hypot(ox,oy),Math.hypot(vw-ox,oy),Math.hypot(ox,vh-oy),Math.hypot(vw-ox,vh-oy))+90;
+    var ink=document.createElement('div'); ink.className='zp-ink';
+    ink.style.cssText='left:'+ox.toFixed(0)+'px;top:'+oy.toFixed(0)+'px;width:'+D.toFixed(0)+'px;height:'+D.toFixed(0)+'px';
+    var lk=document.createElement('div'); lk.className='zp-ink-lock'; lk.innerHTML=lockSvg(false);
+    document.body.appendChild(ink); document.body.appendChild(lk);
+    var cards=[].slice.call(document.querySelectorAll('.app .card,.app .zh-daycard,.app .zh-hero,.app .zh-scrub')).slice(0,14);
+    var shrink=cards.map(function(c,i){
+      return c.animate([
+        {transform:'none',opacity:1,filter:'blur(0px)'},
+        {transform:'translate3d(0,10px,0) scale(.955)',opacity:.55,filter:'blur(2px)',offset:.55},
+        {transform:'scale(.9)',opacity:0,filter:'blur(7px)'}
+      ],{duration:420,delay:i*12,easing:'cubic-bezier(.4,0,.72,.22)',fill:'forwards'});
+    });
+    ink.animate([
+      {transform:'translate(-50%,-50%) scale(0)',opacity:0},
+      {transform:'translate(-50%,-50%) scale(.03)',opacity:.95,offset:.16},
+      {transform:'translate(-50%,-50%) scale(.44)',opacity:1,offset:.64},
+      {transform:'translate(-50%,-50%) scale(1)',opacity:1}
+    ],{duration:660,delay:130,easing:'cubic-bezier(.22,.86,.26,1)',fill:'forwards'});
+    lk.animate([
+      {transform:'scale(.4) rotate(-12deg)',opacity:0},
+      {transform:'scale(1.08) rotate(0deg)',opacity:1,offset:.5},
+      {transform:'scale(1) rotate(0deg)',opacity:1,offset:.78},
+      {transform:'scale(1.7) rotate(0deg)',opacity:0}
+    ],{duration:940,delay:400,easing:'cubic-bezier(.22,.9,.28,1)',fill:'both'});
+    setTimeout(function(){
+      shrink.forEach(function(a){ try{ a.cancel(); }catch(e){} });
+      try{ done(); }catch(e){}
+      ink.animate([
+        {transform:'translate(-50%,-50%) scale(1)',opacity:1},
+        {transform:'translate(-50%,-50%) scale(1.85)',opacity:0}
+      ],{duration:520,easing:'cubic-bezier(.2,.8,.25,1)',fill:'forwards'});
+      var c2=[].slice.call(document.querySelectorAll('.app .card,.app .zh-daycard,.app .zh-hero,.app .zh-scrub,.zp-flag')).slice(0,14);
+      c2.forEach(function(c,i){
+        c.animate([
+          {transform:'scale(.94)',opacity:0,filter:'blur(5px)'},
+          {transform:'scale(1.008)',opacity:1,filter:'blur(0px)',offset:.72},
+          {transform:'none',opacity:1,filter:'blur(0px)'}
+        ],{duration:580,delay:40+i*22,easing:'cubic-bezier(.16,1.02,.3,1)',fill:'backwards'});
+      });
+      setTimeout(function(){ try{ ink.remove(); lk.remove(); }catch(e){} },720);
+    },830);
+  }
+  /* 退出：黑幕从水泡涨开 → 换回主账本 → 黑幕像瞳孔一样收进水泡 */
+  function veilExit(done){
+    var ox=34, oy=38;
+    var vw=innerWidth, vh=innerHeight;
+    var D=2*Math.max(Math.hypot(ox,oy),Math.hypot(vw-ox,oy),Math.hypot(ox,vh-oy),Math.hypot(vw-ox,vh-oy))+90;
+    var veil=document.createElement('div'); veil.className='zp-ink';
+    veil.style.cssText='left:'+ox+'px;top:'+oy+'px;width:'+D.toFixed(0)+'px;height:'+D.toFixed(0)+'px';
+    document.body.appendChild(veil);
+    veil.animate([
+      {transform:'translate(-50%,-50%) scale(0)',opacity:1},
+      {transform:'translate(-50%,-50%) scale(1)',opacity:1}
+    ],{duration:470,easing:'cubic-bezier(.22,.86,.26,1)',fill:'forwards'});
+    setTimeout(function(){
+      try{ done(); }catch(e){}
+      var c2=[].slice.call(document.querySelectorAll('.app .card,.app .zh-daycard,.app .zh-hero,.app .zh-scrub')).slice(0,14);
+      c2.forEach(function(c,i){
+        c.animate([
+          {transform:'scale(.965)',opacity:0},
+          {transform:'scale(1.006)',opacity:1,offset:.74},
+          {transform:'none',opacity:1}
+        ],{duration:540,delay:130+i*18,easing:'cubic-bezier(.16,1.02,.3,1)',fill:'backwards'});
+      });
+      veil.animate([
+        {clipPath:'circle(150% at 50% 50%)'},
+        {clipPath:'circle(58% at 50% 50%)',offset:.46},
+        {clipPath:'circle(0% at 50% 50%)'}
+      ],{duration:680,easing:'cubic-bezier(.3,.9,.3,1)',fill:'forwards'});
+      setTimeout(function(){ try{ veil.remove(); }catch(e){} },760);
+    },460);
+  }
+
+  /* ---- 授权入口 ---- */
+  function openAuthFlow(){
+    var c=cfg();
+    if(!c.hash){
+      openKeypad('set',function(){
+        startEnter();
+        setTimeout(askBioAfterSet,1700);
+      });
+      return;
+    }
+    if(c.credId&&bioSupported()){
+      try{ vibrate&&vibrate(); }catch(e){}
+      bioUnlock().then(function(){ startEnter(); })
+        .catch(function(){ openKeypad('unlock',function(){ startEnter(); }); });
+      return;
+    }
+    openKeypad('unlock',function(){ startEnter(); });
+  }
+  function askBioAfterSet(){
+    if(!bioSupported()) return;
+    try{
+      showConfirm('启用指纹 / 面容解锁','以后长按首页小眼睛，直接用指纹或面容进入隐私账本；密码仍然可以兜底。',function(){
+        bioRegister().then(function(){ toast('指纹解锁已启用'); refreshSetRow(); })
+          .catch(function(){ toast('没有启用指纹，继续用密码'); });
+      },'启用',false);
+    }catch(e){}
+  }
+  /* ---- 长按小眼睛 ---- */
+  function bindLongPress(){
+    var btn=document.getElementById('privacyBtn');
+    if(!btn) return;
+    var timer=null, fired=false;
+    var orig=btn.onclick;
+    btn.onclick=function(e){
+      if(fired){ fired=false; try{ e&&e.preventDefault(); }catch(_){} return; }
+      if(on){ try{ toast('已经在隐私账本里了，点左上角水泡退出'); }catch(_){} return; }
+      if(typeof orig==='function') return orig.call(this,e);
+    };
+    function down(){
+      if(busy||on) return;
+      fired=false; clearTimeout(timer);
+      btn.style.transform='scale(.93)';
+      timer=setTimeout(function(){
+        fired=true; btn.style.transform='';
+        try{ vibrate&&vibrate(); }catch(e){}
+        openAuthFlow();
+      },620);
+    }
+    function up(){ clearTimeout(timer); btn.style.transform=''; }
+    btn.addEventListener('pointerdown',down);
+    ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ btn.addEventListener(ev,up); });
+  }
+  /* ---- 设置页里的隐私账本一行 ---- */
+  function injectSetRow(){
+    if(document.getElementById('zpSetRow')) return;
+    var group=document.querySelector('.set-group[data-g="safe"] .set-body');
+    if(!group) return;
+    var row=document.createElement('div');
+    row.className='setting-row'; row.id='zpSetRow';
+    row.innerHTML='<div><div>隐私账本（黑箱）</div><div class="desc">长按首页小眼睛进入 · <span data-zp-state>未设置</span></div></div>'
+      +'<div style="display:flex;gap:6px"><button class="chip-btn" data-zp-bio type="button">指纹</button><button class="chip-btn" data-zp-reset type="button">重设</button></div>';
+    group.appendChild(row);
+    row.querySelector('[data-zp-bio]').onclick=function(){
+      if(!bioSupported()) return toast('这台设备或浏览器不支持指纹 / 面容');
+      bioRegister().then(function(){ toast('指纹解锁已启用'); refreshSetRow(); })
+        .catch(function(){ toast('没有启用指纹'); });
+    };
+    row.querySelector('[data-zp-reset]').onclick=function(){
+      showConfirm('重设隐私密码','重设会清空隐私账本里的全部记录（主账本不受影响），确定继续？',function(){
+        var c=cfg(); c.hash=''; c.bio=false; c.credId='';
+        try{ DB.data[PB]=defaultBookData({}); }catch(e){}
+        saveDB(); refreshSetRow(); toast('隐私账本已清空，密码已重置');
+      },'重设',true);
+    };
+    refreshSetRow();
+  }
+  /* ---- 把隐私账本从账本列表里抹掉 + 挡住换账本 ---- */
+  function wrapLists(){
+    ['renderBookList','renderBookSwitchModal'].forEach(function(fn){
+      var o=window[fn];
+      if(typeof o!=='function'||o._zp) return;
+      var w=function(){
+        var r=o.apply(this,arguments);
+        stripRows(document.getElementById(fn==='renderBookList'?'bookList':'bookSwitchList'));
+        if(fn==='renderBookList'){
+          var c=document.getElementById('bookCount');
+          if(c) c.textContent=visibleBooks().length+' 个';
+        }
+        return r;
+      };
+      w._zp=1; window[fn]=w;
+    });
+  }
+  function wrapSwitch(){
+    var o=window.switchBook;
+    if(typeof o!=='function'||o._zp) return;
+    var w=function(id){
+      if(on){ try{ toast('隐私账本模式下不能换账本，先退出'); }catch(e){} return; }
+      if(id===PB){ openAuthFlow(); return; }
+      return o.apply(this,arguments);
+    };
+    w._zp=1; window.switchBook=w;
+  }
+  function wrapRenderUI(){
+    var o=window.renderUI;
+    if(typeof o!=='function'||o._zp) return;
+    var w=function(){
+      var r=o.apply(this,arguments);
+      if(on) refreshEye();
+      refreshSetRow();
+      return r;
+    };
+    w._zp=1; window.renderUI=w;
+  }
+  /* ---- 启动：隐私模式不跨刷新保留 ---- */
+  try{
+    ensureBook();
+    if(DB.activeBook===PB){
+      DB.activeBook=(visibleBooks()[0]||{id:'default'}).id;
+      saveDB();
+      try{ renderBookHeader(); renderAll(); renderMeInfo(); }catch(e){}
+    }
+    saveDB();
+  }catch(e){}
+  on=false;
+  injectSetRow();
+  bindLongPress();
+  wrapLists();
+  wrapSwitch();
+  wrapRenderUI();
+  window.ZD_PRIVACY={
+    on:function(){ return on; },
+    bookId:PB,
+    config:cfg,
+    enter:function(){ startEnter(); },
+    exit:function(){ askExit(); },
+    openAuthFlow:openAuthFlow
+  };
+})();
+</script>
+
+
 </body>
 </html>
