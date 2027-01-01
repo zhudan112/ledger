@@ -71,3 +71,16 @@
 ## 9. 推送
 
 普通 `git push` 在本机网络下经常被重置，中途断掉会同步失败。稳妥做法是用 GitHub API 直接建 blob / tree / commit 再 PATCH ref（历史脚本在 `D:\AI\_work\api_push*.ps1`，照最新一份改文件列表和 commit message 即可）。
+
+## 10. 视觉回归（截图）
+
+改 UI 之后至少出一次图看一眼：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\visual-check.ps1          # 全出，图在 %TEMP%\zd-visual
+powershell -ExecutionPolicy Bypass -File tools\visual-check.ps1 -Only stats
+```
+
+- 单张：`tools\shot.ps1 -Inj tools\shots\<名>.js -Out x.png`（自动挑 Edge/Chrome、每次全新 profile）。
+- 无头三个坑（`tools\shots\*.js` 里已处理，新写脚本照抄）：① CSS/WAAPI 动画会冻在 0% → 先 `data-motion='off'`，再 `getAnimations().forEach(a=>a.finish())`；② 虚拟时间快进会把真实异步（WebCrypto / IndexedDB）饿死 → 用轮询等状态，或走只摆界面的 `ZD_PRIVACY.visualEnter()`（需先置 `window.__ZD_VISUAL=true`）；③ 虚拟时间会把 60 秒自动退出也快进掉 → 截图前 `ZD_PRIVACY.config().idle=0`。
+- 截图只是给人看，别把它当断言用；功能性断言一律写进 `?test=1` 自检。
