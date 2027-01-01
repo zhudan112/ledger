@@ -1,115 +1,158 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <!-- 底：深夜紫 → 靛蓝，斜向渐变 -->
+    <!-- 底：近白 → 冷灰蓝，让玻璃板浮出来 -->
     <linearGradient id="zdBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#3a2a86"/>
-      <stop offset="46%" stop-color="#221859"/>
-      <stop offset="100%" stop-color="#0c0a24"/>
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e6ecf7"/>
     </linearGradient>
-    <!-- 左上角冷光 -->
-    <radialGradient id="zdGlow" cx="30%" cy="14%" r="72%">
-      <stop offset="0%" stop-color="#8f7dff" stop-opacity=".62"/>
-      <stop offset="52%" stop-color="#6b54e0" stop-opacity=".16"/>
-      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
-    </radialGradient>
-    <!-- 金蛋溢出的暖反光 -->
-    <radialGradient id="zdWarm" cx="50%" cy="52%" r="60%">
-      <stop offset="0%" stop-color="#ffb347" stop-opacity=".30"/>
-      <stop offset="70%" stop-color="#ff9d2f" stop-opacity=".06"/>
-      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
-    </radialGradient>
-    <!-- 金蛋主体 -->
-    <radialGradient id="zdEgg" cx="34%" cy="26%" r="82%">
-      <stop offset="0%" stop-color="#fff9e8"/>
-      <stop offset="16%" stop-color="#ffe7a6"/>
-      <stop offset="40%" stop-color="#fbbe4a"/>
-      <stop offset="64%" stop-color="#e5921f"/>
-      <stop offset="84%" stop-color="#ab5f11"/>
-      <stop offset="100%" stop-color="#79400c"/>
-    </radialGradient>
-    <!-- 蛋体内阴影：越靠边越暗（球面体积） -->
-    <radialGradient id="zdEggShade" cx="38%" cy="32%" r="76%">
-      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
-      <stop offset="62%" stop-color="#000000" stop-opacity="0"/>
-      <stop offset="88%" stop-color="#4a2200" stop-opacity=".22"/>
-      <stop offset="100%" stop-color="#2b1300" stop-opacity=".40"/>
-    </radialGradient>
-    <!-- 主高光 -->
-    <linearGradient id="zdSpec" x1="20%" y1="0%" x2="80%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity=".92"/>
+    <radialGradient id="zdBgGlow" cx="26%" cy="16%" r="78%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-    <!-- 底部焦散亮弧 -->
-    <linearGradient id="zdCaus" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#fff3d0" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#fff8e0" stop-opacity=".70"/>
-      <stop offset="100%" stop-color="#fff3d0" stop-opacity="0"/>
-    </linearGradient>
-    <!-- 蛋体投影 -->
-    <radialGradient id="zdShadow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#05030f" stop-opacity=".55"/>
-      <stop offset="100%" stop-color="#05030f" stop-opacity="0"/>
     </radialGradient>
-    <!-- 玻璃外罩 -->
-    <linearGradient id="zdGlass" x1="30%" y1="0%" x2="70%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity=".18"/>
-      <stop offset="42%" stop-color="#ffffff" stop-opacity=".02"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+
+    <!-- 玻璃板本体 -->
+    <linearGradient id="zdGlassBody" x1="8%" y1="2%" x2="92%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".98"/>
+      <stop offset="34%" stop-color="#f7fafe" stop-opacity=".94"/>
+      <stop offset="68%" stop-color="#e6ecf8" stop-opacity=".93"/>
+      <stop offset="100%" stop-color="#d4deee" stop-opacity=".95"/>
     </linearGradient>
-    <!-- 耳朵 -->
-    <linearGradient id="zdEar" x1="20%" y1="0%" x2="80%" y2="100%">
-      <stop offset="0%" stop-color="#ffd98a"/>
-      <stop offset="55%" stop-color="#e8912a"/>
-      <stop offset="100%" stop-color="#9d5310"/>
+    <linearGradient id="zdGlassSheen" x1="0%" y1="0%" x2="62%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".9"/>
+      <stop offset="52%" stop-color="#ffffff" stop-opacity="0"/>
     </linearGradient>
-    <!-- 蛋形裁剪（高光 / 焦散只画在蛋体内部） -->
-    <clipPath id="zdEggClip">
-      <path d="M256 96c74 0 134 66 134 148 0 84-60 140-134 140s-134-56-134-140C122 162 182 96 256 96z"/>
+    <linearGradient id="zdRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="40%" stop-color="#ffffff" stop-opacity=".35"/>
+      <stop offset="72%" stop-color="#aebdd6" stop-opacity=".60"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity=".9"/>
+    </linearGradient>
+
+    <filter id="zdSoft" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="zdSoftS" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="7"/></filter>
+
+    <!-- Z 的墨色 -->
+    <linearGradient id="zdInk" x1="8%" y1="0%" x2="92%" y2="100%">
+      <stop offset="0%" stop-color="#1e2029"/>
+      <stop offset="40%" stop-color="#08080c"/>
+      <stop offset="100%" stop-color="#14151b"/>
+    </linearGradient>
+
+    <!-- 玫瑰金 -->
+    <linearGradient id="zdRose" x1="0%" y1="0%" x2="6%" y2="100%">
+      <stop offset="0%" stop-color="#fff7f0"/>
+      <stop offset="16%" stop-color="#f3d8c2"/>
+      <stop offset="44%" stop-color="#d2a887"/>
+      <stop offset="70%" stop-color="#f6dfcc"/>
+      <stop offset="100%" stop-color="#b4855f"/>
+    </linearGradient>
+    <linearGradient id="zdRoseH" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#a86d45" stop-opacity=".55"/>
+      <stop offset="22%" stop-color="#ffffff" stop-opacity=".55"/>
+      <stop offset="60%" stop-color="#ffffff" stop-opacity=".12"/>
+      <stop offset="100%" stop-color="#8d5734" stop-opacity=".5"/>
+    </linearGradient>
+
+    <!-- 铬合金小猪 -->
+    <radialGradient id="zdChrome" cx="34%" cy="24%" r="82%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="42%" stop-color="#f0f4fa"/>
+      <stop offset="72%" stop-color="#c7d2e3"/>
+      <stop offset="100%" stop-color="#98a5bb"/>
+    </radialGradient>
+    <linearGradient id="zdChromeEdge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#7e8ca3"/>
+    </linearGradient>
+
+    <!-- 玻璃板裁剪（板内反光不许漏到背景） -->
+    <clipPath id="zdTileClip">
+      <rect x="28" y="28" width="456" height="456" rx="106"/>
     </clipPath>
   </defs>
 
-  <!-- 底板 -->
-  <rect width="512" height="512" rx="114" fill="url(#zdBg)"/>
-  <rect width="512" height="512" rx="114" fill="url(#zdGlow)"/>
-  <rect width="512" height="512" rx="114" fill="url(#zdWarm)"/>
+  <!-- 背景 -->
+  <rect width="512" height="512" fill="url(#zdBg)"/>
+  <rect width="512" height="512" fill="url(#zdBgGlow)"/>
 
-  <!-- 蛋体在底面上的柔和投影 -->
-  <ellipse cx="256" cy="368" rx="146" ry="40" fill="url(#zdShadow)"/>
+  <!-- ZD:ART-START -->
+  <!-- 玻璃板投影 -->
+  <rect x="36" y="48" width="440" height="440" rx="106" fill="#7f91b0" opacity=".40" filter="url(#zdSoft)"/>
 
-  <!-- 两只耳朵（放在蛋体后面，只露上半；比上一版更小更收敛） -->
-  <path d="M170 130c-18-30-12-52 12-48 18 3 32 18 40 34z" fill="url(#zdEar)"/>
-  <path d="M342 130c18-30 12-52-12-48-18 3-32 18-40 34z" fill="url(#zdEar)"/>
-
-  <!-- 金蛋（上窄下宽的蛋形） -->
-  <path d="M256 96c74 0 134 66 134 148 0 84-60 140-134 140s-134-56-134-140C122 162 182 96 256 96z" fill="url(#zdEgg)"/>
-
-  <!-- 蛋体内部的一切（体积阴影 / 高光 / 焦散）都被蛋形裁掉 -->
-  <g clip-path="url(#zdEggClip)">
-    <path d="M256 96c74 0 134 66 134 148 0 84-60 140-134 140s-134-56-134-140C122 162 182 96 256 96z" fill="url(#zdEggShade)"/>
-    <ellipse cx="186" cy="162" rx="60" ry="38" fill="url(#zdSpec)" opacity=".66" transform="rotate(-26 186 162)"/>
-    <ellipse cx="332" cy="168" rx="19" ry="11" fill="#ffffff" opacity=".38" transform="rotate(28 332 168)"/>
-    <path d="M118 322c34 52 88 72 138 72s104-20 138-72c-34 30-84 46-138 46s-104-16-138-46z" fill="#fff8e0" opacity=".26"/>
+  <!-- 玻璃板 -->
+  <rect x="28" y="28" width="456" height="456" rx="106" fill="url(#zdGlassBody)"/>
+  <rect x="28" y="28" width="456" height="456" rx="106" fill="url(#zdGlassSheen)"/>
+  <!-- 板内冷反射 / 亮高光（裁在板内） -->
+  <g clip-path="url(#zdTileClip)">
+    <ellipse cx="150" cy="430" rx="200" ry="90" fill="#a9c1e6" opacity=".48" filter="url(#zdSoft)"/>
+    <ellipse cx="384" cy="452" rx="230" ry="86" fill="#8fa8cc" opacity=".34" filter="url(#zdSoft)"/>
+    <ellipse cx="386" cy="120" rx="140" ry="90" fill="#ffffff" opacity=".85" filter="url(#zdSoft)"/>
+    <ellipse cx="84" cy="290" rx="64" ry="130" fill="#ffffff" opacity=".55" filter="url(#zdSoft)"/>
   </g>
 
-  <!-- 猪鼻（浮雕：上亮下暗两层，克制，不描边） -->
+  <!-- Z：玻璃里的凹槽（外圈阴影 → 白色倒角 → 墨色笔画） -->
+  <path d="M170 200 L380 142 L152 336 L364 388" fill="none" stroke="#9fb1cb" stroke-opacity=".45" stroke-width="88" stroke-linecap="round" stroke-linejoin="round" filter="url(#zdSoftS)"/>
+  <path d="M170 200 L380 142 L152 336 L364 388" fill="none" stroke="#ffffff" stroke-opacity=".98" stroke-width="74" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M170 200 L380 142 L152 336 L364 388" fill="none" stroke="url(#zdInk)" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 墨面冷高光（沿上缘） -->
+  <path d="M155 188 L388 127" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="14" stroke-linecap="round"/>
+
+  <!-- 玫瑰金扣件：左（跨过玻璃边，像卡箍咬住玻璃） -->
   <g>
-    <rect x="200" y="258" width="112" height="80" rx="40" fill="#7d3d10" opacity=".32"/>
-    <rect x="200" y="252" width="112" height="80" rx="40" fill="#ffc9a8"/>
-    <rect x="200" y="252" width="112" height="40" rx="40" fill="#ffe2cc" opacity=".85"/>
-    <ellipse cx="234" cy="292" rx="12" ry="16" fill="#8c4a25" opacity=".85"/>
-    <ellipse cx="278" cy="292" rx="12" ry="16" fill="#8c4a25" opacity=".85"/>
+    <rect x="18" y="252" width="148" height="60" rx="10" fill="#6a3f22" opacity=".34" filter="url(#zdSoftS)"/>
+    <rect x="16" y="246" width="148" height="60" rx="10" fill="url(#zdRose)"/>
+    <rect x="16" y="246" width="148" height="60" rx="10" fill="url(#zdRoseH)"/>
+    <rect x="22" y="253" width="136" height="9" rx="4.5" fill="#ffffff" opacity=".62"/>
+    <rect x="22" y="291" width="136" height="8" rx="4" fill="#8b5531" opacity=".40"/>
+    <rect x="96" y="246" width="5" height="60" fill="#7d4e2f" opacity=".38"/>
+    <!-- 折边：金属在这里拐过玻璃的侧面 -->
+    <rect x="27" y="246" width="7" height="60" fill="#7d4e2f" opacity=".22"/>
+    <rect x="35" y="246" width="4" height="60" fill="#ffffff" opacity=".40"/>
+    <rect x="16" y="246" width="148" height="60" rx="10" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="2"/>
   </g>
-  <!-- 眼睛：两颗带高光的黑豆 -->
+  <!-- 玫瑰金扣件：右 -->
   <g>
-    <ellipse cx="197" cy="214" rx="14" ry="16" fill="#2b1608"/>
-    <ellipse cx="315" cy="214" rx="14" ry="16" fill="#2b1608"/>
-    <circle cx="192" cy="208" r="4.6" fill="#ffffff" opacity=".92"/>
-    <circle cx="310" cy="208" r="4.6" fill="#ffffff" opacity=".92"/>
+    <rect x="348" y="306" width="148" height="60" rx="10" fill="#6a3f22" opacity=".34" filter="url(#zdSoftS)"/>
+    <rect x="346" y="300" width="148" height="60" rx="10" fill="url(#zdRose)"/>
+    <rect x="346" y="300" width="148" height="60" rx="10" fill="url(#zdRoseH)"/>
+    <rect x="352" y="307" width="136" height="9" rx="4.5" fill="#ffffff" opacity=".62"/>
+    <rect x="352" y="345" width="136" height="8" rx="4" fill="#8b5531" opacity=".40"/>
+    <rect x="440" y="300" width="5" height="60" fill="#7d4e2f" opacity=".38"/>
+    <!-- 折边 -->
+    <rect x="474" y="300" width="7" height="60" fill="#7d4e2f" opacity=".22"/>
+    <rect x="485" y="300" width="4" height="60" fill="#ffffff" opacity=".40"/>
+    <rect x="346" y="300" width="148" height="60" rx="10" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="2"/>
   </g>
 
-  <!-- 玻璃外罩 + 细亮边 -->
-  <rect width="512" height="512" rx="114" fill="url(#zdGlass)"/>
-  <rect x="5" y="5" width="502" height="502" rx="110" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="4"/>
-  <rect x="10" y="10" width="492" height="492" rx="106" fill="none" stroke="#ffffff" stroke-opacity=".07" stroke-width="2"/>
+  <!-- 玻璃板轮廓亮边：压在扣件之上 → 金属看起来是从玻璃边缘穿过去的 -->
+  <rect x="25" y="25" width="462" height="462" rx="109" fill="none" stroke="#8ea0bb" stroke-opacity=".35" stroke-width="3"/>
+  <rect x="28" y="28" width="456" height="456" rx="106" fill="none" stroke="url(#zdRim)" stroke-width="12"/>
+
+  <!-- 铬合金小猪徽章（左上） -->
+  <g>
+    <circle cx="116" cy="120" r="50" fill="#6f809b" opacity=".36" filter="url(#zdSoftS)"/>
+    <!-- 耳朵：三角形猪耳，向上外侧立起 -->
+    <path d="M84 90 L73 56 L109 74 Z" fill="url(#zdChrome)" stroke="url(#zdChromeEdge)" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M148 90 L159 56 L123 74 Z" fill="url(#zdChrome)" stroke="url(#zdChromeEdge)" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M86 82 L80 64 L99 73 Z" fill="#93a4bd" opacity=".55"/>
+    <path d="M146 82 L152 64 L133 73 Z" fill="#93a4bd" opacity=".55"/>
+    <!-- 头 -->
+    <ellipse cx="116" cy="116" rx="44" ry="40" fill="url(#zdChrome)" stroke="url(#zdChromeEdge)" stroke-width="3.2"/>
+    <!-- 下颌暗面 -->
+    <ellipse cx="116" cy="146" rx="30" ry="11" fill="#8ea0bb" opacity=".30"/>
+    <!-- 眼睛 -->
+    <circle cx="100" cy="108" r="4.6" fill="#566173"/>
+    <circle cx="132" cy="108" r="4.6" fill="#566173"/>
+    <!-- 猪鼻 -->
+    <ellipse cx="116" cy="127" rx="19" ry="14.5" fill="#fcfdff" stroke="url(#zdChromeEdge)" stroke-width="2.8"/>
+    <ellipse cx="108.5" cy="127" rx="4" ry="5.4" fill="#67738a"/>
+    <ellipse cx="123.5" cy="127" rx="4" ry="5.4" fill="#67738a"/>
+    <!-- 高光 -->
+    <ellipse cx="99" cy="94" rx="17" ry="10" fill="#ffffff" opacity=".92" transform="rotate(-28 99 94)"/>
+  </g>
+
+  <!-- 板内亮边（玻璃厚度） -->
+  <rect x="41" y="41" width="430" height="430" rx="95" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="3"/>
+  <rect x="52" y="52" width="408" height="408" rx="86" fill="none" stroke="#8fa3c0" stroke-opacity=".20" stroke-width="2"/>
+  <!-- ZD:ART-END -->
 </svg>
-

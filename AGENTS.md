@@ -34,7 +34,7 @@
 - 入场**一律单调减速、带初速度**；不要 `ease-in-out`（从静止加速 = 「顿一下」），不要在大面积元素上用 `--zd-pop`（过冲 = 蹦跳，不是流水）。
 - 时长只用四档附近：**70ms**（按压到位）/ **180–200ms**（松手回弹）/ **260–340ms**（卡片、列表、弹窗）/ **300ms**（整页位移）。超过 400ms 的动画视为 bug。
 - 错峰（stagger）每项 ≤20ms、封顶 ≤6 项。
-- 换页要有**连续性**：换 tab 时旧页要跟着一起走（`.zd-vout-l/.zd-vout-r`，见 `switchTab` 包装器），不要「先消失再出现」。
+- 换 tab：**旧页立刻 `hidden`，绝不留在层叠里做离场动画**（v59 试过「旧页跟着滑出去」，结果新页比旧页矮时旧页会从空白处透出来，像压了一层残影 —— v60 已删）。只让新页入场：`zd-vin-l/r/s`（淡入 + 10px 微移，前 60% 补满不透明度），卡片错峰交给 `.zd-kin` 一条规则。自检里有 `换 tab 旧页立即隐藏(无残影)` 断言会真调 `switchTab` 校验，别绕过它。
 - 新增 `infinite` 动画要极其克制：现在全站常驻无限动画已经很多了，能静态图就静态图。壳里/低配下的降级规则在 `zd-smooth-css`，新动画记得加进去。
 
 ## 4. 性能红线
@@ -60,7 +60,7 @@
 
 ## 7. 图标
 
-`icon.svg` 是源文件。改完必须跑 `powershell -ExecutionPolicy Bypass -File tools\build-icons.ps1` 重新生成 `icon-192.png` / `icon-512.png` / `icon-maskable-512.png` 并一起提交（maskable 会自动做成满幅底 + 图形 78% 居中，别手工调）。
+`icon.svg` 是源文件。改完必须跑 `powershell -ExecutionPolicy Bypass -File tools\build-icons.ps1` 重新生成 `icon-192.png` / `icon-512.png` / `icon-maskable-512.png` 并一起提交（maskable 由脚本按 `ZD:ART-START` / `ZD:ART-END` 标记把中间画面缩到 78% 居中生成，别手工调；**改图标时这两行标记必须留着**，脚本缺标记会直接报错）。
 
 ## 8. 不要在仓库里做的事
 

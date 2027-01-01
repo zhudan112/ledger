@@ -1478,7 +1478,7 @@ const SERIES=[
 ];
 const THEMES=SERIES.flatMap(sr=>sr.themes.map(t=>({...t,series:sr.id})));
 const $=id=>document.getElementById(id);
-const APP_VERSION='2027.01.01.59';
+const APP_VERSION='2027.01.01.60';
 window.APP_VERSION=APP_VERSION;
 const loadJSON=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}};
 const saveJSON=(k,v)=>{
@@ -3382,18 +3382,9 @@ refreshInstallUI();
   style.id = 'smooth-nav-style';
   style.textContent = `
     #view-home,#view-cal,#view-stats,#view-plan,#view-me{will-change:transform,opacity}
-    @keyframes viewInRight{from{opacity:0;transform:translate3d(16px,0,0) scale(.994)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-    @keyframes viewInLeft{from{opacity:0;transform:translate3d(-16px,0,0) scale(.994)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-    @keyframes viewInSoft{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
-    .view-enter-right{animation:viewInRight .28s cubic-bezier(.22,1,.36,1) both}
-.view-enter-left{animation:viewInLeft .28s cubic-bezier(.22,1,.36,1) both}
-    .view-enter-soft{animation:viewInSoft .24s cubic-bezier(.22,1,.36,1) both}
-    /* 换 tab 时让「旧页一起走」：两页同帧起跑、同时长、同方向 → 连续位移而不是闪一下。
-       旧页在 .app 里绝对定位（JS 会把 top 设成它原来的 offsetTop），不占位、不吃点击。 */
-    @keyframes viewOutLeft{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(-14px,0,0) scale(.992)}}
-    @keyframes viewOutRight{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(14px,0,0) scale(.992)}}
-    :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vout-l{position:absolute;left:14px;right:14px;pointer-events:none;z-index:0;animation:viewOutLeft .26s cubic-bezier(.4,0,.7,1) forwards}
-    :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vout-r{position:absolute;left:14px;right:14px;pointer-events:none;z-index:0;animation:viewOutRight .26s cubic-bezier(.4,0,.7,1) forwards}
+    /* v60：换 tab 的入场动画统一由 zd-vin-l/r/s 负责（见 zd-joy 样式块）。
+       这里不再定义 viewIn*／view-enter-*，也删掉了 v59 的「旧页滑出去」——
+       旧页留在层叠里会从新页的空白处透出来，看着像卡了一层残影。 */
 
     .app{transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .26s ease;transform-origin:center top}
     body.sub-open .app{transform:scale(.975);opacity:.82}
@@ -3636,66 +3627,27 @@ refreshInstallUI();
   lastDepth = 0;
 
 
-  /* 覆盖 switchTab，加入方向动画（v59：旧页也一起走，两页同帧反向微移 = 连续位移） */
+  /* 覆盖 switchTab，加入方向动画（v60：旧页立刻撤下，不留残影；只让新页淡入 + 微移） */
   const TAB_ORDER = ['home','cal','stats','plan','me'];
-  let _voutTimer = null;
   window.switchTab = function(tab){
     const oldTab = (typeof activeTab !== 'undefined') ? activeTab : 'home';
     const oldIdx = TAB_ORDER.indexOf(oldTab);
     const newIdx = TAB_ORDER.indexOf(tab);
-    const cross = oldIdx !== -1 && newIdx !== -1 && oldIdx !== newIdx;
-    const leaveCls = cross ? (newIdx < oldIdx ? 'zd-vout-r' : 'zd-vout-l') : '';
     try { activeTab = tab; } catch(e) {}
     document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-    /* 上一轮的旧页若还挂着离场类，先收拾干净 */
-    if (_voutTimer) { clearTimeout(_voutTimer); _voutTimer = null; }
-    const leaving = [];
+    /* 非当前页一律立刻隐藏：不占位、不参与合成，杜绝上一页从空白处透出来 */
     ['home','cal','stats','plan','me'].forEach(v => {
       const el = $('view-' + v);
       if (!el) return;
-      el.classList.remove('view-enter-left','view-enter-right','view-enter-soft','zd-vout-l','zd-vout-r');
       el.style.top = '';
-      if (v !== tab) {
-        if (leaveCls && !el.classList.contains('hidden')) {
-          /* 旧页留场：绝对定位在它原来的位置，跟着方向滑出去 */
-          el.style.top = el.offsetTop + 'px';
-          el.classList.add(leaveCls);
-          leaving.push(el);
-        } else {
-          el.classList.add('hidden');
-        }
-      } else {
-        el.classList.remove('hidden');
-      }
+      el.classList.toggle('hidden', v !== tab);
     });
-    if (leaving.length) {
-      _voutTimer = setTimeout(() => {
-        _voutTimer = null;
-        leaving.forEach(el => {
-          el.classList.remove('zd-vout-l','zd-vout-r');
-          el.style.top = '';
-          el.classList.add('hidden');
-        });
-      }, 300);
-    }
     if (tab === 'cal' && typeof renderCalendar === 'function') renderCalendar();
     if (tab === 'stats' && typeof renderStats === 'function') renderStats();
 if (tab === 'plan' && typeof setPlanTab === 'function') setPlanTab(planTab);
     if (tab === 'me' && typeof renderMeInfo === 'function') renderMeInfo();
 
-    const target = $('view-' + tab);
-    if (target) {
-      target.classList.remove('view-enter-left','view-enter-right','view-enter-soft');
-      void target.offsetWidth;
-      if (cross) {
-        target.classList.add(newIdx < oldIdx ? 'view-enter-left' : 'view-enter-right');
-      } else {
-        target.classList.add('view-enter-soft');
-      }
-      setTimeout(() => {
-        target.classList.remove('view-enter-left','view-enter-right','view-enter-soft');
-      }, 300);
-    }
+    /* 新页的入场动画交给 zd-joy 那套（zd-vin-l/r/s），这里不再重复加类 */
     window.scrollTo({ top: 0, behavior: oldIdx === newIdx ? 'smooth' : 'auto' });
     try { vibrate(); } catch(e) {}
     try {
@@ -4280,20 +4232,7 @@ if (standalone) {
         from{opacity:0;transform:translate3d(0,12px,0) scale(.985)}
         to{opacity:1;transform:translate3d(0,0,0) scale(1)}
       }
-      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-right > .card,
-      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-left > .card,
-      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-soft > .card{
-        animation:uiCardIn .28s var(--ease) both;
-      }
-      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-right > .card:nth-child(2),
-      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-left > .card:nth-child(2),
-      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-soft > .card:nth-child(2){animation-delay:.025s}
-      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-right > .card:nth-child(3),
-      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-left > .card:nth-child(3),
-      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-soft > .card:nth-child(3){animation-delay:.05s}
-      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-right > .card:nth-child(4),
-      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-left > .card:nth-child(4),
-      :is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).view-enter-soft > .card:nth-child(4){animation-delay:.075s}
+      /* v60：卡片的错峰入场统一由 .zd-kin（zd-joy 块）负责，旧的 view-enter-* 规则已删除 */
 
       @keyframes tabIconPop{
         0%{transform:scale(1)}
@@ -6009,17 +5948,31 @@ html[data-fs="small"]{zoom:.94}
         var b1=bez('--zd-sp'),b2=bez('--zd-sp2'),b3=bez('--zd-sp3');
         ok('动效 token 无过冲(y<=1)',!!b1&&!!b2&&!!b3&&b1[1]<=1&&b1[3]<=1&&b2[1]<=1&&b2[3]<=1&&b3[1]<=1&&b3[3]<=1);
         ok('动效 token --zd-pop 保留 Q 弹',!!bez('--zd-pop'));
-        var hasLeave=false;
+        /* v60：换 tab 时旧页必须立刻撤下（v59 的「旧页滑出去」会透出残影，已删除） */
+        var cssClean=true, ghostOk=true;
         try{
           for(var i=0;i<document.styleSheets.length;i++){
             var rs=document.styleSheets[i].cssRules||[];
             for(var j=0;j<rs.length;j++){
               var tx=rs[j].cssText||'';
-              if(tx.indexOf('viewOutLeft')>=0||tx.indexOf('zd-vout-l')>=0){ hasLeave=true; }
+              if(tx.indexOf('viewOutLeft')>=0||tx.indexOf('zd-vout-l')>=0){ cssClean=false; }
             }
           }
         }catch(e){}
-        ok('换 tab 有旧页离场动画',hasLeave);
+        try{
+          var vBefore=(typeof activeTab!=='undefined')?activeTab:'home';
+          var vOther=(vBefore==='home')?'cal':'home';
+          window.switchTab(vOther);
+          ['home','cal','stats','plan','me'].forEach(function(v){
+            var el=document.getElementById('view-'+v);
+            if(!el) return;
+            if(el.classList.contains('zd-vout-l')||el.classList.contains('zd-vout-r')||el.style.top||getComputedStyle(el).position==='absolute') ghostOk=false;
+            if(v!==vOther && !el.classList.contains('hidden')) ghostOk=false;
+            if(v===vOther && el.classList.contains('hidden')) ghostOk=false;
+          });
+          window.switchTab(vBefore);
+        }catch(e){ ghostOk=false; }
+        ok('换 tab 旧页立即隐藏(无残影)',cssClean&&ghostOk);
       })();
     }catch(e){out.push('ERROR '+e.message)}
     var pre=document.createElement('pre');pre.id='zdTestOut';pre.textContent=out.join('\n');
@@ -6088,16 +6041,16 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 @keyframes zdTabJellyOn{0%{transform:translateY(-1px) scale(1,1)}24%{transform:translateY(1px) scale(1.14,.86)}44%{transform:translateY(-3px) scale(.9,1.12)}64%{transform:translateY(-1px) scale(1.06,.95)}100%{transform:translateY(-1px) scale(1,1)}}
 @keyframes zdSubIn{0%{opacity:0;transform:translate3d(0,10px,0)}100%{opacity:1;transform:none}}
 @keyframes zdChipIn{0%{opacity:0;transform:scale(.88)}100%{opacity:1;transform:none}}
-@keyframes zdViewRight{0%{opacity:0;transform:translate3d(16px,0,0) scale(.994)}100%{opacity:1;transform:none}}
-@keyframes zdViewLeft{0%{opacity:0;transform:translate3d(-16px,0,0) scale(.994)}100%{opacity:1;transform:none}}
-@keyframes zdViewSoft{0%{opacity:0;transform:translate3d(0,10px,0)}100%{opacity:1;transform:none}}
+@keyframes zdViewRight{0%{opacity:0;transform:translate3d(10px,0,0)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes zdViewLeft{0%{opacity:0;transform:translate3d(-10px,0,0)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes zdViewSoft{0%{opacity:0;transform:translate3d(0,8px,0)}60%{opacity:1}100%{opacity:1;transform:none}}
 @keyframes zdFloatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
 @keyframes zdPigBob{0%,100%{transform:translateY(0) scale(1,1)}28%{transform:translateY(-16px) scale(.93,1.07)}48%{transform:translateY(2px) scale(1.1,.9)}62%{transform:translateY(-6px) scale(.97,1.03)}76%{transform:translateY(0) scale(1.04,.96)}100%{transform:translateY(0) scale(1,1)}}
 @keyframes zdSplashBar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
 /* 2. 视图：方向弹簧弹入 + 卡片错峰 */
-:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-r{animation:zdViewRight .3s var(--zd-sp3) both}
-:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-l{animation:zdViewLeft .3s var(--zd-sp3) both}
-:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-s{animation:zdViewSoft .26s var(--zd-sp3) both}
+:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-r{animation:zdViewRight .26s var(--zd-sp) both}
+:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-l{animation:zdViewLeft .26s var(--zd-sp) both}
+:is(#view-home,#view-cal,#view-stats,#view-plan,#view-me).zd-vin-s{animation:zdViewSoft .24s var(--zd-sp) both}
 .zd-kin{animation:zdCardIn .34s var(--zd-sp2) backwards!important;animation-delay:calc(var(--vi,0)*18ms)!important}
 /* 3. 二级页：滑入带回弹，卡片依次弹起 */
 .sub-page{transition:transform .3s var(--zd-sp3),opacity .3s ease,visibility 0s linear .3s}

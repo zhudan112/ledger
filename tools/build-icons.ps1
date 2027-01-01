@@ -42,24 +42,18 @@ function Render-SvgFile([string]$svgFile, [int]$size, [string]$outPath) {
   Write-Host ('ok ' + (Split-Path -Leaf $outPath) + ' ' + $size + 'px')
 }
 
-# ---- maskable 版：把底板改成满幅（无圆角）、去掉圆角描边、图形缩到 78% 居中 ----
+# ---- maskable 版：背景保持满幅，`<!-- ZD:ART-START -->` 到 `<!-- ZD:ART-END -->` 之间的画面缩到 78% 居中 ----
+# icon.svg 里必须保留这两行标记；标记行本身会被换成 <g> 包裹，其余内容原样保留。
 $src = Get-Content -LiteralPath $svgPath -Raw -Encoding UTF8
 $lines = $src -split "`r?`n"
-$out = New-Object System.Collections.Generic.List[string]
-$artStart = -1; $artEnd = -1
-for ($i = 0; $i -lt $lines.Count; $i++) {
-  $ln = $lines[$i]
-  if ($ln -match 'stroke="#ffffff"') { continue }                      # 圆角亮边只属于 squircle
-  if ($artStart -lt 0 -and $ln -match 'url\(#zdShadow\)') { $artStart = $out.Count }
-  if ($ln -match 'url\(#zdGlass\)') { $artEnd = $out.Count }
-  $out.Add(($ln -replace 'rx="114"', 'rx="0"'))
-}
 $maskable = New-Object System.Collections.Generic.List[string]
-for ($i = 0; $i -lt $out.Count; $i++) {
-  if ($i -eq $artStart) { $maskable.Add('  <g transform="translate(256 256) scale(0.78) translate(-256 -256)">') }
-  if ($i -eq $artEnd) { $maskable.Add('  </g>') }
-  $maskable.Add($out[$i])
+$marked = 0
+foreach ($ln in $lines) {
+  if ($ln -match 'ZD:ART-START') { $maskable.Add('  <g transform="translate(256 256) scale(0.78) translate(-256 -256)">'); $marked++; continue }
+  if ($ln -match 'ZD:ART-END') { $maskable.Add('  </g>'); $marked++; continue }
+  $maskable.Add($ln)
 }
+if ($marked -lt 2) { throw 'icon.svg 缺少 ZD:ART-START / ZD:ART-END 标记，无法生成 maskable 版' }
 $maskableSvg = Join-Path $tmp 'icon-maskable.svg'
 Set-Content -LiteralPath $maskableSvg -Value ($maskable -join "`n") -Encoding UTF8
 

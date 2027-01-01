@@ -96,13 +96,15 @@ python -m http.server 5173
 
 ## 图标
 
-源文件是 `icon.svg`。改完跑一次：
+源文件是 `icon.svg`：白底 + 透明玻璃方板，板里嵌黑色 **Z**，左右两道玫瑰金卡箍咬住玻璃边缘，左上角一枚铬合金小猪徽章。改完跑一次：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\build-icons.ps1
 ```
 
 会重新生成 `icon-192.png` / `icon-512.png` / `icon-maskable-512.png`（用本机 Edge / Chrome 无头光栅化，不需要 Node / ImageMagick）。PNG 是产物，直接提交。
+
+`icon.svg` 里的 `<!-- ZD:ART-START -->` / `<!-- ZD:ART-END -->` 两行标记是给脚本看的：生成 maskable 版时，这两行之间的画面会被整体缩到 78% 居中、背景保持满幅。**改图标时务必保留这两行标记**，否则脚本会直接报错（避免悄悄生成一张被裁掉一角的 maskable 图）。
 
 ## 版本号
 
@@ -118,11 +120,9 @@ powershell -ExecutionPolicy Bypass -File tools\build-icons.ps1
 
 完整记录见 [CHANGELOG.md](CHANGELOG.md)，最近一条：
 
-### 2027-01-01 修复版（五十九）：隐私漏点全补 + 撤销 + 流水感动效 + 新图标
+### 2027-01-01 修复版（六十）：换 tab 不再留残影 + 图标按参考图重做
 
-- 隐私模式覆盖先用后付卡 / 还款弹窗 / 模板 / 周期 / 星期分布 / 通知文案 / 月报图 / CSV 确认框
-- 删除记录、删除周期、删除模板、周期入账（手动 + 自动）全部可「撤销」
-- 动效曲线改为「带初速度 + 单调减速」，换 tab 两页一起走，按压 70ms 到位，滚动不再晃底栏
-- 图标重做（玻璃水球金蛋猪）+ `tools/build-icons.ps1` 一键重新生成
-- 修掉每次进页面都抛的 `Uncaught ReferenceError: sync is not defined`
-- 自检 `?test=1` **ALL PASS (24)**；`APP_VERSION` → `2027.01.01.59`，`sw.js` → `zhudan-pwa-v72`
+- 换 tab 时旧页立刻撤下（不再绝对定位留在层叠里滑出），新页淡入 + 10px 微移，前 60% 补满不透明度
+- 删掉两套重复的入场动画（`viewIn*` / `.view-enter-*`），卡片错峰只留 `.zd-kin` 一条
+- 图标重画：白底玻璃方板 + 黑色 Z + 玫瑰金卡箍 + 铬合金小猪徽章；`tools/build-icons.ps1` 改用 `ZD:ART-START/END` 标记生成 maskable 版
+- 自检 `?test=1` **ALL PASS (24)**；`APP_VERSION` → `2027.01.01.60`，`sw.js` → `zhudan-pwa-v73`
